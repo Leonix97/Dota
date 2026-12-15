@@ -31,20 +31,22 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 <body>
 <header data-k class="top">
 <style>
-.top{background:var(--red);color:#fff;padding:20px 0 0}
-.top h1{font-size:clamp(30px,5vw,44px)}.instb{float:right;border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600;margin-top:4px}.top p{margin:4px 0 0;opacity:.9;max-width:62ch}
-.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
-.tabs button{flex:none;border:0;background:rgb(0 0 0 / .18);color:#fff;padding:11px 16px;border-radius:10px 10px 0 0;font:600 18px "Barlow Condensed",sans-serif;min-height:44px}
+.top{position:sticky;top:0;z-index:8;background:var(--red);color:#fff;padding:6px 0 0}
+.tb{display:flex;align-items:flex-end;gap:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1 1 auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:rgb(0 0 0 / .18);color:#fff;padding:10px 15px;border-radius:10px 10px 0 0;font:600 18px "Barlow Condensed",sans-serif;min-height:44px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .tabs small{font:500 13px Barlow,sans-serif;opacity:.75;margin-left:6px}
+.ptop{flex:none;align-self:center;margin-bottom:4px;border:0;background:#e5b54a;color:#141414;border-radius:99px;min-height:40px;padding:0 14px;font:700 16px Barlow,sans-serif;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.ptop.run{background:#fff}
+.instb{flex:none;align-self:center;margin-bottom:4px;border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:0 12px;min-height:40px;font-weight:600}
 </style>
-<div class="wrap"><button id="inst" class="instb" hidden>Instalar app</button><h1>Libreta de guías Dota</h1><p>Elige tu héroe, ábrelo y síguelo por fases mientras juegas: qué comprar, qué subir y qué priorizar.</p></div>
-<div class="wrap"><nav class="tabs" id="tabs" role="tablist"></nav></div>
+<div class="wrap tb"><nav class="tabs" id="tabs" role="tablist"></nav><button id="pTop" class="ptop" title="Iniciar partida">▶ General</button><button id="inst" class="instb" hidden>Instalar</button></div>
 </header>
 
 <div data-k id="nav" class="nav">
 <style>
-.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
+.nav{position:sticky;top:var(--th,54px);z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
 .nav .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:8px;padding-bottom:8px}
 .jump{display:flex;gap:4px;flex-wrap:wrap}
 .jump button{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:600}
@@ -98,6 +100,7 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .sw{grid-column:2/-1;font-size:13px;color:var(--red)}.gl2{grid-column:2/-1;justify-self:start;border:0;background:none;color:var(--blue);font-weight:600;padding:2px 0;min-height:28px}
 .sl .x{margin:0;min-height:44px;font-size:16px}
 .bans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px}#banIn{width:auto;flex:1 1 200px}
+.mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px}.pill2.on{background:var(--gold);border-color:var(--gold);color:#141414;font-weight:700}
 .pill2{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:6px 12px;min-height:40px}
 .rec{margin-bottom:16px;border-left:6px solid var(--teal)}.rh2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.rh2 h2{margin:0}#recPos{width:auto}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
@@ -347,9 +350,16 @@ const AL={'black king bar':['bkb'],'aghanim s scepter':['aghanim'],'power treads
 function itemKeys(R){const k=new Set();(R||[]).forEach(r=>String(r.i).split(/ o |\+|,/).forEach(p=>{p=norm(p).replace(/ ?x ?\d+$/,'').replace(/ \d+$/,'').trim();if(!p)return;k.add(p);(AL[p]||[]).forEach(a=>k.add(norm(a)))}));return[...k]}
 const mentions=(txt,keys)=>{const t=' '+norm(txt)+' ';return keys.some(k=>t.includes(' '+k+' '))};
 const objMid=b=>SET.objm==='runas'||(SET.objm!=='lotos'&&posOf(b?.rol)===2);
-const objTxt=b=>SET.objm==='no'?'sin avisos de lotos ni runas':objMid(b)?'runas del centro (min 2, 4, 6, 8)':'lotos (min 3, 6, 9)';
+const objTxt=b=>SET.objm==='no'?'sin avisos de lotos ni runas':(objMid(b)?'runas del centro (min 2, 4, 6, 8)':'lotos (min 3, 6, 9)')+' y runas de sabiduría cada 7 min';
+let PLAY=(()=>{try{return JSON.parse(localStorage.getItem('dota-play'))}catch(e){return null}})()||{type:'gen',pos:0};
+const savePlay=()=>{try{localStorage.setItem('dota-play',JSON.stringify(PLAY))}catch(e){}};
+const playKey=()=>JSON.stringify(PLAY)+'|'+(buildFor(PLAY)?.g||'');
+function buildFor(P){if(P.type!=='hero')return null;const bs=hb(P.heroe);return bs.find(b=>b.g===P.bk)||bs.find(b=>posOf(b.rol)===P.pos)||bs[0]||null}
+function poolFor(P,b){const L=db.consejos.filter(live);
+  if(P.type==='hero'){const rs=b?[b.rol]:info(P.heroe).rs;return L.filter(c=>(c.alcance==='heroe'&&c.heroe===P.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
+  return L.filter(c=>c.alcance==='general'||(P.pos&&c.alcance==='rol'&&posOf(c.rol)===P.pos))}
 function evs(){
-  const b=curBuild(),P=heroPool(),E=[],R=b?.ruta||[],IK=itemKeys(R);
+  const b=buildFor(PLAY),P=poolFor(PLAY,b),E=[],R=b?.ruta||[],IK=itemKeys(R);
   let proj=false;const sI=x=>String(x).replace(/^(.*?)\s*×\s*(\d+)$/,'$2 $1');
   R.forEach((s,i)=>{
     if(s.ini){E.push({id:'i'+i,due:-1e9+i,end:1e9,pri:0,txt:`Compra ${sI(s.i)}. ${s.n}.`});return}
@@ -358,8 +368,10 @@ function evs(){
     E.push({id:'i'+i,due:Math.min(p,T-30),end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. Objetivo: minuto ${s.m}. ${s.n}.`});
   });
   E.push({id:'horn',due:0,end:20,pri:0,txt:'Suena el cuerno. Empieza la fase de línea.'});
-  const mid=objMid(b);if(SET.objm!=='no')
-  for(let mm=mid?2:3;mm<10;mm+=mid?2:3)E.push({id:'obj'+mm,obj:1,due:mm*60-15,end:mm*60,pri:-1,txt:mid?`En 15 segundos salen las runas del centro, minuto ${mm}.`:`En 15 segundos sale el loto del minuto ${mm}.`});
+  const pos=PLAY.type==='hero'?posOf(b?.rol):PLAY.pos,mid=SET.objm==='runas'||(SET.objm!=='lotos'&&(pos===2||!pos));
+  if(SET.objm!=='no'){const OB={};for(let mm=mid?2:3;mm<10;mm+=mid?2:3)(OB[mm]=OB[mm]||[]).push(mid?'las runas del centro':'el loto');
+    for(let mm=7;mm<=70;mm+=7)(OB[mm]=OB[mm]||[]).push('las runas de sabiduría (experiencia)');
+    Object.entries(OB).forEach(([mm,L])=>E.push({id:'obj'+mm,obj:1,due:mm*60-15,end:mm*60,pri:-1,txt:`En 15 segundos ${L.length>1||L[0].startsWith('las')?'salen':'sale'} ${yl(L)}, minuto ${mm}.`}))}
   ['linea','mid','late'].forEach(f=>{
     const a=FASES[f].a*60,span=(FASES[f].b-FASES[f].a)*60;
     if(f!=='linea')E.push({id:'p'+f,due:a,end:a+120,pri:0,txt:f==='mid'?'Empieza el mid game.':'Empieza el late game.'});
@@ -371,11 +383,11 @@ function evs(){
   return E;
 }
 function hush(){V.tok=(V.tok||0)+1;try{speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}V.busy=false}
-function resetV(){V.now=[];V.said.clear();V.fi=0;V.lastAt=-1e9;V.testAt=-1e9;V.idleAt=-1e9;V.key=st.heroe+'|'+(curBuild()?.g||'');hush()}
+function resetV(){V.now=[];V.said.clear();V.fi=0;V.lastAt=-1e9;V.testAt=-1e9;V.idleAt=-1e9;V.key=playKey();hush()}
 function resync(t){evs().forEach(e=>{if(e.due>t)V.said.delete(e.id)})}
 function voice(t){
-  if(!SET.on||!CK.run||!st.heroe)return;
-  const k=st.heroe+'|'+(curBuild()?.g||'');if(k!==V.key){resetV()}
+  if(!SET.on||!CK.run)return;
+  if(playKey()!==V.key){resetV()}
   const E=evs();
   E.forEach(e=>{if(t>e.end)V.said.add(e.id)});
   if(SET.test&&t-V.testAt>=20){V.testAt=t;V.now.push('Prueba. Van '+sayT(t)+'.')}
@@ -388,7 +400,7 @@ function voice(t){
   if(V.now.length){if(fits(V.now[0]))speak(V.now.shift());return}
   const e=E.filter(e=>!e.obj&&!V.said.has(e.id)&&t>=e.due).sort((a,b)=>a.pri-b.pri||a.due-b.due)[0];
   if(e){if(t-V.lastAt>=(e.pri?SET.gap:6)&&fits(e.txt)){V.said.add(e.id);speak(e.txt)}return}
-  const IK=itemKeys(curBuild()?.ruta),S=heroPool().filter(c=>c.fase==='siempre'&&!mentions(c.texto,IK)).sort((a,b)=>(b.k|0)-(a.k|0));
+  const b0=buildFor(PLAY),IK=itemKeys(b0?.ruta),S=poolFor(PLAY,b0).filter(c=>c.fase==='siempre'&&!mentions(c.texto,IK)).sort((a,b)=>(b.k|0)-(a.k|0));
   if(SET.int&&S.length&&t>0&&t-V.lastAt>=SET.int&&t-V.idleAt>=SET.int){const x=S[V.fi%S.length].texto;if(fits(x)){V.idleAt=t;V.fi++;speak(x)}}
 }
 const words=x=>String(x).split(/\s+/).length;
@@ -402,11 +414,12 @@ function speak(x,obj){
   if(SET.voz==='claude'&&tts){tts.speak(x,{rate:SET.rate,language:'es'}).catch(()=>{}).finally(fin);return}
   try{const u=new SpeechSynthesisUtterance(x),v=voiceObj();u.lang=v?.lang||'es-ES';if(v)u.voice=v;u.rate=SET.rate;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}
 }
-function showSaid(){const sd=$('#said');if(!sd)return;const on=st.tab==='heroes'&&!!st.heroe;sd.hidden=!on;if(on)sd.innerHTML=`${V.last?'<button id="rep">Repetir</button>':''}<span>${esc(V.last||(CK.used?'Aquí verás el último aviso.':`Inicia en ${fmtT(-SET.pre)} o toca la hora para escribir la del juego.`))}</span>`}
+function showSaid(){const sd=$('#said');if(!sd)return;const on=(st.tab==='heroes'&&!!st.heroe)||st.tab==='general';sd.hidden=!on;if(on)sd.innerHTML=`${V.last?'<button id="rep">Repetir</button>':''}<span>${esc(V.last||(CK.used?'Aquí verás el último aviso.':`Inicia en ${fmtT(-SET.pre)} o toca la hora para escribir la del juego.`))}</span>`}
 function tick(){
   const t=tNow(),c=$('#clk');if(c)c.textContent=fmtT(shown());const pl=$('#prel');if(pl)pl.hidden=!(shown()<0);
   if(V.busy){const age=Date.now()-V.since;let idle=age>30000;if(!idle&&SET.voz!=='claude'&&age>1500){try{idle=!speechSynthesis.speaking&&!speechSynthesis.pending}catch(e){}}if(idle){V.busy=false;V.lastAt=t}}
-  if(st.heroe&&CK.used){const m=minOf(t);if(m!==st.min)setMin(m)}
+  if(CK.used){const m=minOf(t);if(m!==st.min)setMin(m)}
+  topBtn();
   voice(t);
 }
 function keep(on){try{if(on&&SET.keep){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=30;g.gain.value=0.001;o.connect(g).connect(AC.destination);o.start()}AC.resume()}else if(AC)AC.suspend()}catch(e){}}
@@ -418,6 +431,13 @@ function toggle(){
 }
 function setT(t){if(CK.run)CK.start=Date.now();CK.sec0=t;CK.used=true;resync(t);saveCK();setMin(minOf(t));const c=$('#clk');if(c)c.textContent=fmtT(t)}
 function resetClock(){Object.assign(CK,{sec0:0,start:0,run:false,used:false});saveCK();resetV();V.last='';keep(false);wake(false);st.min=null;render()}
+function draftTarget(){if(D.mine==null)return null;const h=HN[D.me[D.mine]];if(!h)return null;const pos=D.mine+1;
+  if(heroes().includes(h.n)){const bs=hb(h.n),b=bs.find(x=>posOf(x.rol)===pos)||bs[0];return{type:'hero',heroe:h.n,pos,bk:b?.g||''}}
+  return{type:'gen',pos,nm:h.n}}
+const playLabel=P=>P.type==='hero'?P.heroe:P.nm?`${P.nm} (general)`:P.pos?`General pos ${P.pos}`:'General';
+function topBtn(){const b=$('#pTop');if(!b)return;const P=CK.run?PLAY:(draftTarget()||PLAY);b.classList.toggle('run',CK.run);b.textContent=CK.run?`⏸ ${fmtT(shown())}`:`▶ ${playLabel(P)}`}
+function openPlay(){if(PLAY.type==='hero'){st.tab='heroes';st.heroe=PLAY.heroe;st.bk=PLAY.bk}else st.tab='general';render();scrollTo(0,0)}
+function playTop(){if(CK.run){toggle();topBtn();return}const T=draftTarget();if(T)PLAY=T;savePlay();openPlay();toggle();topBtn()}
 function editClock(){const c=$('#clk');if(!c)return;const i=document.createElement('input');i.id='clkIn';i.className='clkin';i.value=fmtT(shown()).replace('−','-');i.setAttribute('inputmode','text');i.setAttribute('aria-label','Hora del juego (m:ss)');i.placeholder='m:ss';c.replaceWith(i);i.focus();i.select();
   let done=false;const ok=()=>{if(done)return;done=true;const v=i.value.trim().replace('−','-'),m=v.match(/^(-)?(\d+)(?::(\d{1,2}))?$/);if(m){setT((m[1]?-1:1)*(Number(m[2])*60+Number(m[3]||0)))}else{toast('Escribe la hora como 12:30 o -1:30')}render()};
   i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}if(e.key==='Escape'){done=true;render()}});i.addEventListener('blur',ok)}
@@ -471,7 +491,7 @@ function sideHTML(b,f){
   return h;
 }
 function bands(list,b){
-  const cur=st.min!=null&&st.heroe&&st.tab==='heroes'?faseDe(st.min):'';
+  const cur=st.min!=null&&((st.tab==='heroes'&&st.heroe)||st.tab==='general')?faseDe(st.min):'';
   return FK.map(f=>{
     const l=list.filter(c=>c.fase===f).sort((x,y)=>(y.k|0)-(x.k|0)||ORD[x.alcance]-ORD[y.alcance]);
     const side=sideHTML(b,f);if(!l.length&&!side)return'';
@@ -748,6 +768,7 @@ function draftHTML(){
   let o=`<p class="note">Toca una casilla y elige el héroe en la grilla. Puedes escribir sus iniciales o un apodo (abuela, ogro, ck, pa, am…).</p>
   <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
   <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
+  ${me.length?`<div class="mine"><b>Yo juego:</b>${D.me.map((n,i)=>HN[n]?`<button class="pill2${D.mine===i?' on':''}" data-mine="${i}">${D.mine===i?'★ ':''}${esc(n)}</button>`:'').join('')}${D.mine==null?'<span class="note" style="margin:0">Toca tu héroe y luego ▶ arriba.</span>':''}</div>`:''}
   <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
   if(empty.length){const R=recommend(D.rp);
     o+=`<section class="rec"><div class="rh2"><h2>Qué elegir</h2><select id="recPos" aria-label="Posición a recomendar">${empty.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select></div>
@@ -791,8 +812,9 @@ function render(){
   const DR=st.tab==='draft',g=st.tab==='guias'||DR,P=st.tab==='heroes'&&!st.heroe,H=st.tab==='heroes'&&!!st.heroe;
   $('#nav').style.display=g||P?'none':'';
   $('#jump').innerHTML=FK.map(f=>`<button data-jump="${f}" class="${H&&st.min!=null&&faseDe(st.min)===f?'on':''}">${FASES[f].s}</button>`).join('');
-  $('#minu').innerHTML=H?`<button class="clk" id="clk" title="Toca para escribir la hora del juego">${fmtT(shown())}</button><span class="prel" id="prel"${shown()<0?'':' hidden'}>antes del cuerno</span><button class="btn" id="play">${CK.run?'Pausar':CK.used?'Seguir':'Iniciar'}</button><span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos">−30s</button><button data-adj="-1" aria-label="Retroceder un segundo">−1s</button><button data-adj="1" aria-label="Adelantar un segundo">+1s</button><button data-adj="30" aria-label="Adelantar 30 segundos">+30s</button></span>${CK.used?'<button class="btn ghost" id="rst">Reiniciar</button>':''}<button class="btn ghost" id="cfg">Voz</button>`:'';
-  $('#nav').classList.toggle('run',H&&CK.run);showSaid();
+  const CLK=H||st.tab==='general';
+  $('#minu').innerHTML=CLK?`<button class="clk" id="clk" title="Toca para escribir la hora del juego">${fmtT(shown())}</button><span class="prel" id="prel"${shown()<0?'':' hidden'}>antes del cuerno</span><button class="btn" id="play">${CK.run?'Pausar':CK.used?'Seguir':'Iniciar'}</button><span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos">−30s</button><button data-adj="-1" aria-label="Retroceder un segundo">−1s</button><button data-adj="1" aria-label="Adelantar un segundo">+1s</button><button data-adj="30" aria-label="Adelantar 30 segundos">+30s</button></span>${CK.used?'<button class="btn ghost" id="rst">Reiniciar</button>':''}<button class="btn ghost" id="cfg">Voz</button>`:'';
+  $('#nav').classList.toggle('run',CLK&&CK.run);showSaid();
   let bar='';
   if(H){const bs=hb(st.heroe);bar+=`<button class="back" id="back">← Héroes</button>`;
     if(bs.length>1)bar+=`<select id="selBuild" aria-label="Posición y guía">${bs.map(b=>`<option value="${esc(b.g)}"${b===curBuild()?' selected':''}>${esc(b.rol)} · ${esc(G(b.g)?.autor||'')} ${fmt(G(b.g)?.fecha)}</option>`).join('')}</select>`}
@@ -803,7 +825,7 @@ function render(){
   if(g&&!DR)bar+=`<button class="btn" id="imp">Importar guía</button><button class="btn ghost" id="exp">Copiar datos (JSON)</button><button class="btn ghost" id="tpl">Copiar plantilla</button>`;
   $('#bar').innerHTML=bar;$('#bar').style.display=bar?'':'none';
   const b=H?curBuild():null;
-  $('#hero').innerHTML=H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
+  $('#hero').innerHTML=st.tab==='general'?`<div class="hp" style="border-left-color:var(--gold)"><h2>Partida general</h2><span class="rol">${esc(PLAY.type==='gen'?playLabel(PLAY):'General')}</span><p class="idea">Avisa ${PLAY.type==='gen'&&PLAY.pos&&PLAY.pos!==2?'los lotos':'las runas del centro'} y las runas de sabiduría cada 7 minutos, y los consejos generales en su momento.</p></div>`:H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
   let out='';
   if(DR)out=draftHTML();
   else if(P)out=picker();
@@ -815,10 +837,12 @@ function render(){
     out+=bands(filt(pool()),b)}
   $('#list').innerHTML=out;
   try{history.replaceState(null,'','#'+(H?'h-'+slug(st.heroe):st.tab))}catch(e){}
+  const tp=$('.top');if(tp)document.documentElement.style.setProperty('--th',tp.offsetHeight+'px');topBtn();
 }
-function go(f){const el=document.getElementById('ph-'+f);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-$('#nav').offsetHeight-8;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function go(f){const el=document.getElementById('ph-'+f);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-$('#nav').offsetHeight-($('.top')?.offsetHeight||0)-8;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function setMin(v){const old=st.min==null?null:faseDe(st.min);st.min=v==null||isNaN(v)?null:Math.max(0,Math.min(120,v));render();
-  if(st.min!=null&&old!==faseDe(st.min)&&st.heroe&&st.tab==='heroes')go(faseDe(st.min))}
+  if(st.min!=null&&old!==faseDe(st.min)&&onPlayView())go(faseDe(st.min))}
+const onPlayView=()=>PLAY.type==='hero'?(st.tab==='heroes'&&st.heroe===PLAY.heroe):st.tab==='general';
 
 function build(){
   const json=JSON.stringify(db).replace(/</g,'\\u003c');
@@ -893,13 +917,15 @@ document.addEventListener('click',e=>{
   else if(t.dataset.drx){D[t.dataset.drx][+t.dataset.i]='';dSave();render()}
   else if(t.dataset.unban){D.bans=D.bans.filter(b=>b!==t.dataset.unban);dSave();render()}
   else if(t.dataset.pick){if(D.rp){D.me[D.rp-1]=t.dataset.pick;dSave();render()}}
-  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0});dSave();render()});
+  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null});dSave();render()});
   else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
   else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
   else if(t.id==='back'){st.heroe='';render();scrollTo(0,0)}
   else if(t.dataset.jump)go(t.dataset.jump);
-  else if(t.id==='play')toggle();
+  else if(t.id==='play'){if(!CK.run){if(st.tab==='heroes'&&st.heroe){const b=curBuild();PLAY={type:'hero',heroe:st.heroe,bk:b?.g||'',pos:posOf(b?.rol)}}else if(st.tab==='general'&&PLAY.type!=='gen')PLAY={type:'gen',pos:0};savePlay()}toggle()}
   else if(t.dataset.adj)setT(tNow()+Number(t.dataset.adj));
+  else if(t.id==='pTop')playTop();
+  else if(t.dataset.mine!=null){const i=+t.dataset.mine;D.mine=D.mine===i?null:i;dSave();render();const T=draftTarget();if(T)toast(T.type==='hero'?`▶ iniciará la guía de ${T.heroe}`:`${T.nm} no tiene guía: ▶ iniciará consejos generales de pos ${T.pos}`)}
   else if(t.id==='clk')editClock();
   else if(t.id==='cfg')settings();
   else if(t.id==='rst')dialog(`<h2>¿Reiniciar el reloj?</h2><p>Vuelve a ${fmtT(-SET.pre)} y se reinician los avisos.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Reiniciar</button></div>`,()=>{resetClock()});
@@ -930,6 +956,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 document.addEventListener('pointerdown',()=>{if(CK.run){keep(true);wake(true)}},{once:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CK.run)wake(true)});
 try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+addEventListener('resize',()=>{const tp=$('.top');if(tp)document.documentElement.style.setProperty('--th',tp.offsetHeight+'px')});
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=$('#inst');if(b)b.hidden=false});
 document.addEventListener('click',async e=>{if(e.target.id==='inst'&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;e.target.hidden=true}});
 if('serviceWorker' in navigator&&(/github\.io$/.test(location.hostname)||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
