@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" data-k>
+<meta name="viewport" content="width=device-width, initial-scale=1" data-k>
+<title data-k>Libreta de guías Dota</title>
+<meta name="theme-color" content="#b52f1e" data-k>
+<link rel="manifest" href="manifest.webmanifest" data-k>
+<link rel="icon" type="image/png" href="icon-192.png" data-k>
+<link rel="apple-touch-icon" href="apple-touch-icon.png" data-k>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-k>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" data-k>
+<style data-k>
+/* VOICE: entrenador directo, de vestuario; sin adornos.
+   IDEA: hoja de partida por fases: cada fase trae juntas la compra, las habilidades y las prioridades.
+   PICTURE: la herramienta misma; bandas de fase con "Comprar" a la izquierda y "Prioridades" a la derecha.
+   COLOUR+TYPE: piedra oscura de Dota, rojo Dota de acento, azul héroe, verde rol; Barlow Condensed + Barlow.
+   LAYOUT: pestañas de capa, barra fija con fases y reloj de partida con voz, bandas Línea > Mid > Late > Todo el juego. */
+:root{color-scheme:light dark;--bg:light-dark(#eeece8,#111618);--pan:light-dark(#ffffff,#1a2124);--pan2:light-dark(#e3e0da,#222b2f);--ink:light-dark(#191c1e,#ece7dc);--mut:light-dark(#5d6266,#98a2a6);--red:light-dark(#b52f1e,#e2513b);--blue:light-dark(#2f5fb8,#6f9cf0);--teal:light-dark(#1d7f6e,#45c2a8);--gold:light-dark(#9a6500,#e5b54a);--ln:light-dark(#d4d0c8,#2c373b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header data-k class="top">
+<style>
+.top{background:var(--red);color:#fff;padding:20px 0 0}
+.top h1{font-size:clamp(30px,5vw,44px)}.instb{float:right;border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600;margin-top:4px}.top p{margin:4px 0 0;opacity:.9;max-width:62ch}
+.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:rgb(0 0 0 / .18);color:#fff;padding:11px 16px;border-radius:10px 10px 0 0;font:600 18px "Barlow Condensed",sans-serif;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs small{font:500 13px Barlow,sans-serif;opacity:.75;margin-left:6px}
+</style>
+<div class="wrap"><button id="inst" class="instb" hidden>Instalar app</button><h1>Libreta de guías Dota</h1><p>Elige tu héroe, ábrelo y síguelo por fases mientras juegas: qué comprar, qué subir y qué priorizar.</p></div>
+<div class="wrap"><nav class="tabs" id="tabs" role="tablist"></nav></div>
+</header>
+
+<div data-k id="nav" class="nav">
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:8px;padding-bottom:8px}
+.jump{display:flex;gap:4px;flex-wrap:wrap}
+.jump button{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:600}
+.jump button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.minu{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:auto}
+.minu span{font-weight:600;color:var(--mut);margin-right:4px}
+.minu button{width:44px;height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--pan);font-size:20px;font-weight:700}
+.minu .clk{width:auto;min-width:86px;border:0;background:none;color:var(--ink);font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px}
+.run .minu .clk{color:var(--red)}
+.minu .adj{display:flex;gap:4px}.minu .adj button{width:50px;font-size:14px}
+.minu .clkin{width:96px;height:44px;font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--gold);border-radius:10px;background:var(--pan);color:var(--ink)}
+.minu .btn{width:auto;font-size:16px;padding:0 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.minu .btn.ghost{background:var(--pan);color:var(--ink);border-color:var(--ln)}
+.said{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;color:var(--mut)}
+.said[hidden],.prel[hidden]{display:none}
+.minu .prel{font-size:13px;line-height:1.1;max-width:64px}
+.said span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.said button{border:1px solid var(--ln);background:var(--pan);border-radius:8px;min-height:36px;padding:0 10px;font-weight:600;color:var(--ink)}
+</style>
+<div class="wrap"><div class="jump" id="jump"></div><div class="minu" id="minu"></div><div class="said" id="said" hidden></div></div>
+</div>
+
+<main data-k class="wrap">
+<style>
+main.wrap{padding-top:18px;padding-bottom:60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar select,.bar input[type=search]{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;min-height:44px}
+.bar input[type=search]{flex:1 1 200px}
+.tog{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pan);min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+</style>
+<div class="bar" id="bar"></div>
+<section id="hero"></section>
+<section id="list"></section>
+</main>
+
+<section data-k id="phCss">
+<style>
+#phCss{display:none}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:16px}
+.tm,.tn,.rec,.cmp,.vd{background:var(--pan);border-radius:14px;padding:14px 16px}
+.tm.me{border-top:5px solid var(--teal)}.tm.en{border-top:5px solid var(--red)}
+.tm h2,.tn h2,.rec h2,.cmp h2,.vd h2{font-size:24px;margin-bottom:8px}.tn h3{font-size:17px;color:var(--mut);margin:10px 0 4px}
+.tn ul,.vd ul,.rc ul{margin:0;padding-left:18px;display:grid;gap:4px}.wk li,.wn{color:var(--red)}
+.sl{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.sl:last-child{border-bottom:0}.sl input,.ep,#banIn,#recPos{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+.sl.bad input{border-color:var(--red)}.pp{font-weight:700;line-height:1.1}.pp small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.sw{grid-column:2/-1;font-size:13px;color:var(--red)}.gl2{grid-column:2/-1;justify-self:start;border:0;background:none;color:var(--blue);font-weight:600;padding:2px 0;min-height:28px}
+.sl .x{margin:0;min-height:44px;font-size:16px}
+.bans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px}#banIn{width:auto;flex:1 1 200px}
+.pill2{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:6px 12px;min-height:40px}
+.rec{margin-bottom:16px;border-left:6px solid var(--teal)}.rh2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.rh2 h2{margin:0}#recPos{width:auto}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.rc{background:var(--bg);border-radius:12px;padding:12px 14px}.rt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.rt b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.rc ul{font-size:15px}
+.vd{margin-bottom:16px;border-left:6px solid var(--gold)}.vd.up{border-left-color:var(--teal)}.vd.down{border-left-color:var(--red)}.vd p{margin:8px 0 0}
+.cmp{margin-bottom:16px}.cm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;font-size:15px}
+.cm.hd{font-weight:700;color:var(--mut);font-size:13px}.bw{position:relative;height:26px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bw i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--teal) 55%,transparent)}.bw.e i{background:color-mix(in srgb,var(--red) 50%,transparent)}
+.wh{font-size:12px;color:var(--mut);line-height:1.2;margin-top:-3px}
+.bw em{position:relative;font-style:normal;font-weight:700;font-size:13px;padding:0 8px;line-height:26px}.r0{color:var(--red)}
+@media(max-width:600px){.cm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.cm>span:first-child{grid-column:1/-1;font-weight:600}.cm>span:nth-child(4){display:none}.cm.hd>span:first-child{display:none}}
+.pick{display:grid;gap:14px}
+.srch{font-size:18px!important;padding:14px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--pan);min-height:54px;width:100%}
+.roles{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.roles button{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:8px 14px;min-height:44px;font-weight:600}
+.roles button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.roles small{opacity:.7;margin-left:5px;font-weight:500}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.hc{text-align:left;border:0;background:var(--pan);border-radius:14px;padding:16px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 14px;align-items:center;min-height:96px;border-bottom:4px solid var(--blue);color:var(--ink)}
+.hc:hover{background:var(--pan2)}
+.mono{grid-row:span 2;width:56px;height:56px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 24px "Barlow Condensed",sans-serif}
+.hc b{font:700 25px/1.05 "Barlow Condensed",sans-serif}
+.hc .sub{color:var(--mut);font-size:14px}
+.pill{display:inline-block;background:var(--pan2);color:var(--teal);border-radius:99px;padding:1px 8px;font-weight:600;font-size:13px;margin:2px 4px 0 0}
+.empty{background:var(--pan);border-radius:12px;padding:20px;color:var(--mut);grid-column:1/-1}
+.back{border:1px solid var(--ln);background:var(--pan);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}
+.gcard.arch{opacity:.6}
+.hp{background:var(--pan);border-radius:14px;padding:16px 20px;margin-bottom:18px;border-left:6px solid var(--blue);display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.hp h2{font-size:clamp(28px,4vw,38px)}.hp .rol{color:var(--teal);font-weight:600}
+.hp .idea{flex-basis:100%;margin:4px 0 0;font:600 20px/1.3 "Barlow Condensed",sans-serif}
+.ph{margin-bottom:22px;background:var(--pan);border-radius:16px;overflow:hidden}
+.ph>header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:14px 20px;background:var(--pan2)}
+.ph>header h2{font-size:30px}.ph>header span{color:var(--mut);font-weight:600;white-space:nowrap}
+.ph.cur>header{background:var(--ink);color:var(--bg)}.ph.cur>header span{color:var(--bg);opacity:.8}
+.here{margin-left:auto;background:var(--gold);color:#111;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+.cols{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr)}
+.cols.one{grid-template-columns:minmax(0,1fr)}
+.side{padding:16px 20px;border-right:1px solid var(--ln)}
+.side h3,.main h3{font-size:19px;color:var(--mut);margin:0 0 8px}
+.side h3+ol,.side h3+ul{margin-bottom:16px}
+.buy{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.buy li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 8px;padding:8px;border-radius:10px}
+.buy .m{color:var(--gold);font-weight:700;white-space:nowrap;padding-top:1px}
+.buy b{display:block;font:700 19px/1.15 "Barlow Condensed",sans-serif}
+.buy small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.buy li.now{background:var(--ink);color:var(--bg)}.buy li.now small{color:var(--bg);opacity:.8}.buy li.now .m{color:var(--gold)}
+.buy li.nxt{outline:2px dashed var(--gold);outline-offset:-2px}
+.lbl{font:700 12px Barlow,sans-serif;background:var(--gold);color:#111;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.sk{margin:0;padding-left:18px;display:grid;gap:6px}.sk li.k{font-weight:600}
+.main{padding:16px 20px}
+.tips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.tip{background:var(--bg);border-radius:12px;padding:12px 14px;border-left:5px solid var(--red);display:flex;flex-direction:column;gap:6px}
+.tip.rol{border-left-color:var(--teal)}.tip.heroe{border-left-color:var(--blue)}
+.tip p{margin:0}.tip.k p{font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--mut);align-items:center}
+.tag{font-weight:600;color:var(--red)}.rol .tag{color:var(--teal)}.heroe .tag{color:var(--blue)}
+.star{color:var(--gold);font-weight:700}
+.rep{background:var(--pan2);border-radius:99px;padding:1px 8px;color:var(--ink)}
+.x{margin-left:auto;border:0;background:none;color:var(--mut);font-size:13px;min-height:32px;padding:0 4px}
+.none{color:var(--mut);margin:0}
+.gl{display:grid;gap:10px;margin-bottom:24px}
+.gcard{background:var(--pan);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.gcard h3{font-size:22px}.gcard span{color:var(--mut);font-size:14px}
+textarea{width:100%;min-height:160px;background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:12px;font:14px/1.45 ui-monospace,monospace}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:1px solid var(--ln)}}
+@media(max-width:600px){html{scroll-padding-top:116px}.nav .wrap{gap:6px}.jump{flex-wrap:nowrap;width:100%}.jump button{flex:1;padding:6px 8px}.minu{margin-left:0;width:100%}.minu .clk{flex:1;text-align:left}}
+</style>
+</section>
+
+<dialog data-k id="dlg">
+<style>
+dialog{border:0;border-radius:16px;padding:0;background:var(--pan);color:var(--ink);width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:rgb(0 0 0 / .55)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h2{font-size:28px}
+dialog label{display:grid;gap:4px;font-weight:600;font-size:14px}
+dialog select,dialog input,dialog textarea{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;min-height:44px;font-weight:400}
+dialog .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.err{color:var(--red);font-size:14px;margin:0}
+</style>
+<form id="dform" method="dialog"></form>
+</dialog>
+
+<dialog data-k id="pk">
+<style>
+#pk{border:0;border-radius:14px;padding:0;background:#15191c;color:#e9e4d8;width:min(1560px,98vw);max-height:94vh;height:fit-content}
+#pk::backdrop{background:rgb(0 0 0 / .65)}
+#pk .ph2{position:sticky;top:0;z-index:2;background:#15191c;padding:10px 14px 8px;border-bottom:1px solid #2b3236;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#pk h2{font-size:20px;margin:0}#pk .row1{display:flex;gap:10px;align-items:center;justify-content:space-between;flex:1 1 100%}#pk .btn.ghost{color:#e9e4d8;border-color:#3a4247}
+#pkQ{flex:1 1 260px;font-size:17px;padding:8px 12px;border-radius:10px;border:2px solid #6b7478;background:#0d1012;color:#fff;min-height:44px}
+#pkN{flex-basis:100%;font-size:13px;color:#a4aaad}#pkN:empty{display:none}
+#pkG{padding:10px 14px 16px;display:grid;grid-template-columns:6fr 6fr 6fr 4fr;gap:14px;align-items:start}
+.pa h3{font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;display:flex;align-items:center;gap:7px;color:#e9e4d8}
+.ad{width:12px;height:12px;border-radius:50%;display:inline-block}
+.pg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.unis .pg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ht{position:relative;min-height:32px;border:0;border-radius:4px;padding:2px;display:flex;align-items:center;justify-content:center;font:600 11px/1.05 Barlow,sans-serif;color:#fff;text-align:center;cursor:pointer;transition:opacity .12s,transform .12s;overflow:hidden;hyphens:manual}
+.ht span{display:block;width:100%;text-shadow:0 1px 2px #000}
+.ht.str{background:linear-gradient(180deg,#4a1a16 0%,#8f2a22 100%)}.ht.agi{background:linear-gradient(180deg,#173d1f 0%,#2f7a3a 100%)}.ht.int{background:linear-gradient(180deg,#162d55 0%,#2a5aa8 100%)}.ht.uni{background:linear-gradient(180deg,#3b2350 0%,#7a4a9e 100%)}
+.ad.str,.hb.str{background:#9b2c24}.ad.agi,.hb.agi{background:#2f7a3a}.ad.int,.hb.int{background:#2a5aa8}.ad.uni,.hb.uni{background:#7a4a9e}
+.ht:hover{transform:scale(1.06);z-index:1;filter:brightness(1.2)}.ht.dim{opacity:.13}.ht.hit{outline:2px solid #e5b54a;outline-offset:-1px;filter:brightness(1.25)}
+.ht.used{opacity:.22;cursor:not-allowed}.ht.used span{text-decoration:line-through}
+@media(max-width:1100px){#pkG{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){#pkG{grid-template-columns:1fr}.ht{font-size:10px}}
+.hb{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ln);background:var(--bg);color:var(--mut);font-weight:600;text-align:left;padding:0 12px}
+.hb.on{border:0;color:#fff}
+</style>
+<div class="ph2"><div class="row1"><h2 id="pkT">Elegir héroe</h2><button class="btn ghost" id="pkX">Cerrar</button></div>
+<input id="pkQ" type="search" placeholder="Escribe el nombre, iniciales o apodo…" autocomplete="off" aria-label="Buscar héroe"><span id="pkN"></span></div>
+<div id="pkG"></div>
+</dialog>
+<div data-k id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw;z-index:9"></div>
+
+<script data-k type="application/json" id="db">
+{"v":1797323747991,"guias":[{"id": "g1", "titulo": "Ogre Magi offlane", "autor": "Smash", "heroe": "Ogre Magi", "rol": "Offlane (pos 3)", "rango": "Inmortal", "fecha": "2026-12-05", "alias": ["ogro", "ogro mago"], "nota": "Partida contra Clinkz carry en la línea, con Earthshaker de pos 4."}, {"id": "g2", "titulo": "Axe offlane", "autor": "Smash", "heroe": "Axe", "rol": "Offlane (pos 3)", "rango": "Inmortal", "fecha": "2026-12-07", "alias": ["hacha", "ax"], "nota": "Contra Phantom Assassin en la línea, con Weaver de pos 4. Rivales muy tanques y con mucho daño mágico (Necrophos, Abaddon, Pugna)."}],
+"builds":[{"g": "g1", "heroe": "Ogre Magi", "rol": "Offlane (pos 3)", "idea": "Héroe de fuerza: todo lo que le da fuerza le da maná, regeneración y más probabilidad de multicast.", "ruta": [{"i": "Gauntlets of Strength ×4", "m": 0, "ini": 1, "n": "Puños de fuerza para armar los Bracer. Es la salida cuando tu rival de línea desgasta mucho (por ejemplo un carry a distancia)"}, {"i": "Bracer ×2", "m": 3, "n": "Regeneración y estabilidad para aguantar una línea que desgasta"}, {"i": "Soul Ring", "m": 4, "n": "Maná para seguir farmeando"}, {"i": "Power Treads o Hand of Midas", "m": 6, "n": "Si puedes presionar a tu rival de línea, Power Treads de fuerza; si no puedes, Midas para escalar y las botas después. Nada de Arcane Boots ni Guardian Greaves"}, {"i": "Blink Dagger o Aghanim's Scepter", "m": 14, "n": "Lo tradicional son los dos; el orden depende de si hay objetivos e iniciadores. Si hay héroes frágiles a los que saltar o la partida es movida, Blink primero: es más barata. Si no hay a quién saltar, Aghanim directo: más daño y vida, aunque te deja lento"}, {"i": "el otro de los dos (el que te falte)", "m": 20, "n": "Si te falta el Aghanim, empieza por Ogre Axe"}, {"i": "Black King Bar", "m": 26, "n": "Si el rival tiene cadenas de stuns o mucho control mágico; también da fuerza. Si solo te molesta un carry físico y hay poco control, Heaven's Halberd es opción"}, {"i": "Heart of Tarrasque", "m": 28, "n": "Si el daño del rival no es tan alto, ni mágico ni físico: fuerza y vida. Si pega fuerte físico, prioriza armadura"}, {"i": "Assault Cuirass", "m": 30, "n": "Velocidad de ataque para el talento 25, y además armadura"}], "habilidades": [{"f": "linea", "m": 0, "k": 1, "x": "Maxea Ignite si tu rival de línea ataca a distancia o no puede disiparlo; depende de la línea."}, {"f": "linea", "m": 2.5, "x": "Sin intercambio de golpes en la línea, Bloodlust puede esperar."}, {"f": "mid", "m": 12.8, "x": "Talento 10: elige el de Ignite."}, {"f": "mid", "m": 20.5, "x": "Usa también el Fireblast extra en las peleas: hace multicast y es mucho daño."}, {"f": "mid", "m": 21.2, "x": "Talento 15: elige el de daño."}, {"f": "late", "m": 29, "k": 1, "x": "Talento 20: más daño de Fireblast, mejor que +25 de fuerza. Desde aquí desequilibra peleas."}, {"f": "late", "m": 34, "k": 1, "x": "Talento 25: 17% de lanzar Fireblast al atacar. Busca velocidad de ataque."}], "evitar": ["Arcane Boots y Guardian Greaves: el Ogre core quiere fuerza", "Octarine Core y Ethereal Blade: el Ogre core pega, no es mago", "Monkey King Bar si nadie del rival tiene evasión", "Lotus Orb de core: es compra del Ogre support"]}, {"g": "g2", "heroe": "Axe", "rol": "Offlane (pos 3)", "idea": "Tanque que castiga: brilla cuando los enemigos pegan mucho y aguantan poco. Su counter es la magia y los rivales que no pegan.", "ruta": [{"i": "Boots of Speed", "m": 0, "n": "Velocidad antes que armadura: si el carry rival no tiene botas, lo alcanzas"}, {"i": "Phase Boots", "m": 5, "n": "Si la línea no es tan difícil, mejor que Bracer"}, {"i": "Blade Mail", "m": 9, "n": "Si el carry rival está perdiendo la línea, adelántala. Pierde efectividad cuando el rival compra BKB: ahí véndela"}, {"i": "Hand of Midas o Consecrated Wraps", "m": 14, "n": "Lo tradicional es Midas, sobre todo contra Phantom Assassin. Si predomina el daño mágico y las peleas son tempranas, Consecrated Wraps: vida, resistencia mágica y escudo"}, {"i": "Soul Ring", "m": 15, "n": "Si vas a lanzar habilidades seguido"}, {"i": "Blink Dagger", "m": 21, "n": "Para iniciar a quien puedas matar y moverte por el mapa. Si el rival es muy tanque y nadie muere cuando inicias, primero sé más tanque"}, {"i": "Black King Bar", "m": 26, "n": "Si el rival es tanque y pega con magia o tiene mucho control, antes que Kaya and Sange"}, {"i": "Heart of Tarrasque", "m": 30, "n": "Para durar en peleas largas, incluso si el rival te reduce la curación"}, {"i": "Arcane Blink", "m": 34, "n": "Más rango y menos recarga de Blink; cura vida y maná"}], "habilidades": [{"f": "linea", "m": 0, "k": 1, "x": "Primer punto a Battle Hunger (el fuego) y lánzalo sobre los soportes enemigos para ayudar a tu soporte."}, {"f": "linea", "m": 3, "x": "Punto a Berserker's Call para jugar más agresivo en la línea."}, {"f": "linea", "m": 5, "x": "Con Berserker's Call listo, si el rival se acerca a un creep, grítale."}, {"f": "mid", "m": 10.2, "k": 1, "x": "Maxea Battle Hunger: si vas a pelear mucho temprano te da más actividad que maxear el grito."}, {"f": "mid", "m": 13.7, "x": "Con Battle Hunger al máximo, toma el talento de velocidad de movimiento de Battle Hunger."}, {"f": "late", "m": 29, "x": "Talento: más daño de Counter Helix, mejor que +15 de fuerza."}, {"f": "late", "m": 35, "k": 1, "x": "Talento 25: más daño de Culling Blade para rematar."}], "evitar": ["Vanguard: hace años que no se usa en Axe", "Aghanim's Scepter si el rival pega con magia: solo reduce daño físico", "Shiva's Guard sin daño físico enemigo", "Skadi: el Axe no pega tanto, su trabajo es de tanque", "Lotus Orb, Octarine Core y Satanic"]}],
+"consejos":[
+{"id": "c1", "alcance": "general", "fase": "linea", "k": 1, "texto": "Aprende a leer la línea: si sabes contra quién juegas, sabes qué comprar y cómo jugar.", "t": "1:46", "g": ["g1"], "m": -1},
+{"id": "c2", "alcance": "general", "fase": "linea", "k": 1, "texto": "El mejor momento para farmear o denegar es cuando el rival va por un creep: él le pega al creep y no a ti, así que puedes acercarte.", "t": "3:06", "g": ["g1"], "m": 1.5},
+{"id": "c3", "alcance": "general", "fase": "linea", "texto": "Los dos quieren farmear: elige cuándo acercarte, sobre todo para denegar, en vez de estar encima todo el rato.", "t": "3:43", "g": ["g1"], "m": 3},
+{"id": "c4", "alcance": "general", "fase": "linea", "k": 1, "texto": "Contra héroes que desgastan mucho, prioriza regeneración de vida y no juegues agresivo al inicio.", "t": "2:28", "g": ["g1"], "m": 0.5},
+{"id": "c5", "alcance": "general", "fase": "linea", "texto": "Si tu soporte de línea no puede generar mucho, céntrate en farmear y denegar en lugar de forzar peleas.", "t": "2:43", "g": ["g1"], "m": 4},
+{"id": "c6", "alcance": "general", "fase": "linea", "texto": "Con poca vida, quédate cerca para sumar experiencia; cuando las oleadas estén adelantadas, intenta un pull para desestabilizar la línea.", "t": "7:07", "g": ["g1"], "m": 7},
+{"id": "c7", "alcance": "general", "fase": "mid", "k": 1, "texto": "Pasado el early ya no basta con farmear y denegar: mira las otras líneas y el mapa. Sin mirar el mapa no tomas buenas decisiones.", "t": "10:44", "g": ["g1"], "m": 10.2},
+{"id": "c8", "alcance": "general", "fase": "mid", "k": 1, "texto": "Dónde aparecen los soportes enemigos en el minimapa te dice dónde va a ser la presión y qué línea queda más libre.", "t": "10:55", "g": ["g1"], "m": 10.8},
+{"id": "c9", "alcance": "general", "fase": "mid", "k": 1, "texto": "Lee el TP enemigo: si aparece al instante en otra línea, usó TP (unos 80 s de recarga); si tarda en llegar, caminó y todavía lo tiene.", "t": "12:00", "g": ["g1"], "m": 12},
+{"id": "c10", "alcance": "general", "fase": "mid", "texto": "Si el rival tiene el TP listo, juega más calmado salvo que tus soportes vengan contigo: un TP de respuesta llega en pocos segundos.", "t": "12:44", "g": ["g1"], "m": 12.5},
+{"id": "c11", "alcance": "general", "fase": "mid", "texto": "Si el minimapa muestra a tu rival de línea en la jungla, tu línea está más libre para presionar.", "t": "13:28", "g": ["g1"], "m": 11.3},
+{"id": "c12", "alcance": "general", "fase": "mid", "k": 1, "texto": "Peleas breves con objetivos claros, decididos antes, para no improvisar: ve siempre por los héroes débiles; iniciar sobre un tanque no tiene sentido.", "t": "19:23", "g": ["g1"], "m": 16.5},
+{"id": "c13", "alcance": "general", "fase": "mid", "k": 1, "texto": "La meta no es ganar cada pelea sino hacer buenos intercambios, sin morir salvo que sea necesario.", "t": "17:46", "g": ["g1"], "m": 15.8},
+{"id": "c14", "alcance": "general", "fase": "mid", "texto": "Antes de contestar una pelea revisa que tengas vida y maná; si te falta, recupera primero.", "t": "20:17", "g": ["g1"], "m": 18},
+{"id": "c15", "alcance": "general", "fase": "mid", "texto": "Cuando el rival juega muy defensivo no hay prisa por forzar algo.", "t": "20:04", "g": ["g1"], "m": 18.7},
+{"id": "c19", "alcance": "general", "fase": "mid", "texto": "BKB cuando el rival tiene mucha cadena de stuns y control mágico.", "t": "26:09", "g": ["g1"], "m": 22.5},
+{"id": "c21", "alcance": "general", "fase": "mid", "texto": "Vende los ítems de early que ya cumplieron su función para hacer espacio a los que te sirven ahora.", "t": "16:42", "g": ["g1"], "m": 15},
+{"id": "c16", "alcance": "general", "fase": "late", "texto": "Un equipo incompleto es débil: cuando falten héroes enemigos, castiga.", "t": "29:31", "g": ["g1"], "m": 27},
+{"id": "c17", "alcance": "general", "fase": "siempre", "k": 1, "texto": "Cada ítem tiene un porqué: aprende en qué momento comprarlo y qué tipo de ítems juega cada héroe. Se aprende con experiencia y viendo guías.", "t": "6:24", "g": ["g1"]},
+{"id": "c18", "alcance": "general", "fase": "siempre", "texto": "Monkey King Bar solo cuando el rival tiene evasión.", "t": "31:47", "g": ["g1"]},
+{"id": "c20", "alcance": "general", "fase": "siempre", "k": 1, "texto": "Arma la build pensando en tus talentos y en lo que viene, no solo en el momento actual.", "t": "33:21", "g": ["g1"]},
+{"id": "c22", "alcance": "general", "fase": "siempre", "texto": "Perder es parte de aprender; la constancia te lleva al éxito.", "t": "40:16", "g": ["g1", "g2"]},
+{"id": "c27", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "linea", "texto": "Un offlaner orientado a presionar la línea le gana a uno orientado a rotar: solo tiene que acercarse para pelear.", "t": "37:48", "g": ["g1"], "m": 2},
+{"id": "c28", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "mid", "k": 1, "texto": "A partir de ~min 14 no gastes el TP en volver a la línea: guárdalo para contestar peleas.", "t": "16:12", "g": ["g1"], "m": 13.5},
+{"id": "c25", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "mid", "k": 1, "texto": "Daga sola + Pipe + Lotus es una build antigua y fácil de contrarrestar.", "t": "38:07", "g": ["g1"], "m": 21},
+{"id": "c26", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "mid", "texto": "Para resistencia mágica, en vez de Pipe considera las envolturas consagradas (Consecrated Wraps).", "t": "39:14", "g": ["g1", "g2"], "m": 21.7},
+{"id": "c23", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "siempre", "k": 1, "texto": "El offlaner actual escala y se arma como un tercer core; el off que solo saca auras e inicia ya no existe.", "t": "38:19", "g": ["g1"]},
+{"id": "c24", "alcance": "rol", "rol": "Offlane (pos 3)", "fase": "siempre", "texto": "El mapa ahora es más grande y hay farm para todos, por eso el offlaner puede escalar en vez de solo sacrificarse.", "t": "39:26", "g": ["g1"]},
+{"id": "c33", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "linea", "texto": "Si tu rival de línea desgasta mucho (por ejemplo un carry a distancia como Clinkz), sal con puños de fuerza para doble Bracer y juega pasivo al inicio.", "t": "2:28", "g": ["g1"], "m": -0.5},
+{"id": "c36", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "linea", "k": 1, "texto": "Al cerrar la línea hay dos caminos: Power Treads si puedes presionar a tu rival, Hand of Midas si no puedes y quieres escalar.", "t": "7:51", "g": ["g1"], "m": 5},
+{"id": "c31", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "mid", "k": 1, "texto": "Mal iniciador, buen contrainiciador: tiene mucha vida, buen daño base y armadura. No tiene prisa por presionar.", "t": "14:10", "g": ["g1"], "m": 13},
+{"id": "c32", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "mid", "texto": "Es lento: ten el TP listo para llegar a la acción o terminarás jugando mal el héroe.", "t": "16:17", "g": ["g1"], "m": 14.2},
+{"id": "c37", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "mid", "texto": "La Blink no siempre va: depende de si hay iniciadores y objetivos a los que saltar. Si no los hay, Aghanim directo da más daño y vida.", "t": "15:42", "g": ["g1"], "m": 11.6},
+{"id": "c38", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "mid", "texto": "Si el rival tiene Desolator u otro daño físico fuerte, suma armadura: mucha fuerza sin armadura te deja frágil a los golpes.", "t": "23:00", "g": ["g1"], "m": 20},
+{"id": "c41", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "mid", "texto": "Bloodlust para el core aliado que hace más daño físico.", "t": "28:51", "g": ["g1"], "m": 17.2},
+{"id": "c29", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "siempre", "k": 1, "texto": "Todo es fuerza: su innata le quita la inteligencia y la fuerza le da regeneración y capacidad de maná y más probabilidad de multicast.", "t": "0:52", "g": ["g1"]},
+{"id": "c30", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "siempre", "k": 1, "texto": "Prioriza todo lo que dé fuerza. Arcane Boots o Guardian Greaves no van como core; Power Treads sí.", "t": "8:41", "g": ["g1"]},
+{"id": "c42", "alcance": "heroe", "heroe": "Ogre Magi", "fase": "siempre", "texto": "El Ogre support (pos 5) se arma distinto: Bracer o Lotus Orb, que de core no van.", "t": "26:38", "g": ["g1"]},
+{"id": "x1", "alcance": "general", "fase": "linea", "texto": "Asegura siempre el deny del creep mago (a distancia): vale bastante.", "t": "2:47", "g": ["g2"], "m": 1},
+{"id": "x2", "alcance": "general", "fase": "linea", "texto": "Si tienes botas y tu rival de línea no, aprovéchalo para alcanzarlo.", "t": "5:17", "g": ["g2"], "m": 3.3},
+{"id": "x3", "alcance": "general", "fase": "linea", "texto": "Mantener la línea cerca de tu torre obliga al rival a avanzar; si se adelanta mucho, ponte agresivo.", "t": "5:38", "g": ["g2"], "m": 3.6, "k": 1},
+{"id": "x4", "alcance": "general", "fase": "linea", "texto": "Aunque no salga el kill, el objetivo en la línea es desgastar al rival.", "t": "5:48", "g": ["g2"], "m": 4.2},
+{"id": "x5", "alcance": "general", "fase": "mid", "texto": "Si tu línea está ganada, empuja la torre para liberar espacio a tu equipo.", "t": "10:24", "g": ["g2"], "m": 10.4},
+{"id": "x6", "alcance": "general", "fase": "mid", "texto": "Un intercambio puede ser bueno aunque mueras, si obligaste al rival a gastar recursos.", "t": "13:30", "g": ["g2"], "m": 11.5},
+{"id": "x7", "alcance": "general", "fase": "mid", "texto": "Si en la pelea se curan y tanquean mucho, ve por el objetivo fácil (el carry frágil) o farmea.", "t": "15:01", "g": ["g2"], "m": 13},
+{"id": "x8", "alcance": "general", "fase": "mid", "texto": "Si el rival es superior en el 5 contra 5 por ítems, deja de pelear: abre el mapa, farmea y sepáralos.", "t": "20:54", "g": ["g2"], "m": 18.7, "k": 1},
+{"id": "x9", "alcance": "general", "fase": "mid", "texto": "Si ya no conviene pelear, un ítem comprado para pelear se desperdicia: ajusta la build a tu plan.", "t": "21:02", "g": ["g2"], "m": 19.2},
+{"id": "x10", "alcance": "general", "fase": "mid", "texto": "Caza al héroe débil e ignora al resto: separar al rival y matarlo de a uno gana este tipo de partidas.", "t": "24:25", "g": ["g2"], "m": 22.4, "k": 1},
+{"id": "x11", "alcance": "general", "fase": "siempre", "texto": "Elige el ítem por el tipo de daño del rival: Aghanim de Axe y Shiva's sirven contra daño físico; contra magia, BKB o Consecrated Wraps.", "t": "28:43", "g": ["g2"], "k": 1},
+{"id": "x12", "alcance": "general", "fase": "siempre", "texto": "No hay build fija: los ítems dependen de los héroes, la situación y la dificultad de la partida.", "t": "30:11", "g": ["g2"]},
+{"id": "x13", "alcance": "general", "fase": "siempre", "texto": "No bases tu plan en una sola habilidad enemiga con recarga larga: es muy arriesgado.", "t": "39:09", "g": ["g2"]},
+{"id": "x14", "alcance": "rol", "fase": "linea", "texto": "Aprovecha los pulls de tu soporte para mantener la línea cerca de tu torre.", "t": "7:22", "g": ["g2"], "rol": "Offlane (pos 3)", "m": 5.4},
+{"id": "x15", "alcance": "rol", "fase": "mid", "texto": "Contra enemigos muy tanques, primero sé más tanque: la Blink no es prioridad.", "t": "11:05", "g": ["g2"], "rol": "Offlane (pos 3)", "m": 9.1, "k": 1},
+{"id": "x16", "alcance": "heroe", "fase": "siempre", "texto": "El Axe brilla cuando los enemigos pegan mucho y aguantan poco. Su counter es la magia y los rivales que casi no pegan.", "t": "2:18", "g": ["g2"], "heroe": "Axe", "k": 1},
+{"id": "x17", "alcance": "heroe", "fase": "siempre", "texto": "Lo tradicional es Midas, sobre todo contra Phantom Assassin, y después Blink. Si predomina la magia y las peleas son tempranas, Consecrated Wraps antes.", "t": "43:44", "g": ["g2"], "heroe": "Axe", "k": 1},
+{"id": "x18", "alcance": "heroe", "fase": "linea", "texto": "Si el carry rival está perdiendo la línea, adelanta la Blade Mail antes del Soul Ring.", "t": "7:13", "g": ["g2"], "heroe": "Axe", "m": 5.2},
+{"id": "x19", "alcance": "heroe", "fase": "mid", "texto": "Después de la Blade Mail, contra mucho daño mágico, Consecrated Wraps antes que Blink.", "t": "18:49", "g": ["g2"], "heroe": "Axe", "m": 9.4, "k": 1},
+{"id": "x20", "alcance": "heroe", "fase": "mid", "texto": "La Blink es para iniciar a alguien que puedas matar; si nadie muere cuando inicias, no es prioridad.", "t": "16:51", "g": ["g2"], "heroe": "Axe", "m": 14.8},
+{"id": "x21", "alcance": "heroe", "fase": "mid", "texto": "Si ya no conviene pelear 5 contra 5, prioriza la Blink sobre el Aghanim's Shard para moverte por el mapa.", "t": "22:22", "g": ["g2"], "heroe": "Axe", "m": 20.3},
+{"id": "x22", "alcance": "heroe", "fase": "mid", "texto": "Si un enemigo viene solo, puedes matarlo con Berserker's Call y Culling Blade.", "t": "25:09", "g": ["g2"], "heroe": "Axe", "m": 23.4},
+{"id": "x23", "alcance": "heroe", "fase": "mid", "texto": "BKB o Kaya and Sange: si el rival es muy tanque y pega con magia, BKB te da más chances.", "t": "25:51", "g": ["g2"], "heroe": "Axe", "m": 23.9, "k": 1},
+{"id": "x24", "alcance": "heroe", "fase": "late", "texto": "Vende la Blade Mail cuando el rival ya tiene BKB: pierde efectividad conforme avanza la partida.", "t": "27:41", "g": ["g2"], "heroe": "Axe", "m": 25.7},
+{"id": "x26", "alcance": "general", "fase": "linea", "m": 6.5, "texto": "Magic Stick o Magic Wand no es una compra obligatoria: cómprala solo si en la línea hay spam de habilidades o si ya estás entrando al mid game, donde va a haber más actividad.", "t": "", "g": ["g1", "g2"]}
+]}
+</script>
+
+<script data-k>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const own=p=>[...p.children].filter(e=>e.hasAttribute('data-k'));
+const HEAD=own(document.head).map(e=>e.outerHTML);
+const BODY=own(document.body).map(e=>e.id==='db'?null:e.outerHTML);
+let db=JSON.parse($('#db').textContent);
+try{const L=JSON.parse(localStorage.getItem('dota-db')||'null');if(L&&L.v&&L.v>(db.v||0))db=L}catch(e){}
+const FASES={linea:{l:'Línea',s:'Línea',r:'min 0–10',a:0,b:10},mid:{l:'Mid game',s:'Mid',r:'min 10–25',a:10,b:25},late:{l:'Late game',s:'Late',r:'min 25+',a:25,b:40},siempre:{l:'Todo el juego',s:'Siempre',r:'mentalidad y reglas fijas'}};
+const FK=Object.keys(FASES);
+const fixF=f=>FASES[f]?f:(f==='items'||f==='mente'?'siempre':'mid');
+const faseDe=m=>m>=25?'late':m>=10?'mid':'linea';
+db.consejos.forEach(c=>c.fase=fixF(c.fase));
+db.builds.forEach(b=>(b.ruta||[]).forEach(s=>{if(typeof s.m!=='number')s.m=parseInt(String(s.t||'').replace(/[^\d]/g,''))||0}));
+const ALC={general:'General',rol:'Rol',heroe:'Héroe'};
+const ORD={heroe:0,rol:1,general:2};
+const TABS=[['draft','Draft'],['heroes','Héroes'],['general','General'],['rol','Rol'],['guias','Guías']];
+const POS=[[1,'Carry (pos 1)'],[2,'Mid (pos 2)'],[3,'Offlane (pos 3)'],[4,'Soft support (pos 4)'],[5,'Hard support (pos 5)']];
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const posOf=r=>{r=norm(r);const m=r.match(/pos ?(\d)/);if(m)return+m[1];if(/carry|safe|hc/.test(r))return 1;if(/mid/.test(r))return 2;if(/off/.test(r))return 3;if(/soft/.test(r))return 4;if(/hard|sup/.test(r))return 5;return 0};
+const slug=h=>norm(h).replace(/ /g,'-');
+const fmt=f=>f?String(f).split('-').reverse().join('/'):'';
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const st={tab:'draft',heroe:'',bk:'',rol:'',q:'',hq:'',pf:0,clave:false,todo:true,min:null};
+let art=null;
+const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y));
+const G=id=>db.guias.find(g=>g.id===id);
+const act=id=>!G(id)?.arch;
+const gname=id=>G(id)?.titulo||'';
+const live=c=>c.alcance!=='heroe'||!c.g.length||c.g.some(act);
+const AG=()=>db.guias.filter(g=>!g.arch);
+const roles=()=>uniq([...AG().map(g=>g.rol),...db.consejos.filter(c=>c.alcance==='rol').map(c=>c.rol)]);
+const heroes=()=>uniq([...AG().map(g=>g.heroe),...db.builds.filter(b=>act(b.g)).map(b=>b.heroe),...db.consejos.filter(c=>c.alcance==='heroe'&&live(c)).map(c=>c.heroe)]);
+const hb=h=>db.builds.filter(b=>b.heroe===h&&act(b.g)).sort((a,b)=>posOf(a.rol)-posOf(b.rol)||String(G(b.g)?.fecha||'').localeCompare(String(G(a.g)?.fecha||'')));
+function info(h){const gs=AG().filter(g=>g.heroe===h),rs=uniq([...gs.map(g=>g.rol),...hb(h).map(b=>b.rol)]);
+  return{rs,pos:rs.map(posOf),n:gs.length,f:gs.map(g=>g.fecha||'').sort().pop()||'',al:gs.flatMap(g=>g.alias||[])}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
+const curBuild=()=>{const bs=hb(st.heroe);return bs.find(b=>b.g===st.bk)||bs[0]||null};
+function openHero(h,pos){st.tab='heroes';st.heroe=h;st.hq='';const bs=hb(h);st.bk=((pos&&bs.find(b=>posOf(b.rol)===pos))||bs[0])?.g||'';st.min=CK.used?minOf(tNow()):null;render();scrollTo(0,0)}
+
+function heroPool(){const L=db.consejos.filter(live),b=curBuild(),rs=b?[b.rol]:info(st.heroe).rs;
+  return L.filter(c=>(c.alcance==='heroe'&&c.heroe===st.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
+function pool(){
+  const L=db.consejos.filter(live);
+  if(st.tab==='general')return L.filter(c=>c.alcance==='general');
+  if(st.tab==='rol')return L.filter(c=>(c.alcance==='rol'&&c.rol===st.rol)||(st.todo&&c.alcance==='general'));
+  return heroPool();
+}
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SET=Object.assign({on:true,voz:'',rate:1.05,gap:40,int:180,keep:true,test:false,pre:90,objm:'auto'},LS.get('dota-voz')||{});
+const CK=Object.assign({sec0:0,start:0,run:false,used:false},LS.get('dota-reloj')||{});
+const V={hist:[],wps:0,now:[],busy:false,since:0,said:new Set(),fi:0,lastAt:-1e9,testAt:-1e9,idleAt:-1e9,last:'',key:''};
+let tts=null,AC=null,WL=null;
+const tNow=()=>CK.sec0+(CK.run?(Date.now()-CK.start)/1000:0);
+const shown=()=>CK.used?tNow():-SET.pre;
+const fmtT=t=>{const s=Math.floor(Math.abs(t));return(t<0?'−':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const sayT=t=>{const s=Math.floor(Math.abs(t)),r=s%60;return`${t<0?'menos ':''}${Math.floor(s/60)} minutos${r?' con '+r:''}`};
+const saveCK=()=>LS.set('dota-reloj',CK);
+const minOf=t=>Math.max(0,Math.floor(t/60));
+const voices=()=>{try{return speechSynthesis.getVoices()}catch(e){return[]}};
+const voiceObj=()=>{const vs=voices(),es=vs.filter(v=>/^es/i.test(v.lang)),loc=es.filter(v=>v.localService);return vs.find(v=>v.voiceURI===SET.voz)||loc.find(v=>/^es-(PE|419|MX|US)/i.test(v.lang))||loc[0]||es.find(v=>/^es-(PE|419|MX|US)/i.test(v.lang))||es[0]||null};
+const AL={'black king bar':['bkb'],'aghanim s scepter':['aghanim'],'power treads':['treads','botas de poder'],'hand of midas':['midas'],'blink dagger':['blink','daga'],'heart of tarrasque':['tarrasque'],'consecrated wraps':['wraps','envolturas consagradas'],'magic stick':['palo'],'soul ring':[],'blade mail':['mallas'],'bracer':['brazalete'],'assault cuirass':['coraza'],'phase boots':[],'boots of speed':[]};
+function itemKeys(R){const k=new Set();(R||[]).forEach(r=>String(r.i).split(/ o |\+|,/).forEach(p=>{p=norm(p).replace(/ ?x ?\d+$/,'').replace(/ \d+$/,'').trim();if(!p)return;k.add(p);(AL[p]||[]).forEach(a=>k.add(norm(a)))}));return[...k]}
+const mentions=(txt,keys)=>{const t=' '+norm(txt)+' ';return keys.some(k=>t.includes(' '+k+' '))};
+const objMid=b=>SET.objm==='runas'||(SET.objm!=='lotos'&&posOf(b?.rol)===2);
+const objTxt=b=>SET.objm==='no'?'sin avisos de lotos ni runas':objMid(b)?'runas del centro (min 2, 4, 6, 8)':'lotos (min 3, 6, 9)';
+function evs(){
+  const b=curBuild(),P=heroPool(),E=[],R=b?.ruta||[],IK=itemKeys(R);
+  let proj=false;const sI=x=>String(x).replace(/^(.*?)\s*×\s*(\d+)$/,'$2 $1');
+  R.forEach((s,i)=>{
+    if(s.ini){E.push({id:'i'+i,due:-1e9+i,end:1e9,pri:0,txt:`Compra ${sI(s.i)}. ${s.n}.`});return}
+    if(!proj){proj=true;E.push({id:'i'+i,due:-1e9+i,end:Math.max(60,s.m*60),pri:0,txt:`Proyecta a comprar ${sI(s.i)}${s.m?`. Objetivo: minuto ${s.m}`:''}. ${s.n}.`});return}
+    const p=R[i-1].m*60+20,T=s.m*60;
+    E.push({id:'i'+i,due:Math.min(p,T-30),end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. Objetivo: minuto ${s.m}. ${s.n}.`});
+  });
+  E.push({id:'horn',due:0,end:20,pri:0,txt:'Suena el cuerno. Empieza la fase de línea.'});
+  const mid=objMid(b);if(SET.objm!=='no')
+  for(let mm=mid?2:3;mm<10;mm+=mid?2:3)E.push({id:'obj'+mm,obj:1,due:mm*60-15,end:mm*60,pri:-1,txt:mid?`En 15 segundos salen las runas del centro, minuto ${mm}.`:`En 15 segundos sale el loto del minuto ${mm}.`});
+  ['linea','mid','late'].forEach(f=>{
+    const a=FASES[f].a*60,span=(FASES[f].b-FASES[f].a)*60;
+    if(f!=='linea')E.push({id:'p'+f,due:a,end:a+120,pri:0,txt:f==='mid'?'Empieza el mid game.':'Empieza el late game.'});
+    const L=[...(b?.habilidades||[]).filter(h=>fixF(h.f)===f).map((h,j)=>({id:'s'+f+j,m:h.m,k:h.k,txt:h.x})),...P.filter(c=>c.fase===f&&!mentions(c.texto,IK)).map(c=>({id:c.id,m:c.m,k:c.k,txt:c.texto}))];
+    const sinM=L.filter(x=>typeof x.m!=='number').sort((x,y)=>(y.k|0)-(x.k|0));
+    sinM.forEach((x,j)=>x.m=(a+span*(j+0.5)/sinM.length)/60);
+    L.forEach(x=>{const p=x.id[0]==='s'||x.k?1:2;E.push({id:x.id,due:x.m*60,end:x.m*60+(p===1?300:180),pri:p,txt:x.txt})});
+  });
+  return E;
+}
+function hush(){V.tok=(V.tok||0)+1;try{speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}V.busy=false}
+function resetV(){V.now=[];V.said.clear();V.fi=0;V.lastAt=-1e9;V.testAt=-1e9;V.idleAt=-1e9;V.key=st.heroe+'|'+(curBuild()?.g||'');hush()}
+function resync(t){evs().forEach(e=>{if(e.due>t)V.said.delete(e.id)})}
+function voice(t){
+  if(!SET.on||!CK.run||!st.heroe)return;
+  const k=st.heroe+'|'+(curBuild()?.g||'');if(k!==V.key){resetV()}
+  const E=evs();
+  E.forEach(e=>{if(t>e.end)V.said.add(e.id)});
+  if(SET.test&&t-V.testAt>=20){V.testAt=t;V.now.push('Prueba. Van '+sayT(t)+'.')}
+  const O=E.filter(e=>e.obj&&!V.said.has(e.id)).sort((a,b)=>a.due-b.due);
+  const od=O.find(e=>t>=e.due);
+  if(od){if(V.busy&&V.isObj)return;V.said.add(od.id);speak(od.txt,1);return}
+  if(V.busy)return;
+  if(engBusy())return;
+  const room=O.length?O[0].due-t:1e9,fits=x=>dur(x)+3<room;
+  if(V.now.length){if(fits(V.now[0]))speak(V.now.shift());return}
+  const e=E.filter(e=>!e.obj&&!V.said.has(e.id)&&t>=e.due).sort((a,b)=>a.pri-b.pri||a.due-b.due)[0];
+  if(e){if(t-V.lastAt>=(e.pri?SET.gap:6)&&fits(e.txt)){V.said.add(e.id);speak(e.txt)}return}
+  const IK=itemKeys(curBuild()?.ruta),S=heroPool().filter(c=>c.fase==='siempre'&&!mentions(c.texto,IK)).sort((a,b)=>(b.k|0)-(a.k|0));
+  if(SET.int&&S.length&&t>0&&t-V.lastAt>=SET.int&&t-V.idleAt>=SET.int){const x=S[V.fi%S.length].texto;if(fits(x)){V.idleAt=t;V.fi++;speak(x)}}
+}
+const words=x=>String(x).split(/\s+/).length;
+const dur=x=>words(x)/Math.min(2.3*(SET.rate||1),V.wps||9)+1.5;
+const engBusy=()=>{if(SET.voz==='claude')return false;try{return speechSynthesis.speaking||speechSynthesis.pending}catch(e){return false}};
+function speak(x,obj){
+  if(obj){const cut=V.busy;hush();if(cut&&V.hist[0])V.hist[0].c=1}
+  const tk=V.tok=(V.tok||0)+1,t0=Date.now();V.isObj=!!obj;V.busy=true;V.since=t0;V.last=x;showSaid();
+  V.hist.unshift({h:fmtT(tNow()),x,o:obj?1:0});V.hist.length=Math.min(V.hist.length,30);
+  const fin=e=>{if(V.busy&&V.tok===tk){V.busy=false;V.lastAt=tNow();const s=(Date.now()-t0)/1000;if(e&&e.type==='end'&&s>2){const w=words(x)/s;V.wps=V.wps?V.wps*.6+w*.4:w}}};
+  if(SET.voz==='claude'&&tts){tts.speak(x,{rate:SET.rate,language:'es'}).catch(()=>{}).finally(fin);return}
+  try{const u=new SpeechSynthesisUtterance(x),v=voiceObj();u.lang=v?.lang||'es-ES';if(v)u.voice=v;u.rate=SET.rate;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}
+}
+function showSaid(){const sd=$('#said');if(!sd)return;const on=st.tab==='heroes'&&!!st.heroe;sd.hidden=!on;if(on)sd.innerHTML=`${V.last?'<button id="rep">Repetir</button>':''}<span>${esc(V.last||(CK.used?'Aquí verás el último aviso.':`Inicia en ${fmtT(-SET.pre)} o toca la hora para escribir la del juego.`))}</span>`}
+function tick(){
+  const t=tNow(),c=$('#clk');if(c)c.textContent=fmtT(shown());const pl=$('#prel');if(pl)pl.hidden=!(shown()<0);
+  if(V.busy){const age=Date.now()-V.since;let idle=age>30000;if(!idle&&SET.voz!=='claude'&&age>1500){try{idle=!speechSynthesis.speaking&&!speechSynthesis.pending}catch(e){}}if(idle){V.busy=false;V.lastAt=t}}
+  if(st.heroe&&CK.used){const m=minOf(t);if(m!==st.min)setMin(m)}
+  voice(t);
+}
+function keep(on){try{if(on&&SET.keep){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=30;g.gain.value=0.001;o.connect(g).connect(AC.destination);o.start()}AC.resume()}else if(AC)AC.suspend()}catch(e){}}
+async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
+function toggle(){
+  if(CK.run){CK.sec0=tNow();CK.run=false;keep(false);wake(false)}
+  else{if(!CK.used){CK.sec0=-SET.pre;CK.used=true;resetV()}CK.start=Date.now();CK.run=true;keep(true);wake(true);try{speechSynthesis.resume()}catch(e){}}
+  saveCK();setMin(minOf(tNow()));
+}
+function setT(t){if(CK.run)CK.start=Date.now();CK.sec0=t;CK.used=true;resync(t);saveCK();setMin(minOf(t));const c=$('#clk');if(c)c.textContent=fmtT(t)}
+function resetClock(){Object.assign(CK,{sec0:0,start:0,run:false,used:false});saveCK();resetV();V.last='';keep(false);wake(false);st.min=null;render()}
+function editClock(){const c=$('#clk');if(!c)return;const i=document.createElement('input');i.id='clkIn';i.className='clkin';i.value=fmtT(shown()).replace('−','-');i.setAttribute('inputmode','text');i.setAttribute('aria-label','Hora del juego (m:ss)');i.placeholder='m:ss';c.replaceWith(i);i.focus();i.select();
+  let done=false;const ok=()=>{if(done)return;done=true;const v=i.value.trim().replace('−','-'),m=v.match(/^(-)?(\d+)(?::(\d{1,2}))?$/);if(m){setT((m[1]?-1:1)*(Number(m[2])*60+Number(m[3]||0)))}else{toast('Escribe la hora como 12:30 o -1:30')}render()};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}if(e.key==='Escape'){done=true;render()}});i.addEventListener('blur',ok)}
+function settings(){
+  const vs=voices(),es=vs.filter(v=>/^es/i.test(v.lang)),ot=vs.filter(v=>!/^es/i.test(v.lang));
+  const vo=[...(tts?[['claude','Voz de Claude']]:[]),...es.map(v=>[v.voiceURI,v.name+' ('+v.lang+')']),...ot.map(v=>[v.voiceURI,v.name+' ('+v.lang+')'])];
+  const ck=(n,on,l)=>`<label class="tog" style="display:flex;font-weight:500"><input type="checkbox" name="${n}"${on?' checked':''}>${l}</label>`;
+  dialog(`<h2>Reloj y voz</h2>
+  <label>Tiempo de partida (m:ss)<input name="tt" value="${fmtT(shown()).replace('−','-')}" autocomplete="off"></label>
+  <p class="note" style="margin:0">Escribe la hora que marca el juego. Antes del cuerno va en negativo, por ejemplo -0:47.</p>
+  <div class="act" style="justify-content:flex-start"><button class="btn ghost" value="pre" formnovalidate>${fmtT(-SET.pre)} (inicio)</button><button class="btn ghost" value="zero" formnovalidate>0:00</button><button class="btn ghost" value="reset" formnovalidate>Reiniciar</button></div>
+  <label>Cuenta regresiva antes del cuerno<select name="pre">${[60,75,90,105,120].map(r=>`<option value="${r}"${r===SET.pre?' selected':''}>${fmtT(-r)}</option>`).join('')}</select></label>
+  ${ck('on',SET.on,'Leer avisos en voz alta')}
+  <label>Voz<select name="voz"><option value="">Automática (español)</option>${vo.map(([k,l])=>`<option value="${esc(k)}"${k===SET.voz?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  <div class="row"><label>Velocidad<select name="rate">${[0.9,1,1.05,1.15,1.3].map(r=>`<option${r===SET.rate?' selected':''}>${r}</option>`).join('')}</select></label>
+  <label>Mínimo entre consejos<select name="gap">${[25,40,60,90].map(r=>`<option value="${r}"${r===SET.gap?' selected':''}>${r} s</option>`).join('')}</select></label></div>
+  <label>Recordar consejos de todo el juego si no hay nada que decir<select name="int">${[[0,'No'],[120,'cada 2 min'],[180,'cada 3 min'],[300,'cada 5 min']].map(([v,l])=>`<option value="${v}"${v===SET.int?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Avisos de objetivos<select name="objm">${[['auto','Automático según la posición de la guía'],['lotos','Lotos (posiciones laterales)'],['runas','Runas del centro (mid)'],['no','Ninguno']].map(([v,l])=>`<option value="${v}"${v===SET.objm?' selected':''}>${l}</option>`).join('')}</select></label>
+  <p class="note" style="margin:0">Ahora: ${esc(objTxt(curBuild()))}.</p>
+  ${ck('keep',SET.keep,'Mantener activa en segundo plano (tono inaudible)')}
+  ${ck('test',SET.test,'Modo prueba: decir el tiempo cada 20 s')}
+  <details><summary style="cursor:pointer;font-weight:600;min-height:32px">Historial de avisos</summary><ul class="note" style="margin:6px 0 0;padding-left:18px">${V.hist.length?V.hist.map(h=>`<li>${esc(h.h)} · ${h.o?'<b>':''}${esc(h.x.slice(0,90))}${h.o?'</b>':''}${h.c?' <i>(cortado)</i>':''}</li>`).join(''):'<li>Aún no ha sonado nada.</li>'}</ul></details>
+  <p class="err"></p><div class="act"><button class="btn ghost" value="probar" formnovalidate>Probar voz</button><button class="btn ghost" value="no" formnovalidate>Cerrar</button><button class="btn" value="ok">Guardar</button></div>`,(fd,act)=>{
+    const read=()=>{SET.on=!!fd.get('on');SET.voz=fd.get('voz')||'';SET.rate=Number(fd.get('rate'))||1;SET.int=Number(fd.get('int'))||0;SET.gap=Number(fd.get('gap'))||40;SET.keep=!!fd.get('keep');SET.test=!!fd.get('test');SET.objm=fd.get('objm')||'auto';SET.pre=Number(fd.get('pre'))||90;LS.set('dota-voz',SET);if(CK.run)keep(SET.keep);if(!SET.on)hush()};
+    if(act==='probar'){read();hush();speak('Así sonarán los avisos. Ahora junta oro para Blink Dagger. Objetivo: minuto 14.');return 1}
+    if(act==='pre'){read();setT(-SET.pre);return}
+    if(act==='zero'){setT(0);return}
+    if(act==='reset'){resetClock();return}
+    read();const tt=String(fd.get('tt')||'').trim().replace('−','-'),m=tt.match(/^(-)?(\d+):(\d{1,2})$/);
+    if(m){const t=(m[1]?-1:1)*(Number(m[2])*60+Number(m[3]));if(Math.abs(t-tNow())>=2)setT(t)}else if(tt)return'Usa el formato m:ss, por ejemplo 12:30 o -1:30.';
+    render();
+  });
+}
+function filt(list){const q=norm(st.q);return list.filter(c=>(!st.clave||c.k)&&(!q||norm(c.texto).includes(q)))}
+
+function tip(c){
+  const sc=c.alcance==='rol'?c.rol:c.alcance==='heroe'?c.heroe:'General';
+  return `<li class="tip ${esc(c.alcance)}${c.k?' k':''}"><p>${c.k?'<span class="star" title="Clave">★ </span>':''}${esc(c.texto)}</p>
+  <div class="meta"><span class="tag">${esc(sc)}</span>${c.t?`<span>video ${esc(c.t)}</span>`:''}${c.g.length>1?`<span class="rep">se repite en ${c.g.length} guías</span>`:`<span>${esc(gname(c.g[0]))}</span>`}<button class="x" data-del="${esc(c.id)}" aria-label="Borrar consejo">borrar</button></div></li>`;
+}
+function sideHTML(b,f){
+  if(!b)return'';
+  if(f==='siempre')return b.evitar?.length?`<h3>Evitar</h3><ul class="sk">${b.evitar.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  let h='',now=-1;
+  const r=(b.ruta||[]).map((s,i)=>({...s,i2:i})).filter(s=>faseDe(s.m)===f);
+  if(st.min!=null)(b.ruta||[]).forEach((s,i)=>{if(s.m<=st.min)now=i});
+  if(r.length)h+=`<h3>Comprar</h3><ol class="buy">${r.map(s=>{const cl=s.i2===now?'now':st.min!=null&&s.i2===now+1?'nxt':'';
+    return`<li class="${cl}"><span class="m">min ${s.m}</span><div><b>${esc(s.i)}${cl==='now'?'<span class="lbl">ahora</span>':cl==='nxt'?'<span class="lbl">juntando oro</span>':''}</b><small>${esc(s.n)}</small></div></li>`}).join('')}</ol>`;
+  const sk=(b.habilidades||[]).filter(x=>fixF(x.f)===f);
+  if(sk.length)h+=`<h3>Habilidades y talentos</h3><ul class="sk">${sk.map(x=>`<li class="${x.k?'k':''}">${x.k?'<span class="star">★ </span>':''}${esc(x.x)}</li>`).join('')}</ul>`;
+  return h;
+}
+function bands(list,b){
+  const cur=st.min!=null&&st.heroe&&st.tab==='heroes'?faseDe(st.min):'';
+  return FK.map(f=>{
+    const l=list.filter(c=>c.fase===f).sort((x,y)=>(y.k|0)-(x.k|0)||ORD[x.alcance]-ORD[y.alcance]);
+    const side=sideHTML(b,f);if(!l.length&&!side)return'';
+    return`<section class="ph${f===cur?' cur':''}" id="ph-${f}"><header><h2>${FASES[f].l}</h2><span>${FASES[f].r}</span>${f===cur?'<span class="here">estás aquí</span>':''}</header>
+    <div class="cols${side?'':' one'}">${side?`<div class="side">${side}</div>`:''}<div class="main"><h3>Prioridades${l.length?` · ${l.length}`:''}</h3>${l.length?`<ul class="tips">${l.map(tip).join('')}</ul>`:'<p class="none">Sin consejos con estos filtros.</p>'}</div></div></section>`;
+  }).join('')||'<p class="none">No hay consejos con estos filtros.</p>';
+}
+function matches(){const q=norm(st.hq);return heroes().filter(h=>{const i=info(h);
+  return(!st.pf||i.pos.includes(st.pf))&&(!q||norm(h).includes(q)||norm(h).split(' ').map(w=>w[0]).join('')===q.replace(/ /g,'')||i.al.some(a=>norm(a).includes(q)))})}
+function grid(){
+  const l=matches();
+  if(!l.length)return`<p class="empty">${st.hq?`Todavía no hay guía de “${esc(st.hq)}”. Tráeme una y la agrego.`:'Todavía no hay héroes con guía en esta posición.'}</p>`;
+  return l.map(h=>{const i=info(h),ini=h.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return`<button class="hc" data-open="${esc(h)}"><span class="mono">${esc(ini)}</span><b>${esc(h)}</b><span class="sub">${i.rs.map(r=>`<span class="pill">${esc(r)}</span>`).join('')}<br>${i.n} guía${i.n===1?'':'s'}${i.f?' · '+fmt(i.f):''}</span></button>`}).join('');
+}
+function picker(){
+  const hs=heroes();
+  return`<div class="pick"><input type="search" class="srch" id="hq" placeholder="Escribe el héroe que vas a jugar…" value="${esc(st.hq)}" aria-label="Buscar héroe" autocomplete="off">
+  <div class="roles">${[[0,'Todas'],...POS].map(([n,l])=>`<button data-pf="${n}" aria-pressed="${st.pf===n}">${l}<small>${n?hs.filter(h=>info(h).pos.includes(n)).length:hs.length}</small></button>`).join('')}</div>
+  <div class="hgrid" id="hgrid">${grid()}</div></div>`;
+}
+function opts(list,sel){return list.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')}
+
+
+// ===== DRAFT =====
+const ATL={str:'Fuerza',agi:'Agilidad',int:'Inteligencia',uni:'Universal'};
+const ATTR={};[['str','Axe, Earthshaker, Pudge, Sven, Tidehunter, Slardar, Tiny, Clockwerk, Night Stalker, Doom, Kunkka, Wraith King, Huskar, Omniknight, Dragon Knight, Alchemist, Lifestealer, Spirit Breaker, Lycan, Treant Protector, Ogre Magi, Chaos Knight, Undying, Centaur Warrunner, Timbersaw, Tusk, Bristleback, Elder Titan, Earth Spirit, Legion Commander, Phoenix, Underlord, Mars, Dawnbreaker, Primal Beast, Largo'],
+['agi','Anti-Mage, Drow Ranger, Mirana, Morphling, Razor, Vengeful Spirit, Faceless Void, Viper, Sniper, Shadow Fiend, Weaver, Spectre, Juggernaut, Bloodseeker, Riki, Broodmother, Ursa, Bounty Hunter, Clinkz, Lone Druid, Phantom Lancer, Gyrocopter, Phantom Assassin, Luna, Templar Assassin, Naga Siren, Slark, Medusa, Troll Warlord, Ember Spirit, Terrorblade, Monkey King, Hoodwink, Kez'],
+['int','Crystal Maiden, Lich, Lina, Lion, Necrophos, Puck, Shadow Shaman, Storm Spirit, Witch Doctor, Zeus, Dark Seer, Pugna, Enchantress, Leshrac, Tinker, Ancient Apparition, Chen, Queen of Pain, Jakiro, Warlock, Silencer, Invoker, Outworld Destroyer, Shadow Demon, Rubick, Disruptor, Keeper of the Light, Skywrath Mage, Oracle, Winter Wyvern, Dark Willow, Grimstroke, Muerta, Ringmaster, Bex & Bogg'],
+['uni',"Dazzle, Sand King, Windranger, Enigma, Venomancer, Nature's Prophet, Beastmaster, Batrider, Death Prophet, Bane, Brewmaster, Io, Nyx Assassin, Visage, Magnus, Abaddon, Techies, Arc Warden, Pangolier, Snapfire, Void Spirit, Marci, Meepo"]].forEach(([k,l])=>l.split(', ').forEach(n=>ATTR[n]=k));
+const PK={side:'',i:0,q:''};
+const SPL=Object.fromEntries('Bristle-back Earth-shaker Life-stealer Dawn-breaker Omni-knight Tide-hunter Timber-saw Under-lord Blood-seeker Brood-mother Gyro-copter Jugger-naut Terror-blade Morph-ling Enchan-tress Grim-stroke Necro-phos Ring-master Clock-werk Beast-master Brew-master Veno-mancer Wind-ranger Pango-lier War-runner Com-mander Appa-rition Des-troyer Assas-sin Phan-tom Spec-tre Alche-mist Abad-don Batri-der Prot-ector Skywr-ath Disrup-tor Silen-cer Warlo-ck Sand-King Snap-fire Hood-wink Light'.split(' ').filter(x=>x.includes('-')).map(x=>[x.replace('-',''),x]));
+function pkRank(h,q){if(!q)return 0;const n=norm(h.n),w=n.split(' '),ini=w.map(x=>x[0]).join(''),qs=q.replace(/ /g,'');
+  if(n===q||h.a.includes(q))return 1;if(n.startsWith(q))return 2;if(h.a.some(a=>a.startsWith(q)))return 3;if(w.some(x=>x.startsWith(q)))return 4;if(ini.startsWith(qs))return 5;if(qs.length>=3&&n.replace(/ /g,'').includes(qs))return 6;return 0}
+function pkOpen(side,i){PK.side=side;PK.i=i;PK.q='';const d=$('#pk');
+  const who=side==='ban'?'Banear héroe':`${side==='me'?'Tu equipo':'Rival'} · Pos ${i+1} ${POSN[i+1]}`;
+  $('#pkT').textContent=who;$('#pkQ').value='';pkDraw();d.showModal();if(!matchMedia('(pointer:coarse)').matches)$('#pkQ').focus()}
+function pkDraw(){const q=norm(PK.q),used=new Set([...D.me,...D.en,...D.bans].filter(Boolean));let best=null,br=99;
+  $('#pkG').innerHTML=['str','agi','int','uni'].map(k=>`<section class="pa ${k}s"><h3><i class="ad ${k}"></i>${ATL[k]}</h3><div class="pg">${HS.filter(h=>ATTR[h.n]===k).sort((a,b)=>a.n.localeCompare(b.n)).map(h=>{
+    const r=pkRank(h,q),u=used.has(h.n);if(r&&!u&&r<br){br=r;best=h.n}
+    return`<button class="ht ${k}${u?' used':''}${q?(r?' hit':' dim'):''}" data-hp="${esc(h.n)}" title="${esc(h.n)}"${u?' disabled':''}><span>${esc(h.n).split(' ').map(w=>SPL[w]?SPL[w].replace('-','&shy;'):w.length>9?w.slice(0,Math.ceil(w.length/2))+'&shy;'+w.slice(Math.ceil(w.length/2)):w).join(' ')}</span></button>`}).join('')}</div></section>`).join('');
+  PK.best=best;const n=$('#pkN');if(n)n.textContent=q?(best?`Enter elige: ${best}`:'Ningún héroe coincide'):''}
+function pkPick(name){if(!name)return;if(PK.side==='ban'){if(!D.bans.includes(name))D.bans.push(name)}else D[PK.side][PK.i]=name;dSave();$('#pk').close();render()}
+
+const HD=`Abaddon|m|15|00111311123000|reg|
+Alchemist|m|1|01011012321100|reg|alche
+Ancient Apparition|r|5|01201002210000|hr|aa
+Anti-Mage|m|1|00021030311310|mb|am,antimage
+Arc Warden|r|12|01132022311110||arc
+Axe|m|3|32201011123110|bkp aoe pas|hacha,ax
+Bane|r|5|23000102121010|bkp ins|
+Batrider|r|34|33212002121320|bkp ins|bat
+Beastmaster|m|3|23130022122112|bkp sum|bm
+Bex & Bogg|r|24|22301003121220|ins|bex,bogg
+Bloodseeker|m|13|11111022222132|dt|bs,blood
+Bounty Hunter|m|4|01000021021233|inv dt|bh,bounty
+Brewmaster|m|3|23211021122110|evd|brew
+Bristleback|m|3|01201022233100|pas|bb,bristle
+Broodmother|m|23|01030021131221|sum|brood
+Centaur Warrunner|m|3|32211112123210||centauro,cent,centaur
+Chaos Knight|m|13|22110031222120|ilu|ck,chaos
+Chen|r|5|01131311021111|sum|
+Clinkz|r|12|00031031220230|inv|clinks
+Clockwerk|m|4|33100012022231||clock,rattletrap
+Crystal Maiden|r|5|02302002020000|ins|cm,cristal
+Dark Seer|m|3|22323102122100||ds
+Dark Willow|r|4|12201003020220|ins|willow
+Dawnbreaker|m|34|21311222122210||dawn
+Dazzle|r|5|01211311120000||
+Death Prophet|r|23|11332013122110|ins reg|dp
+Disruptor|r|45|13302102021010|ins|disru
+Doom|m|3|13121012223120|bkp ins hr brk|
+Dragon Knight|m|123|12231021223010||dk
+Drow Ranger|r|1|01021030320010|ins|drow
+Earth Spirit|m|4|33100102122330|ins|kaolin
+Earthshaker|m|4|33302012121210|aoe|es,shaker
+Elder Titan|m|45|12211022021001|pct|et,titan
+Ember Spirit|m|2|11202022221330|aoe|ember
+Enchantress|r|45|01021221121100|sum|ench
+Enigma|r|34|33331002111200|bkp sum pct|
+Faceless Void|m|1|22210030312220|bkp|void,fv
+Grimstroke|r|45|12201103020020|ins|grim
+Gyrocopter|r|1|01322032221110|aoe|gyro
+Hoodwink|r|4|02101022020220|evd|hood
+Huskar|r|2|10111022132120|reg pas|
+Invoker|r|2|23322013311221|aoe|invo
+Io|r|45|10110300111310||wisp
+Jakiro|r|5|02333003021000|aoe|jaki
+Juggernaut|m|1|00221130221220||jugger,jugg
+Keeper of the Light|r|45|01133102120201||kotl
+Kez|m|12|11110031221330||
+Kunkka|m|23|23312122122010|aoe|kunka
+Largo|m|45|12201201022110||sapo
+Legion Commander|m|3|31111121222230|bkp|lc,legion
+Leshrac|r|23|11333003122110|aoe man|lesh
+Lich|r|5|02312102021000||
+Lifestealer|m|1|01110130223120|pct reg|ls,naix
+Lina|r|21|02322023220120|aoe|
+Lion|r|45|03100003020130|ins mb|
+Lone Druid|r|1|01131030222110|sum|ld,druid
+Luna|r|1|01332032221010|aoe|
+Lycan|m|13|10130030222230|sum|
+Magnus|m|23|33322022122210|bkp aoe|magnus
+Marci|m|4|22110230122330||
+Mars|m|3|33312122123120|bkp|
+Medusa|r|1|01322031313000|man aoe|dusa
+Meepo|m|2|13131022231230|ilu|
+Mirana|r|45|22200112120320|inv|potm
+Monkey King|m|12|02311030231320|ilu aoe|mk
+Morphling|r|1|01121032312320|reg|morph
+Muerta|r|12|02211023221120||
+Naga Siren|m|1|12132130321110|ilu|naga
+Nature's Prophet|r|134|01031021221321|sum|np,furion,prophet
+Necrophos|r|23|01222203222110|pct reg|necro
+Night Stalker|m|3|22110021133231|ins|ns
+Nyx Assassin|m|4|23100003021230|inv mb|nyx
+Ogre Magi|m|345|12211122123010||ogro,ogre
+Omniknight|m|5|10201311122000||omni
+Oracle|r|5|01101302120000||
+Outworld Destroyer|r|2|01221113321010||od
+Pangolier|m|23|22311022121320||pango
+Phantom Assassin|m|1|00110030321230|evd pas|pa
+Phantom Lancer|m|1|01131031311310|ilu pas|pl
+Phoenix|r|34|22312103121210||
+Primal Beast|m|3|33211022123220|bkp|primal
+Puck|r|2|22312003121320|ins|
+Pudge|m|45|22100102123030|bkp|
+Pugna|r|25|00233103120010||
+Queen of Pain|r|2|11312013121330||qop
+Razor|r|13|01121031232120||
+Riki|m|14|11100020120230|inv ins|
+Ringmaster|r|45|12201102020111||
+Rubick|r|4|12201102120110||
+Sand King|m|34|32313003122210|aoe inv|sk,sand
+Shadow Demon|r|5|02101302020010||sd
+Shadow Fiend|r|2|00222032220120|aoe|sf,nevermore
+Shadow Shaman|r|45|03131012020030|ins sum|shaman,ss,rhasta
+Silencer|r|5|02301012220000|ins|
+Skywrath Mage|r|45|02101003120030|ins|sky,skywrath
+Slardar|m|34|32211021122222|dt pct|
+Slark|m|1|01110030321330|reg pas|
+Snapfire|r|45|12312103020110||abuela,snap
+Sniper|r|12|01132031220010||
+Spectre|m|1|10210022303220|pas|spectra
+Spirit Breaker|m|34|32100021022331|bkp|sb,bara
+Storm Spirit|r|2|22201013221330|man|storm
+Sven|m|1|22311031322120|aoe|
+Techies|r|45|01113003020021||techis
+Templar Assassin|r|2|00121030231231|inv pct|ta,templar
+Terrorblade|r|1|00131030311110|ilu|tb
+Tidehunter|m|3|33302112123000|aoe|tide
+Timbersaw|m|23|10222003133310|aoe|timber
+Tinker|r|2|01233003210220|man|
+Tiny|m|24|23221022122230||
+Treant Protector|m|45|22312311122001||treant
+Troll Warlord|r|1|01120030322120||troll
+Tusk|m|4|22200121021330||
+Underlord|m|3|11333112123200|aoe|pitlord
+Undying|m|5|01222212033010|sum|
+Ursa|m|1|11110030232230|pct|
+Vengeful Spirit|r|5|12110221020120|pct|venge
+Venomancer|r|45|01232012121011|sum|veno
+Viper|r|23|01121022132020|brk|
+Visage|r|25|02131122122121|sum|
+Void Spirit|m|2|22201013121330||
+Warlock|r|5|12312202121000|sum|wl
+Weaver|r|14|00121130220320|inv|
+Windranger|r|24|12211022221320|evd|wr,windrunner
+Winter Wyvern|r|5|02302312120100||ww
+Witch Doctor|r|5|02311203020010||wd
+Wraith King|m|1|12211031223010||wk
+Zeus|r|25|00312003221123|dt pct|`;
+const TK=['ini','ctl','tf','psh','def','sav','fis','mag','lat','ear','tan','mov','pick','vis'];
+const TL={ini:'Iniciación',ctl:'Control',tf:'Pelea en equipo',psh:'Empuje de torres',def:'Defensa y limpieza de oleadas',sav:'Salvar y curar',fis:'Daño físico',mag:'Daño mágico',lat:'Escalado (late)',ear:'Fuerza temprana',tan:'Aguante (frontline)',mov:'Movilidad',pick:'Cazar héroes',vis:'Visión y detección'};
+const NEED={ini:5,ctl:6,tf:6,psh:4,def:4,sav:3,fis:5,mag:5,lat:5,ear:5,tan:5,mov:4,pick:4,vis:2};
+const WK={ini:'Nadie arranca las peleas: les costará forzarlas cuando quieran.',ctl:'Poco control: cuesta atrapar o frenar al rival.',tf:'Poca pelea en equipo: sufren en los 5 contra 5.',psh:'Poco empuje: les cuesta tirar torres y cerrar la partida.',def:'Poca defensa: sufren si el rival empuja con oleadas.',sav:'Nadie salva ni cura: cada error se paga con una muerte.',fis:'Casi no hace daño físico.',mag:'Casi no hace daño mágico.',lat:'Escala poco: si la partida se alarga, pierde fuerza.',ear:'Débil al inicio: la línea y los primeros minutos cuestan.',tan:'Sin frontline: nadie aguanta el primer golpe.',mov:'Poca movilidad: les cuesta rotar y escapar.',pick:'Poca capacidad de cazar héroes sueltos.',vis:'Sin detección: los invisibles y las emboscadas les complican.'};
+const ST={ini:'Inicia bien: puede elegir cuándo pelear.',ctl:'Mucho control: encadena stuns.',tf:'Gran pelea en equipo.',psh:'Tira torres rápido.',def:'Defiende bien la base.',sav:'Puede salvar aliados y sostener peleas.',fis:'Mucho daño físico.',mag:'Mucho daño mágico.',lat:'Escala muy bien a late.',ear:'Muy fuerte en los primeros minutos.',tan:'Frontline sólida.',mov:'Muy móvil.',pick:'Caza héroes sueltos con facilidad.',vis:'Buena visión y detección.'};
+const POSN=['','Carry','Mid','Offlane','Soft support','Hard support'];
+const HS=HD.split('\n').map(l=>{const[n,r,p,d,f,a]=l.split('|');return{n,r:r==='r',p:p.split('').map(Number),t:Object.fromEntries(TK.map((k,i)=>[k,+d[i]])),f:new Set((f||'').split(' ').filter(Boolean)),a:(a||'').split(',').map(norm).filter(Boolean)}});
+const HN=Object.fromEntries(HS.map(h=>[h.n,h]));
+function findH(q){q=norm(q);if(!q)return null;const ex=HS.find(h=>norm(h.n)===q)||HS.find(h=>h.a.includes(q));if(ex)return ex;const m=HS.filter(h=>norm(h.n).startsWith(q)||norm(h.n).split(' ').some(w=>w.startsWith(q)));return m.length===1?m[0]:null}
+const Fh=(h,f)=>h.f.has(f),fragil=h=>h.t.tan===0&&h.t.mov<=1;
+const WHEN={linea:'Línea (0–10)',mid:'Mid game (10–25)',late:'Late (25+)',all:'Toda la partida'};
+const RULES=[
+ [a=>Fh(a,'dt'),b=>Fh(b,'inv'),2,(a,b)=>`${a} tiene detección y revela a ${b}, que depende de ser invisible.`,'all'],
+ [a=>Fh(a,'aoe'),b=>Fh(b,'ilu')||Fh(b,'sum'),2,(a,b)=>`${a} hace mucho daño en área: limpia las ilusiones o invocaciones de ${b} en las peleas.`,'mid'],
+ [a=>Fh(a,'mb'),b=>Fh(b,'man'),2,(a,b)=>`${a} quema maná y ${b} depende de su maná; se nota desde la línea.`,'linea'],
+ [a=>Fh(a,'hr'),b=>Fh(b,'reg'),2,(a,b)=>`${a} corta la curación y ${b} vive de curarse en las peleas.`,'mid'],
+ [a=>Fh(a,'brk'),b=>Fh(b,'pas'),2,(a,b)=>`${a} rompe pasivas, y la fuerza de ${b} está en sus pasivas.`,'all'],
+ [a=>Fh(a,'bkp'),b=>b.t.lat>=3&&b.t.fis>=2,1.5,(a,b)=>`El control de ${a} atraviesa BKB: cuando ${b} ya la tenga, igual lo desactiva.`,'late'],
+ [a=>Fh(a,'ins'),b=>b.t.mov>=3,1.5,(a,b)=>`${a} inmoviliza o silencia al instante: ${b} no alcanza a escapar.`,'all'],
+ [a=>a.t.pick>=3,b=>fragil(b),1.5,(a,b)=>`${a} caza héroes frágiles como ${b} cuando rota por el mapa.`,'mid'],
+ [a=>Fh(a,'pct'),b=>b.t.tan>=3,1.5,(a,b)=>`${a} hace daño por porcentaje o baja armadura: castiga a tanques como ${b} cuando ya tienen mucha vida.`,'late'],
+ [a=>a.t.mag>=3,b=>Fh(b,'evd'),1,(a,b)=>`El daño de ${a} es mágico: la evasión de ${b} no le sirve.`,'all']];
+const CP=[
+ ['Anti-Mage','Medusa','Mana Break vacía el escudo de maná de Medusa; pesa más en late, cuando ella tiene mucho maná.','late'],['Anti-Mage','Storm Spirit','Mana Break deja a Storm sin maná para su ulti.','all'],
+ ['Axe','Phantom Lancer','Counter Helix golpea a todas las ilusiones que lo rodean.','mid'],['Axe','Meepo','Counter Helix y Culling Blade castigan a los clones de Meepo.','mid'],['Axe','Chaos Knight','Counter Helix golpea a todas las ilusiones.','mid'],['Axe','Broodmother','Counter Helix limpia las arañas desde la línea.','linea'],
+ ['Earthshaker','Meepo','Echo Slam rebota en cada clon.','mid'],['Earthshaker','Phantom Lancer','Echo Slam rebota en cada ilusión.','late'],['Earthshaker','Naga Siren','Echo Slam rebota en cada ilusión.','late'],['Earthshaker','Broodmother','Echo Slam rebota en las arañas.','mid'],
+ ['Ancient Apparition','Huskar','Ice Blast le impide curarse.','mid'],['Ancient Apparition','Alchemist','Ice Blast anula su regeneración.','mid'],['Ancient Apparition','Necrophos','Ice Blast anula sus curaciones.','mid'],
+ ['Viper','Huskar','Nethertoxin rompe Berserker\'s Blood desde la línea.','linea'],['Viper','Bristleback','Nethertoxin rompe su pasiva de espalda.','linea'],['Viper','Spectre','Nethertoxin rompe Dispersion.','late'],
+ ['Slardar','Riki','Corrosive Haze lo revela y le baja armadura.','all'],['Slardar','Clinkz','Corrosive Haze lo revela.','all'],['Bounty Hunter','Riki','Track lo revela.','all'],['Zeus','Riki','Thundergod\'s Wrath revela a todos.','mid'],
+ ['Disruptor','Weaver','Glimpse lo devuelve a donde estaba antes de escapar.','all'],['Disruptor','Anti-Mage','Glimpse anula su Blink.','mid'],['Disruptor','Queen of Pain','Glimpse anula su Blink.','all'],['Disruptor','Storm Spirit','Glimpse anula su Ball Lightning.','all'],['Disruptor','Ember Spirit','Glimpse lo regresa.','all'],
+ ['Silencer','Storm Spirit','Global Silence corta a un héroe que vive de sus habilidades.','mid'],['Silencer','Invoker','Global Silence le apaga sus combos.','mid'],['Silencer','Queen of Pain','Global Silence le quita su escape.','mid'],
+ ['Nyx Assassin','Storm Spirit','Mana Burn castiga su maná.','all'],['Nyx Assassin','Medusa','Mana Burn le baja el escudo.','late'],
+ ['Spirit Breaker','Sniper','Charge of Darkness lo alcanza en cualquier parte del mapa.','mid'],['Spirit Breaker','Drow Ranger','Charge of Darkness la alcanza en cualquier parte del mapa.','mid'],
+ ['Clockwerk','Sniper','Hookshot y Cogs atrapan al Sniper.','mid'],['Clockwerk','Drow Ranger','Hookshot y Cogs la atrapan.','mid'],
+ ['Bloodseeker','Storm Spirit','Rupture castiga a quien se mueve mucho.','all'],['Bloodseeker','Anti-Mage','Rupture castiga su Blink.','mid'],
+ ['Enigma','Meepo','Midnight Pulse y Black Hole castigan a muchas unidades juntas.','mid'],['Enigma','Phantom Lancer','Midnight Pulse y Black Hole castigan las ilusiones.','late'],
+ ['Winter Wyvern','Ursa','Winter\'s Curse y Cold Embrace anulan a héroes que dependen de golpes.','late'],['Winter Wyvern','Phantom Assassin','Winter\'s Curse y Cold Embrace anulan a héroes que dependen de golpes.','late'],['Winter Wyvern','Troll Warlord','Winter\'s Curse y Cold Embrace anulan a héroes que dependen de golpes.','late'],
+ ['Doom','Huskar','Doom le apaga habilidades y curación.','all'],['Lion','Medusa','Mana Drain le vacía el escudo.','mid']];
+const CPM={};CP.forEach(([a,b,r,w])=>{CPM[a+'>'+b]=[r,w||'all']});
+function adv(a,b){const c=CPM[a.n+'>'+b.n];if(c)return{w:3,r:`Contra ${b.n}: ${c[0]}`,when:c[1]};let w=0,rs=[],wh='';RULES.forEach(([x,y,k,f,t])=>{if(x(a)&&y(b)){w+=k;rs.push(f(a.n,b.n));wh=wh||t}});return w?{w,r:rs[0],when:wh}:null}
+const who=(L,k,min=2)=>L.filter(h=>h.t[k]>=min).sort((x,y)=>y.t[k]-x.t[k]).map(h=>h.n);
+const yl=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+function tsum(L){const s=Object.fromEntries(TK.map(k=>[k,0]));L.forEach(h=>TK.forEach(k=>s[k]+=h.t[k]));return s}
+const LS2={get(){try{return JSON.parse(localStorage.getItem('dota-draft'))}catch(e){return null}},set(v){try{localStorage.setItem('dota-draft',JSON.stringify(v))}catch(e){}}};
+const D=Object.assign({me:['','','','',''],en:['','','','',''],bans:[],rp:0},LS2.get()||{});D.ep=['1','2','3','4','5'];
+const dSave=()=>LS2.set(D);
+const teamOf=side=>D[side].map(n=>HN[n]).filter(Boolean);
+function rate(v,k,n){const t=NEED[k]*n/5;if(!n)return 0;return v>=t*1.5?3:v>=t?2:v>=t/2?1:0}
+const RTX=['Falta','Justo','Bien','Fuerte'];
+function teamNotes(L){
+  const n=L.length,s=tsum(L),out={st:[],wk:[]};if(!n)return out;
+  TK.forEach(k=>{const r=rate(s[k],k,n),w2=who(L,k),w1=who(L,k,1);
+    const top=who(L,k,3).length?who(L,k,3):w2;if(r===3)out.st.push(`${ST[k].replace(/\.$/,'')}, gracias a ${yl(top)}.`);
+    if(r===0&&!(k==='vis'&&n<5))out.wk.push(WK[k]+(w1.length?` Solo ${yl(w1)} aporta un poco.`:''))});
+  const fr=L.filter(fragil).map(h=>h.n);
+  if(fr.length>=2)out.wk.push(`Varios héroes débiles, fáciles de cazar: ${yl(fr)}.`);else if(n>=4&&!fr.length)out.st.push('No tiene héroes débiles: difícil de cazar.');
+  else if(fr.length)out.wk.push(`Héroe débil, fácil de cazar: ${fr[0]}.`);
+  return out}
+function dmgLine(L,wh){const s=tsum(L),t=s.fis+s.mag;if(!t)return'';const m=Math.round(s.mag/t*100),Mg=yl(who(L,'mag',3)),Fs=yl(who(L,'fis',3));
+  if(m>=62)return`${wh} pega sobre todo con magia (${m}%${Mg?', sobre todo '+Mg:''}): Pipe, Consecrated Wraps, Glimmer o BKB valen más.`;
+  if(m<=38)return`${wh} pega sobre todo físico (${100-m}%${Fs?', sobre todo '+Fs:''}): armadura (Shiva's, Assault Cuirass), Ghost Scepter o evasión valen más.`;
+  return`${wh} mezcla daño físico${Fs?' ('+Fs+')':''} y mágico${Mg?' ('+Mg+')':''}: no hay un ítem defensivo que lo anule.`}
+function hitsList(A,B){const H=[];A.forEach(a=>B.forEach(b=>{const r=adv(a,b);if(r)H.push({a:a.n,b:b.n,...r})}));return H.sort((x,y)=>y.w-x.w)}
+function recommend(pos){
+  const me=teamOf('me'),en=teamOf('en'),n=me.length,s=tsum(me),used=new Set([...D.me,...D.en,...D.bans]);
+  const lanes={1:[3,4],5:[3,4],2:[2],3:[1,5],4:[1,5]}[pos]||[];
+  const laneE=D.en.map((x,i)=>({h:HN[x],p:+D.ep[i]})).filter(o=>o.h&&lanes.includes(o.p)).map(o=>o.h.n);
+  const res=HS.filter(h=>!used.has(h.n)&&h.p.includes(pos)).map(c=>{
+    let sc=0,why=[],warn=[];
+    const gaps=TK.map(k=>({k,g:Math.max(0,NEED[k]*(n+1)/5-s[k])/NEED[k]})).filter(o=>o.g>0&&c.t[o.k]>=2).sort((x,y)=>y.g*c.t[y.k]-x.g*c.t[x.k]);
+    gaps.forEach(o=>sc+=o.g*c.t[o.k]*(o.k==='vis'?.5:1.2));
+    gaps.slice(0,2).forEach(o=>why.push(`Aporta ${TL[o.k].toLowerCase()}, que a tu equipo le falta.`));
+    en.forEach(e=>{const a=adv(c,e),b=adv(e,c),lw=laneE.includes(e.n)?1.5:1;if(a){sc+=a.w*lw;why.push(a.r)}if(b){sc-=b.w*lw;warn.push(b.r)}});
+    if(fragil(c))sc-=en.reduce((x,e)=>x+(e.t.pick>=3?.6:0),0);
+    sc+=c.t.lat*.1+c.t.ear*.1;
+    return{h:c,sc,why:why.slice(0,3),warn:warn.slice(0,2)}}).sort((x,y)=>y.sc-x.sc);
+  return res.slice(0,6)}
+function verdict(me,en){
+  if(!me.length||!en.length)return null;const part=me.length<5||en.length<5;
+  const a0=tsum(me),b0=tsum(en),a=Object.fromEntries(TK.map(k=>[k,a0[k]/me.length*5])),b=Object.fromEntries(TK.map(k=>[k,b0[k]/en.length*5])),K=['ini','ctl','tf','psh','def','sav','tan','lat','ear','pick'];
+  let sc=0;const diffs=K.map(k=>({k,d:(a[k]-b[k])/NEED[k]})).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+  diffs.forEach(o=>sc+=o.d*.6);
+  const H1=hitsList(me,en),H2=hitsList(en,me);sc+=(H1.reduce((x,h)=>x+h.w,0)-H2.reduce((x,h)=>x+h.w,0))*.25*25/(me.length*en.length);
+  const lbl=sc>2.5?'Ventaja clara de tu equipo':sc>.8?'Ligera ventaja de tu equipo':sc<-2.5?'Ventaja clara del rival':sc<-.8?'Ligera ventaja del rival':'Draft parejo';
+  const why=diffs.slice(0,3).filter(o=>Math.abs(o.d)>=.4).map(o=>{const A=yl(who(me,o.k)),B=yl(who(en,o.k));return o.d>0?`Tu equipo tiene más ${TL[o.k].toLowerCase()}${A?' gracias a '+A:''}${B?'; el rival solo tiene a '+B:''}.`:`El rival tiene más ${TL[o.k].toLowerCase()}${B?' gracias a '+B:''}${A?'; tu equipo solo tiene a '+A:''}.`});
+  const plan=[];
+  if(a.ear-b.ear>=2&&b.lat-a.lat>=2)plan.push('Tu equipo es más fuerte temprano y el rival escala más: presiona, tira torres y busca cerrar antes del minuto 30.');
+  else if(b.ear-a.ear>=2&&a.lat-b.lat>=2)plan.push('El rival es más fuerte temprano y tu equipo escala más: aguanta las líneas, defiende y alarga la partida.');
+  else if(a.lat-b.lat>=3)plan.push('Tu equipo escala mejor: no regales peleas temprano y alarga.');
+  else if(b.lat-a.lat>=3)plan.push('El rival escala mejor: tu equipo necesita ventaja antes del late.');
+  if(a.psh-b.def>=3)plan.push('Tu equipo empuja más de lo que el rival defiende: agrúpense y tiren torres.');
+  if(b.psh-a.def>=3)plan.push('El rival empuja más de lo que tu equipo defiende: cuiden las torres y respondan rápido.');
+  const fe=en.filter(fragil).map(h=>h.n);if(fe.length&&a.pick>=5)plan.push(`Cacen a ${fe.join(' y ')}: ${fe.length>1?'son frágiles':'es frágil'} y tu equipo puede atraparlo${fe.length>1?'s':''}.`);
+  return{lbl,sc,why,plan,part}}
+function draftHTML(){
+  const me=teamOf('me'),en=teamOf('en'),sm=tsum(me),se=tsum(en),empty=[1,2,3,4,5].filter(p=>!D.me[p-1]);
+  if(!empty.includes(D.rp))D.rp=empty[0]||0;
+  const slot=(side,i)=>{const v=D[side][i],h=HN[v],off=h&&!h.p.includes(i+1);
+    return`<div class="sl"><span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
+    <button class="hb${h?' on '+ATTR[h.n]:''}" data-pk="${side}" data-i="${i}">${h?esc(h.n):'Elegir héroe'}</button>${h?`<button class="x" data-drx="${side}" data-i="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}
+    ${off?`<span class="sw">Fuera de su rol habitual (${h.p.map(p=>'pos '+p).join(', ')})</span>`:''}${h&&side==='me'&&heroes().includes(h.n)?`<button class="gl2" data-open="${esc(h.n)}">Ver guía</button>`:''}</div>`};
+  let o=`<p class="note">Toca una casilla y elige el héroe en la grilla. Puedes escribir sus iniciales o un apodo (abuela, ogro, ck, pa, am…).</p>
+  <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
+  <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
+  <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
+  if(empty.length){const R=recommend(D.rp);
+    o+=`<section class="rec"><div class="rh2"><h2>Qué elegir</h2><select id="recPos" aria-label="Posición a recomendar">${empty.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select></div>
+    <div class="rgrid">${R.map((r,i)=>`<div class="rc"><div class="rt"><b>${i+1}. ${esc(r.h.n)}</b><button class="btn ghost" data-pick="${esc(r.h.n)}">Elegir</button></div><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>Encaja en la posición y equilibra el equipo.</li>'}${r.warn.map(w=>`<li class="wn">Ojo: ${esc(w)}</li>`).join('')}</ul></div>`).join('')}</div></section>`}
+  if(me.length||en.length){
+    const V=verdict(me,en);
+    if(V)o+=`<section class="vd ${V.sc>.8?'up':V.sc<-.8?'down':''}"><h2>${esc(V.lbl)}</h2>${V.why.length?`<ul>${V.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${V.plan.length?`<p><b>Cómo jugarlo:</b></p><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${V.part?'<p class="note">Draft incompleto: compara lo elegido hasta ahora.</p>':''}</section>`;
+    o+=`<section class="cmp"><h2>Comparación de equipos</h2><p class="note">Debajo de cada barra, quién lo aporta.</p><div class="cm hd"><span></span><span>Tu equipo</span><span>Rival</span></div>${TK.map(k=>{const rm=rate(sm[k],k,me.length),re=rate(se[k],k,en.length),wa=yl(who(me,k)),wb=yl(who(en,k));
+      return`<div class="cm"><span>${TL[k]}</span><span class="bw"><i style="width:${Math.min(100,sm[k]/15*100)}%"></i><em class="r${rm}">${me.length?RTX[rm]:'—'}</em></span><span class="bw e"><i style="width:${Math.min(100,se[k]/15*100)}%"></i><em class="r${re}">${en.length?RTX[re]:'—'}</em></span>
+      <span></span><small class="wh">${esc(wa)||(me.length?'nadie':'')}</small><small class="wh">${esc(wb)||(en.length?'nadie':'')}</small></div>`}).join('')}</section>`;
+    if(me.length&&en.length){
+      const ph=[['Línea (0–10)',h=>h.t.ear,'ear'],['Mid game (10–25)',h=>(h.t.tf+h.t.ini+h.t.pick)/3,'mid'],['Late (25+)',h=>h.t.lat,'lat']].map(([l,f,k])=>{
+        const A=me.reduce((x,h)=>x+f(h),0)/me.length,B=en.reduce((x,h)=>x+f(h),0)/en.length,best=L=>L.filter(h=>f(h)>=2.5).sort((x,y)=>f(y)-f(x)).map(h=>h.n);
+        const d=A-B,ba=yl(best(me)),bb=yl(best(en));
+        return`<li><b>${l}:</b> ${d>.35?'pega más tu equipo':d<-.35?'pega más el rival':'parejo'}. ${ba?'Tus fuertes: '+esc(ba)+'.':''} ${bb?'Sus fuertes: '+esc(bb)+'.':''}</li>`}).join('');
+      o+=`<section class="tn" style="margin-bottom:16px"><h2>Cuándo pega cada equipo</h2><ul>${ph}</ul></section>`}
+    const nm=teamNotes(me),ne=teamNotes(en);
+    o+=`<div class="teams"><section class="tn"><h2>Tu equipo</h2>${nm.st.length?`<h3>Puntos fuertes</h3><ul>${nm.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${nm.wk.length?`<h3>Le falta</h3><ul class="wk">${nm.wk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${me.length&&en.length?`<p class="note">${esc(dmgLine(en,'El rival'))}</p>`:''}</section>
+    <section class="tn"><h2>Rival</h2>${ne.st.length?`<h3>Puntos fuertes</h3><ul>${ne.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${ne.wk.length?`<h3>Le falta (aprovéchalo)</h3><ul class="wk">${ne.wk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${me.length&&en.length?`<p class="note">${esc(dmgLine(me,'Tu equipo'))}</p>`:''}</section></div>`;
+    const H1=hitsList(me,en),H2=hitsList(en,me),byW=(H,cls)=>['linea','mid','late','all'].map(w=>{const X=H.filter(h=>h.when===w);return X.length?`<h3>${WHEN[w]}</h3><ul class="${cls}">${X.slice(0,6).map(h=>`<li><b>${esc(h.a)} &gt; ${esc(h.b)}</b>: ${esc(h.r)}</li>`).join('')}</ul>`:''}).join('');
+    if(H1.length||H2.length)o+=`<div class="teams"><section class="tn"><h2>Tus héroes le ganan a…</h2>${byW(H1,'')||'<p class="note">Nada claro todavía.</p>'}</section>
+    <section class="tn"><h2>Sus héroes le ganan a…</h2>${byW(H2,'wk')||'<p class="note">Nada claro todavía.</p>'}</section></div>`;
+    const LN=[['Línea segura',[1,5],[3,4]],['Medio',[2],[2]],['Offlane',[3,4],[1,5]]].map(([l,mp,ep])=>{const A=mp.map(p=>HN[D.me[p-1]]).filter(Boolean),B=ep.map(p=>HN[D.en[p-1]]).filter(Boolean);if(!A.length||!B.length)return'';
+      const ea=A.reduce((x,h)=>x+h.t.ear,0)/A.length,eb=B.reduce((x,h)=>x+h.t.ear,0)/B.length,h1=hitsList(A,B).filter(h=>h.when==='linea'||h.when==='all'),h2=hitsList(B,A).filter(h=>h.when==='linea'||h.when==='all'),d=ea-eb+(h1.reduce((x,h)=>x+h.w,0)-h2.reduce((x,h)=>x+h.w,0))*.3;
+      const sa=A.filter(h=>h.t.ear>=3).map(h=>h.n),sb=B.filter(h=>h.t.ear>=3).map(h=>h.n),rs=[];
+      if(ea-eb>=.5&&sa.length)rs.push(`${yl(sa)} es muy fuerte en los primeros minutos`);if(eb-ea>=.5&&sb.length)rs.push(`${yl(sb)} es muy fuerte en los primeros minutos`);
+      (d>=0?h1:h2).slice(0,1).forEach(h=>rs.push(h.r.replace(/\.$/,'')));
+      return`<li><b>${l}:</b> ${esc(A.map(h=>h.n).join(' + '))} contra ${esc(B.map(h=>h.n).join(' + '))} → <b>${d>.6?'ventaja tuya':d<-.6?'ventaja del rival':'pareja'}</b>${rs.length?': '+esc(rs.join('; '))+'.':'.'} ${d<-.6?'Juega seguro y pide rotaciones.':d>.6?'Presiona y niégale farm.':''}</li>`}).join('');
+    o+=LN?`<section class="tn"><h2>Líneas</h2><ul>${LN}</ul></section>`:'';
+  }
+  o+=`<p class="note">Las notas de cada héroe son una estimación general (no siguen el parche ni el meta del momento). Úsalas como guía, no como regla.</p>`;
+  return o}
+function drSet(side,i,v){const h=findH(v);D[side][i]=h?h.n:String(v).trim();dSave();render();
+  const nx=[...document.querySelectorAll(`[data-dr="${side}"]`)].find(x=>!x.value);if(h&&nx)nx.focus()}
+
+function render(){
+  if(!roles().includes(st.rol))st.rol=roles()[0]||'';
+  if(st.heroe&&!heroes().includes(st.heroe))st.heroe='';
+  const cnt={draft:[...D.me,...D.en].filter(x=>HN[x]).length,heroes:heroes().length,general:db.consejos.filter(c=>c.alcance==='general').length,rol:roles().length,guias:AG().length};
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}<small>${cnt[k]}</small></button>`).join('');
+  const DR=st.tab==='draft',g=st.tab==='guias'||DR,P=st.tab==='heroes'&&!st.heroe,H=st.tab==='heroes'&&!!st.heroe;
+  $('#nav').style.display=g||P?'none':'';
+  $('#jump').innerHTML=FK.map(f=>`<button data-jump="${f}" class="${H&&st.min!=null&&faseDe(st.min)===f?'on':''}">${FASES[f].s}</button>`).join('');
+  $('#minu').innerHTML=H?`<button class="clk" id="clk" title="Toca para escribir la hora del juego">${fmtT(shown())}</button><span class="prel" id="prel"${shown()<0?'':' hidden'}>antes del cuerno</span><button class="btn" id="play">${CK.run?'Pausar':CK.used?'Seguir':'Iniciar'}</button><span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos">−30s</button><button data-adj="-1" aria-label="Retroceder un segundo">−1s</button><button data-adj="1" aria-label="Adelantar un segundo">+1s</button><button data-adj="30" aria-label="Adelantar 30 segundos">+30s</button></span>${CK.used?'<button class="btn ghost" id="rst">Reiniciar</button>':''}<button class="btn ghost" id="cfg">Voz</button>`:'';
+  $('#nav').classList.toggle('run',H&&CK.run);showSaid();
+  let bar='';
+  if(H){const bs=hb(st.heroe);bar+=`<button class="back" id="back">← Héroes</button>`;
+    if(bs.length>1)bar+=`<select id="selBuild" aria-label="Posición y guía">${bs.map(b=>`<option value="${esc(b.g)}"${b===curBuild()?' selected':''}>${esc(b.rol)} · ${esc(G(b.g)?.autor||'')} ${fmt(G(b.g)?.fecha)}</option>`).join('')}</select>`}
+  if(st.tab==='rol')bar+=`<select id="selRol" aria-label="Rol">${opts(roles(),st.rol)}</select>`;
+  if(!g&&!P){bar+=`<input type="search" id="q" placeholder="Buscar consejo…" value="${esc(st.q)}"><label class="tog"><input type="checkbox" id="clave"${st.clave?' checked':''}>Solo lo clave ★</label>`;
+    if(st.tab!=='general')bar+=`<label class="tog"><input type="checkbox" id="todo"${st.todo?' checked':''}>Sumar ${H?'rol y generales':'generales'}</label>`;
+    bar+=`<button class="btn" id="add">+ Consejo</button>`}
+  if(g&&!DR)bar+=`<button class="btn" id="imp">Importar guía</button><button class="btn ghost" id="exp">Copiar datos (JSON)</button><button class="btn ghost" id="tpl">Copiar plantilla</button>`;
+  $('#bar').innerHTML=bar;$('#bar').style.display=bar?'':'none';
+  const b=H?curBuild():null;
+  $('#hero').innerHTML=H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
+  let out='';
+  if(DR)out=draftHTML();
+  else if(P)out=picker();
+  else if(g)out=`<p class="note">Si traes una guía nueva de un héroe y posición que ya tiene guía, puedes marcar que la actualiza: la anterior se archiva (sus consejos generales y de rol se mantienen).</p><div class="gl">${[...db.guias].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(x=>`<div class="gcard${x.arch?' arch':''}"><h3>${esc(x.titulo)}</h3><span>${esc(x.autor)} · ${esc(x.heroe)} · ${esc(x.rol)}${x.rango?' · '+esc(x.rango):''}${x.fecha?' · '+fmt(x.fecha):''}</span><span>${db.consejos.filter(c=>c.g.includes(x.id)).length} consejos${x.arch?' · archivada':''}</span><button class="x" data-arch="${esc(x.id)}">${x.arch?'reactivar':'archivar'}</button>${x.nota?`<span style="flex-basis:100%">${esc(x.nota)}</span>`:''}</div>`).join('')}</div>`;
+  else{
+    if(st.tab==='rol'){const hs=heroes().filter(h=>info(h).rs.includes(st.rol));
+      out+=`<div class="roles" style="margin-bottom:18px"><span class="note" style="margin:0">Héroes con guía en este rol:</span>${hs.length?hs.map(h=>`<button data-open="${esc(h)}" data-pos="${posOf(st.rol)}">${esc(h)}</button>`).join(''):'<span class="note" style="margin:0">ninguno todavía</span>'}</div>`}
+    if(st.tab==='general')out+='<p class="note">Lo que aplica a cualquier héroe y posición.</p>';
+    out+=bands(filt(pool()),b)}
+  $('#list').innerHTML=out;
+  try{history.replaceState(null,'','#'+(H?'h-'+slug(st.heroe):st.tab))}catch(e){}
+}
+function go(f){const el=document.getElementById('ph-'+f);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-$('#nav').offsetHeight-8;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function setMin(v){const old=st.min==null?null:faseDe(st.min);st.min=v==null||isNaN(v)?null:Math.max(0,Math.min(120,v));render();
+  if(st.min!=null&&old!==faseDe(st.min)&&st.heroe&&st.tab==='heroes')go(faseDe(st.min))}
+
+function build(){
+  const json=JSON.stringify(db).replace(/</g,'\\u003c');
+  const body=BODY.map(x=>x===null?`<script data-k type="application/json" id="db">\n${json}\n<\/script>`:x).join('\n');
+  return `<!DOCTYPE html>\n<html lang="es">\n<head>\n${HEAD.join('\n')}\n</head>\n<body>\n${body}\n</body>\n</html>`;
+}
+async function save(msg){
+  render();
+  db.v=Date.now();
+  if(!art){try{localStorage.setItem('dota-db',JSON.stringify(db));toast((msg||'Guardado')+' en este navegador')}catch(e){toast('No se pudo guardar. Usa "Copiar datos".')}return}
+  try{await art.publish(build());toast(msg||'Guardado')}catch(e){toast('No se pudo guardar ('+(e?.code||e?.message||'error')+')')}
+}
+
+function dialog(html,onSubmit){
+  const f=$('#dform');f.innerHTML=html;const d=$('#dlg');d.showModal();
+  f.onsubmit=e=>{e.preventDefault();if(e.submitter?.value==='no'){d.close();return}const err=onSubmit(new FormData(f),e.submitter?.value);if(err===1)return;if(err){f.querySelector('.err').textContent=err}else d.close()};
+}
+function addTip(){
+  const fs=Object.entries(FASES).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join(''),cap=st.tab==='heroes'?'heroe':st.tab;
+  dialog(`<h2>Nuevo consejo</h2><label>Consejo<textarea name="texto" required style="min-height:90px"></textarea></label>
+  <div class="row"><label>Capa<select name="alcance">${Object.entries(ALC).map(([k,l])=>`<option value="${k}"${k===cap?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Fase<select name="fase">${fs}</select></label></div>
+  <div class="row"><label>Rol (si es de rol)<input name="rol" list="lr" value="${esc(curBuild()?.rol||st.rol)}"></label><label>Héroe (si es de héroe)<input name="heroe" list="lh" value="${esc(st.heroe)}"></label></div>
+  <datalist id="lr">${uniq([...roles(),...POS.map(p=>p[1])]).map(r=>`<option value="${esc(r)}">`).join('')}</datalist><datalist id="lh">${heroes().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
+  <div class="row"><label>Guía<select name="g">${AG().map(x=>`<option value="${esc(x.id)}"${x.id===st.bk?' selected':''}>${esc(x.titulo)}</option>`).join('')}</select></label><label>Minuto del video<input name="t" placeholder="12:30"></label></div>
+  <label class="tog" style="display:flex;font-weight:500"><input type="checkbox" name="k">Es clave ★</label>
+  <p class="err"></p><div class="act"><button class="btn ghost" value="no" formnovalidate>Cancelar</button><button class="btn" value="ok">Guardar</button></div>`,fd=>{
+    const c={id:'c'+Date.now(),alcance:fd.get('alcance'),fase:fd.get('fase'),texto:fd.get('texto').trim(),t:fd.get('t').trim(),g:[fd.get('g')].filter(Boolean)};
+    if(!c.texto)return'Escribe el consejo.';
+    if(c.alcance==='rol'){c.rol=fd.get('rol').trim();if(!c.rol)return'Indica el rol.'}
+    if(c.alcance==='heroe'){c.heroe=fd.get('heroe').trim();if(!c.heroe)return'Indica el héroe.'}
+    if(fd.get('k'))c.k=1;
+    if(!merge(c))db.consejos.push(c);save('Consejo guardado');
+  });
+}
+function merge(c){
+  if(c.alcance==='heroe')return false;
+  const n=norm(c.texto),m=db.consejos.find(x=>x.alcance===c.alcance&&(x.rol||'')===(c.rol||'')&&norm(x.texto)===n);
+  if(m){c.g.forEach(id=>m.g.includes(id)||m.g.push(id));return true}return false;
+}
+const TPL=`{"guia":{"titulo":"Héroe posición","autor":"","heroe":"Nombre oficial en inglés","alias":["cómo le dicen en español"],"rol":"Offlane (pos 3)","rango":"","fecha":"AAAA-MM-DD","nota":"contra qué jugó"},
+"build":{"idea":"frase central del héroe","ruta":[{"i":"Ítem de salida","m":0,"ini":1,"n":"lo que se compra al empezar"},{"i":"Ítem","m":5,"n":"por qué y cuándo"}],"habilidades":[{"f":"linea|mid|late","m":12,"x":"habilidad o talento","k":1}],"evitar":["ítem que no va y por qué"]},
+"consejos":[{"alcance":"general|rol|heroe","fase":"linea|mid|late|siempre","m":3.5,"texto":"","t":"mm:ss","k":1}]}`;
+function importar(){
+  dialog(`<h2>Importar guía</h2><p class="note">Pega el JSON de una guía nueva (pídele a Claude que lo saque de la transcripción con "Copiar plantilla").</p>
+  <textarea name="j" required placeholder='{"guia":{…},"consejos":[…]}'></textarea>
+  <label class="tog" style="display:flex;font-weight:500"><input type="checkbox" name="rep">Actualiza la guía anterior de este héroe y posición (archiva la vieja)</label><p class="err"></p>
+  <div class="act"><button class="btn ghost" value="no" formnovalidate>Cancelar</button><button class="btn" value="ok">Importar</button></div>`,fd=>{
+    let j;try{j=JSON.parse(fd.get('j'))}catch(e){return'El JSON no es válido.'}
+    const gi=j.guia;if(!gi?.heroe||!gi?.rol||!Array.isArray(j.consejos))return'Faltan guia.heroe, guia.rol o consejos.';
+    const hero=heroes().find(h=>norm(h)===norm(gi.heroe))||String(gi.heroe).trim();
+    const id='g'+Date.now();
+    if(fd.get('rep'))db.guias.forEach(x=>{if(!x.arch&&norm(x.heroe)===norm(hero)&&posOf(x.rol)===posOf(gi.rol))x.arch=1});
+    db.guias.push({id,titulo:String(gi.titulo||hero+' '+gi.rol),autor:String(gi.autor||''),heroe:hero,rol:String(gi.rol),rango:String(gi.rango||''),fecha:String(gi.fecha||today()),alias:(gi.alias||[]).map(String),nota:String(gi.nota||'')});
+    let nuevos=0,rep=0;
+    j.consejos.forEach((x,i)=>{if(!x?.texto)return;const c={id:id+'c'+i,alcance:ALC[x.alcance]?x.alcance:'general',fase:fixF(x.fase),texto:String(x.texto),t:String(x.t||''),g:[id]};if(typeof x.m==='number')c.m=x.m;
+      if(x.k)c.k=1;if(c.alcance==='rol')c.rol=gi.rol;if(c.alcance==='heroe')c.heroe=hero;
+      if(merge(c))rep++;else{db.consejos.push(c);nuevos++}});
+    const B=j.build;
+    if(B)db.builds.push({g:id,heroe:hero,rol:gi.rol,idea:String(B.idea||''),ruta:(B.ruta||[]).map(s=>({i:String(s.i||''),m:Number(s.m)||parseInt(String(s.t||'').replace(/[^\d]/g,''))||0,n:String(s.n||'')})).sort((a,b)=>a.m-b.m),habilidades:(B.habilidades||[]).map(h=>({f:fixF(h.f),x:String(h.x||h),...(typeof h.m==='number'?{m:h.m}:{}),...(h.k?{k:1}:{})})),evitar:(B.evitar||[]).map(String)});
+    openHero(hero,posOf(gi.rol));st.bk=id;save(`Guía importada: ${nuevos} nuevos, ${rep} repetidos`);
+  });
+}
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){dialog(`<h2>Copiar</h2><textarea name="c">${esc(txt)}</textarea><div class="act"><button class="btn" value="no">Cerrar</button></div>`,()=>{})}}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab){st.tab=t.dataset.tab;if(t.dataset.tab==='heroes')st.heroe='';render()}
+  else if(t.dataset.pk)pkOpen(t.dataset.pk,+t.dataset.i);
+  else if(t.dataset.hp){if(!t.disabled)pkPick(t.dataset.hp)}
+  else if(t.id==='pkX')$('#pk').close();
+  else if(t.dataset.drx){D[t.dataset.drx][+t.dataset.i]='';dSave();render()}
+  else if(t.dataset.unban){D.bans=D.bans.filter(b=>b!==t.dataset.unban);dSave();render()}
+  else if(t.dataset.pick){if(D.rp){D.me[D.rp-1]=t.dataset.pick;dSave();render()}}
+  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0});dSave();render()});
+  else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
+  else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
+  else if(t.id==='back'){st.heroe='';render();scrollTo(0,0)}
+  else if(t.dataset.jump)go(t.dataset.jump);
+  else if(t.id==='play')toggle();
+  else if(t.dataset.adj)setT(tNow()+Number(t.dataset.adj));
+  else if(t.id==='clk')editClock();
+  else if(t.id==='cfg')settings();
+  else if(t.id==='rst')dialog(`<h2>¿Reiniciar el reloj?</h2><p>Vuelve a ${fmtT(-SET.pre)} y se reinician los avisos.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Reiniciar</button></div>`,()=>{resetClock()});
+  else if(t.id==='rep'){if(V.last){hush();speak(V.last)}}
+  else if(t.dataset.arch){const x=G(t.dataset.arch);if(x){if(x.arch)delete x.arch;else x.arch=1;save(x.arch?'Guía archivada':'Guía reactivada')}}
+  else if(t.dataset.del){const c=db.consejos.find(x=>x.id===t.dataset.del);if(!c)return;
+    dialog(`<h2>¿Borrar consejo?</h2><p>${esc(c.texto)}</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Borrar</button></div>`,()=>{db.consejos=db.consejos.filter(x=>x!==c);save('Consejo borrado')})}
+  else if(t.id==='add')addTip();else if(t.id==='imp')importar();
+  else if(t.id==='exp')copy(JSON.stringify(db,null,1),'Datos copiados');
+  else if(t.id==='tpl')copy('Extrae de esta transcripción de guía de Dota 2 lo más importante y devuélvelo SOLO en este JSON. alcance: general = sirve para cualquier héroe y posición; rol = propio de la posición; heroe = propio del héroe. fase: linea (min 0–10), mid (10–25), late (25+), siempre (mentalidad y reglas de toda la partida). rol: usa uno de Carry (pos 1), Mid (pos 2), Offlane (pos 3), Soft support (pos 4), Hard support (pos 5). En build.ruta, m es el minuto de partida aproximado en que ya deberías tener el ítem. En consejos y habilidades, m es el minuto de partida en que conviene escucharlo (número, puede ser negativo antes del cuerno; omítelo en siempre). k:1 solo en lo más importante. Reglas: marca con ini:1 lo que se compra al inicio con el oro de salida, tal como lo dice el video. No pongas en build.ruta ítems baratos ni consumibles (Magic Stick, Wand, Tango, Clarity, Observer); conviértelos en consejos de cuándo conviene comprarlos. No menciones en consejos un ítem que ya está en la ruta: pon esa razón en la nota (n) del ítem. Nunca escribas "en esta partida": escribe cada consejo como condición (si el rival tiene X, haz Y; si no, Z). Si el ítem depende de la partida, ponlo como "A o B" y explica en la nota cuándo va cada uno.\n'+TPL,'Plantilla copiada');
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='recPos'){D.rp=+t.value;dSave();render();return}
+  if(t.id==='selRol')st.rol=t.value;else if(t.id==='selBuild'){st.bk=t.value}else if(t.id==='clave')st.clave=t.checked;else if(t.id==='todo')st.todo=t.checked;
+  else return;render()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='pkQ'){PK.q=t.value;pkDraw();return}
+  if(t.id==='hq'){st.hq=t.value;$('#hgrid').innerHTML=grid()}
+  else if(t.id==='q'){st.q=t.value;const p=t.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('keydown',e=>{const pk=$('#pk');if(pk&&pk.open){if(e.key==='Enter'&&e.target.id==='pkQ'){e.preventDefault();pkPick(PK.best);return}if(e.target.id!=='pkQ'&&e.key.length===1&&!e.ctrlKey&&!e.metaKey){$('#pkQ').focus()}}
+  if(e.target.id==='hq'&&e.key==='Enter'){const m=matches();if(m.length===1)openHero(m[0],st.pf)}});
+const h0=location.hash.slice(1);
+if(h0.startsWith('h-')){const h=heroes().find(x=>'h-'+slug(x)===h0);if(h){st.heroe=h;st.bk=hb(h)[0]?.g||''}}
+else if(TABS.some(x=>x[0]===h0))st.tab=h0;
+if(st.heroe&&CK.used)st.min=minOf(tNow());
+render();
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),500)'],{type:'text/javascript'})));w.onmessage=tick}catch(e){setInterval(tick,500)}
+document.addEventListener('pointerdown',()=>{if(CK.run){keep(true);wake(true)}},{once:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CK.run)wake(true)});
+try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=$('#inst');if(b)b.hidden=false});
+document.addEventListener('click',async e=>{if(e.target.id==='inst'&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;e.target.hidden=true}});
+if('serviceWorker' in navigator&&(/github\.io$/.test(location.hostname)||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(window.claude?.use){claude.use('artifact').then(a=>{art=a}).catch(()=>{});claude.use('tts').then(x=>{tts=x}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
