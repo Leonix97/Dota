@@ -368,8 +368,11 @@ function evs(){
     E.push({id:'i'+i,due:Math.min(p,T-30),end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. Objetivo: minuto ${s.m}. ${s.n}.`});
   });
   E.push({id:'horn',due:0,end:20,pri:0,txt:'Suena el cuerno. Empieza la fase de línea.'});
-  const pos=PLAY.type==='hero'?posOf(b?.rol):PLAY.pos,mid=SET.objm==='runas'||(SET.objm!=='lotos'&&(pos===2||!pos));
-  if(SET.objm!=='no'){const OB={};for(let mm=mid?2:3;mm<10;mm+=mid?2:3)(OB[mm]=OB[mm]||[]).push(mid?'las runas del centro':'el loto');
+  const pos=PLAY.type==='hero'?posOf(b?.rol):PLAY.pos,todo=SET.objm!=='lotos'&&SET.objm!=='runas'&&PLAY.type==='gen'&&!pos,
+    runas=todo||SET.objm==='runas'||(SET.objm!=='lotos'&&pos===2),lotos=todo||SET.objm==='lotos'||(SET.objm!=='runas'&&pos!==2);
+  if(SET.objm!=='no'){const OB={},add=(mm,x)=>(OB[mm]=OB[mm]||[]).push(x);
+    if(runas)for(let mm=2;mm<10;mm+=2)add(mm,'las runas del centro');
+    if(lotos)for(let mm=3;mm<10;mm+=3)add(mm,'el loto');
     for(let mm=7;mm<=70;mm+=7)(OB[mm]=OB[mm]||[]).push('las runas de sabiduría (experiencia)');
     Object.entries(OB).forEach(([mm,L])=>E.push({id:'obj'+mm,obj:1,due:mm*60-15,end:mm*60,pri:-1,txt:`En 15 segundos ${L.length>1||L[0].startsWith('las')?'salen':'sale'} ${yl(L)}, minuto ${mm}.`}))}
   ['linea','mid','late'].forEach(f=>{
@@ -825,7 +828,7 @@ function render(){
   if(g&&!DR)bar+=`<button class="btn" id="imp">Importar guía</button><button class="btn ghost" id="exp">Copiar datos (JSON)</button><button class="btn ghost" id="tpl">Copiar plantilla</button>`;
   $('#bar').innerHTML=bar;$('#bar').style.display=bar?'':'none';
   const b=H?curBuild():null;
-  $('#hero').innerHTML=st.tab==='general'?`<div class="hp" style="border-left-color:var(--gold)"><h2>Partida general</h2><span class="rol">${esc(PLAY.type==='gen'?playLabel(PLAY):'General')}</span><p class="idea">Avisa ${PLAY.type==='gen'&&PLAY.pos&&PLAY.pos!==2?'los lotos':'las runas del centro'} y las runas de sabiduría cada 7 minutos, y los consejos generales en su momento.</p></div>`:H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
+  $('#hero').innerHTML=st.tab==='general'?`<div class="hp" style="border-left-color:var(--gold)"><h2>Partida general</h2><span class="rol">${esc(PLAY.type==='gen'?playLabel(PLAY):'General')}</span><p class="idea">Avisa ${PLAY.type==='gen'&&PLAY.pos?(PLAY.pos===2?'las runas del centro (min 2, 4, 6, 8)':'los lotos (min 3, 6, 9)'):'todo lo que se recoge: runas del centro (min 2, 4, 6, 8), lotos (min 3, 6, 9)'} y las runas de sabiduría cada 7 minutos, 15 segundos antes. También los consejos generales en su momento.</p></div>`:H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
   let out='';
   if(DR)out=draftHTML();
   else if(P)out=picker();
