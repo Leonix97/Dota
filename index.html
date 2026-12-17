@@ -119,6 +119,9 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .ybins{display:grid;gap:4px;max-width:480px}.ybins div{display:grid;grid-template-columns:76px 1fr 34px;gap:8px;align-items:center;font-size:14px}.ybins i{display:block;height:14px;border-radius:4px;background:var(--pan2);position:relative;overflow:hidden}.ybins i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--red)}.ybins b{text-align:right}
 .ym{display:block;color:var(--mut)}.ytab{display:grid;gap:2px}.ytab div{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:14px}.ytab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ok{color:var(--teal)}
 @media(max-width:600px){.ytab div{grid-template-columns:1fr 1fr;row-gap:0}}
+.yerr{list-style:none;padding:0;margin:0;display:grid;gap:6px}.yerr li{background:var(--bg);border-radius:10px;padding:8px 12px;border-left:4px solid var(--gold)}.yerr li.l1{border-left-color:var(--red)}.yerr li.l2{border-left-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}.lv{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.l1 .lv,.l2 .lv{color:var(--red)}
+.ypct div{grid-template-columns:150px 1fr 34px}.ypct i::after{background:var(--teal)}.ypct i.mid::after{background:var(--gold)}.ypct i.lo::after{background:var(--red)}.yot{font-weight:600;color:var(--gold)}
+@media(max-width:600px){.ypct div{grid-template-columns:118px 1fr 28px}}
 .rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
 .vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
 .vc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end}.vcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.vbars{display:flex;gap:2px;align-items:flex-end;height:90px;width:100%;justify-content:center}
@@ -344,10 +347,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const curBuild=()=>{const bs=hb(st.heroe);return bs.find(b=>b.g===st.bk)||bs[0]||null};
 function openHero(h,pos){st.tab='heroes';st.heroe=h;st.hq='';const bs=hb(h);st.bk=((pos&&bs.find(b=>posOf(b.rol)===pos))||bs[0])?.g||'';st.min=CK.used?minOf(tNow()):null;render();scrollTo(0,0)}
 
-function heroPool(){const L=db.consejos.filter(live),b=curBuild(),rs=b?[b.rol]:info(st.heroe).rs;
+function heroPool(){const L=ALLC().filter(live),b=curBuild(),rs=b?[b.rol]:info(st.heroe).rs;
   return L.filter(c=>(c.alcance==='heroe'&&c.heroe===st.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
 function pool(){
-  const L=db.consejos.filter(live);
+  const L=ALLC().filter(live);
   if(st.tab==='general')return L.filter(c=>c.alcance==='general');
   if(st.tab==='rol')return L.filter(c=>(c.alcance==='rol'&&c.rol===st.rol)||(st.todo&&c.alcance==='general'));
   return heroPool();
@@ -374,9 +377,9 @@ let PLAY=(()=>{try{return JSON.parse(localStorage.getItem('dota-play'))}catch(e)
 const savePlay=()=>{try{localStorage.setItem('dota-play',JSON.stringify(PLAY))}catch(e){}};
 const playKey=()=>JSON.stringify(PLAY)+'|'+(buildFor(PLAY)?.g||'');
 function buildFor(P){if(P.type!=='hero')return null;const bs=hb(P.heroe);return bs.find(b=>b.g===P.bk)||bs.find(b=>posOf(b.rol)===P.pos)||bs[0]||null}
-function poolFor(P,b){const L=db.consejos.filter(live);
+function poolFor(P,b){const L=ALLC().filter(live);
   if(P.type==='hero'){const rs=b?[b.rol]:info(P.heroe).rs;return L.filter(c=>(c.alcance==='heroe'&&c.heroe===P.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
-  return L.filter(c=>c.alcance==='general'||(P.pos&&c.alcance==='rol'&&posOf(c.rol)===P.pos))}
+  return L.filter(c=>c.alcance==='general'||(P.pos&&c.alcance==='rol'&&posOf(c.rol)===P.pos)||(c.yo&&c.alcance==='heroe'&&c.heroe&&c.heroe===P.nm))}
 function evs(){
   const b=buildFor(PLAY),P=poolFor(PLAY,b),E=[],R=b?.ruta||[],IK=itemKeys(R);
   let proj=false;const sI=x=>String(x).replace(/^(.*?)\s*×\s*(\d+)$/,'$2 $1');
@@ -394,7 +397,6 @@ function evs(){
     if(lotos)for(let mm=3;mm<10;mm+=3)add(mm,'el loto');
     for(let mm=7;mm<=70;mm+=7)(OB[mm]=OB[mm]||[]).push('las runas de sabiduría (experiencia)');
     Object.entries(OB).forEach(([mm,L])=>E.push({id:'obj'+mm,obj:1,due:mm*60-15,end:mm*60,pri:-1,txt:`En 15 segundos ${L.length>1||L[0].startsWith('las')?'salen':'sale'} ${yl(L)}, minuto ${mm}.`}))}
-  yoTips(pos||YO.A?.pos).forEach(t=>E.push({id:'yo'+t.id,due:t.m*60,end:t.m*60+240,pri:1,txt:t.txt}));
   ['linea','mid','late'].forEach(f=>{
     const a=FASES[f].a*60,span=(FASES[f].b-FASES[f].a)*60;
     if(f!=='linea')E.push({id:'p'+f,due:a,end:a+120,pri:0,txt:f==='mid'?'Empieza el mid game.':'Empieza el late game.'});
@@ -499,7 +501,7 @@ function filt(list){const q=norm(st.q);return list.filter(c=>(!st.clave||c.k)&&(
 function tip(c){
   const sc=c.alcance==='rol'?c.rol:c.alcance==='heroe'?c.heroe:'General';
   return `<li class="tip ${esc(c.alcance)}${c.k?' k':''}"><p>${c.k?'<span class="star" title="Clave">★ </span>':''}${esc(c.texto)}</p>
-  <div class="meta"><span class="tag">${esc(sc)}</span>${c.t?`<span>video ${esc(c.t)}</span>`:''}${c.g.length>1?`<span class="rep">se repite en ${c.g.length} guías</span>`:`<span>${esc(gname(c.g[0]))}</span>`}<button class="x" data-del="${esc(c.id)}" aria-label="Borrar consejo">borrar</button></div></li>`;
+  <div class="meta">${c.yo?`<span class="tag">${esc(sc)}</span><span class="yot">Tus partidas</span></div></li>`:`<span class="tag">${esc(sc)}</span>${c.t?`<span>video ${esc(c.t)}</span>`:''}${c.g.length>1?`<span class="rep">se repite en ${c.g.length} guías</span>`:`<span>${esc(gname(c.g[0]))}</span>`}<button class="x" data-del="${esc(c.id)}" aria-label="Borrar consejo">borrar</button></div></li>`}`;
 }
 function sideHTML(b,f){
   if(!b)return'';
@@ -508,7 +510,7 @@ function sideHTML(b,f){
   const r=(b.ruta||[]).map((s,i)=>({...s,i2:i})).filter(s=>faseDe(s.m)===f);
   if(st.min!=null)(b.ruta||[]).forEach((s,i)=>{if(s.m<=st.min)now=i});
   if(r.length)h+=`<h3>Comprar</h3><ol class="buy">${r.map(s=>{const cl=s.i2===now?'now':st.min!=null&&s.i2===now+1?'nxt':'';
-    return`<li class="${cl}"><span class="m">min ${s.m}</span><div><b>${esc(s.i)}${cl==='now'?'<span class="lbl">ahora</span>':cl==='nxt'?'<span class="lbl">juntando oro</span>':''}</b><small>${esc(s.n)}</small></div></li>`}).join('')}</ol>`;
+    return`<li class="${cl}"><span class="m">min ${s.m}</span><div><b>${esc(s.i)}${cl==='now'?'<span class="lbl">ahora</span>':cl==='nxt'?'<span class="lbl">juntando oro</span>':''}</b><small>${esc(s.n)}</small>${(()=>{const y=YO.use&&!s.ini?yoItAll(st.heroe,s.i):null;return y?`<small class="${y.act-y.t>=2?'r0':'ok'}">Tú: minuto ${Math.round(y.act)}${y.n>1?` (${y.n} partidas)`:''}</small>`:''})()}</div></li>`}).join('')}</ol>`;
   const sk=(b.habilidades||[]).filter(x=>fixF(x.f)===f);
   if(sk.length)h+=`<h3>Habilidades y talentos</h3><ul class="sk">${sk.map(x=>`<li class="${x.k?'k':''}">${x.k?'<span class="star">★ </span>':''}${esc(x.x)}</li>`).join('')}</ul>`;
   return h;
@@ -934,7 +936,9 @@ const YB={busy:false,msg:'',err:'',inp:''};
 const MEDAL=['','Heraldo','Guardián','Cruzado','Arconte','Leyenda','Ancestral','Divino','Inmortal'];
 const rankTxt=r=>{if(!r)return'';const m=Math.floor(r/10),s=r%10;return MEDAL[m]?MEDAL[m]+(s&&m<8?' '+s:''):''};
 const NOTURBO=new Set([15,18,19,23]);
-const GPMT={1:500,2:480,3:420,4:300,5:260},LHT={1:45,2:45,3:30},DTH={1:5,2:6,3:7,4:8,5:8},OBST={4:5,5:8};
+const LHT={1:45,2:45,3:30},OBST={4:5,5:8};
+// Percentiles de OpenDota (mismo héroe): 0 = peor, 1 = mejor. En muertes, percentil bajo = muere más.
+const BM=[['gpm','gold_per_min','Oro por minuto','core'],['xpm','xp_per_min','Experiencia por minuto','all'],['lhpm','last_hits_per_min','Últimos golpes','core'],['dpm','deaths_per_min','Muertes','all'],['kpm','kills_per_min','Kills','core'],['apm','assists_per_min','Asistencias','sup'],['hdpm','hero_damage_per_min','Daño a héroes','all'],['td','tower_damage','Daño a torres','core']];
 function parseId(s){s=String(s||'').trim();let m=s.match(/(?:players|profiles)\/(\d+)/),d=m?m[1]:'';if(!d){m=s.match(/\d{5,}/);d=m?m[0]:''}if(!d)return'';
   try{let n=BigInt(d);const B=76561197960265728n;if(n>B)n-=B;return n>0n&&n<4294967296n?String(n):''}catch(e){return''}}
 async function odGet(p){const r=await fetch(OD_API+p);if(r.status===429)throw new Error('lim');if(!r.ok)throw new Error('http');return r.json()}
@@ -944,15 +948,19 @@ async function odConst(){let ch=false;
   if(!YOC.it){const I=await odGet('constants/items');YOC.it=Object.fromEntries(Object.entries(I).filter(([k,v])=>v&&v.dname&&v.cost>0).map(([k,v])=>[k,[v.dname,v.cost]]));ch=true}
   if(ch)LS.set('dota-odc',YOC)}
 function hName(id){const x=YOC.h?.[id];if(!x)return'Héroe '+id;const n=x[0];return HN[n]?n:(HS.find(h=>norm(h.n)===norm(n))?.n||n)}
+function npcName(k){const e=Object.entries(YOC.h||{}).find(([i,v])=>v[1]===k);return e?hName(e[0]):''}
 function itKeys2(name){if(!YOC.it)return[];return String(name).split(/ o |\+|,/).map(p=>{const q=norm(p).replace(/ ?x ?\d+$/,'').replace(/ \d+$/,'').trim();if(!q)return'';
   for(const[k,v]of Object.entries(YOC.it))if(norm(v[0])===q||norm(k.replace(/_/g,' '))===q)return k;return''}).filter(Boolean)}
 function exMatch(m,acc,slot){const p=m.players.find(x=>String(x.account_id)===acc)||m.players.find(x=>x.player_slot===slot);if(!p)return null;
   const parsed=!!(m.version||m.od_data?.has_parsed),npc=YOC.h?.[p.hero_id]?.[1];
-  let dt=Array.isArray(p.deaths_log)?p.deaths_log.map(x=>x.time):null;
-  if(!dt&&parsed&&npc)dt=m.players.flatMap(o=>(o.kills_log||[]).filter(k=>k.key===npc).map(k=>k.time));
+  let dl=Array.isArray(p.deaths_log)?p.deaths_log:null;
+  if(!dl&&parsed&&npc)dl=m.players.flatMap(o=>(o.kills_log||[]).filter(k=>k.key===npc).map(k=>({time:k.time,key:YOC.h[o.hero_id]?.[1]||''})));
   const buy={};(p.purchase_log||[]).forEach(x=>{if(buy[x.key]==null)buy[x.key]=x.time});
-  return{id:m.match_id,h:p.hero_id,win:p.win!=null?!!p.win:((p.player_slot<128)===m.radiant_win),d:m.duration,de:p.deaths,lh10:parsed&&p.lh_t?p.lh_t[10]??null:null,dt:parsed?(dt||[]):null,buy:parsed?buy:null,
-    obs:parsed?p.obs_placed??null:null,stk:parsed?p.camps_stacked??null:null,tf:parsed?p.teamfight_participation??null:null,dead:parsed?p.life_state_dead??null:null,parsed}}
+  const bm={};BM.forEach(([k,o])=>{const v=p.benchmarks?.[o]?.pct;if(typeof v==='number')bm[k]=Math.round(v*100)/100});
+  const kb={};(dl||[]).forEach(x=>{if(/^npc_dota_hero_/.test(x.key))kb[x.key]=(kb[x.key]||0)+1});
+  return{id:m.match_id,h:p.hero_id,win:p.win!=null?!!p.win:((p.player_slot<128)===m.radiant_win),d:m.duration,de:p.deaths,bm,parsed,
+    lh10:parsed&&p.lh_t?p.lh_t[10]??null:null,le:parsed?p.lane_efficiency_pct??null:null,dt:parsed?(dl||[]).map(x=>x.time):null,kb:parsed?kb:null,buy:parsed?buy:null,
+    obs:parsed?p.obs_placed??null:null,stk:parsed?p.camps_stacked??null:null,tf:parsed?p.teamfight_participation??null:null,dead:parsed?p.life_state_dead??null:null}}
 function yoErr(e){const m=e&&e.message;
   if(m==='priv')return'No encontré ese perfil o sus partidas son privadas. Revisa el número y activa «Exponer datos públicos de partidas» en la configuración de Dota (sección Social).';
   if(m==='none')return'Esa cuenta no tiene partidas recientes en OpenDota.';
@@ -960,6 +968,7 @@ function yoErr(e){const m=e&&e.message;
   if(!/github\.io$|^localhost$/.test(location.hostname))return`Desde esta vista no se puede conectar con OpenDota. Abre la libreta en GitHub (${APP_URL}) para leer tus partidas.`;
   return'No se pudo conectar con OpenDota. Revisa tu conexión e inténtalo de nuevo.'}
 function rerYo(){if(st.tab==='yo')render()}
+const yoList=()=>(YO.R||[]).filter(r=>!NOTURBO.has(r.gm));
 async function yoLoad(id){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg:'Conectando con OpenDota…',err:''});rerYo();
   try{await odConst();
     const P=await odGet('players/'+id);if(!P||!P.profile)throw new Error('priv');
@@ -967,79 +976,120 @@ async function yoLoad(id){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg
     const R=await odGet('players/'+id+'/recentMatches');if(!Array.isArray(R)||!R.length)throw new Error('none');
     if(id!==YO.id)YO.M={};
     YO.R=R.map(r=>({id:r.match_id,h:r.hero_id,slot:r.player_slot,win:(r.player_slot<128)===r.radiant_win,d:r.duration,st:r.start_time,k:r.kills,de:r.deaths,a:r.assists,gpm:r.gold_per_min,lh:r.last_hits,lr:r.lane_role,gm:r.game_mode,ver:r.version||null}));
-    const need=YO.R.filter(r=>!NOTURBO.has(r.gm)).slice(0,12).filter(r=>!YO.M[r.id]||(!YO.M[r.id].parsed&&r.ver));let tries=0;
+    const need=yoList().filter(r=>!YO.M[r.id]||!YO.M[r.id].bm||(!YO.M[r.id].parsed&&r.ver));let tries=0;
     for(let i=0;i<need.length;i++){YB.msg=`Leyendo partida ${i+1} de ${need.length}…`;rerYo();
       try{const m=await odGet('matches/'+need[i].id),x=exMatch(m,id,need[i].slot);if(x)YO.M[x.id]=x}
       catch(e){if(e.message==='lim'&&tries++<3){await sleep(6000);i--;continue}}
       await sleep(300)}
     const keep=new Set(YO.R.map(r=>String(r.id)));Object.keys(YO.M).forEach(k=>{if(!keep.has(String(k)))delete YO.M[k]});
     YO.id=id;YO.at=Date.now();YO.A=yoAnalyze();yoSave();Object.assign(YB,{busy:false,msg:'',err:''});toast('Partidas analizadas');
+    const unp=yoList().filter(r=>!YO.M[r.id]?.parsed).slice(0,10);if(unp.length)yoParse(unp,true);
   }catch(e){Object.assign(YB,{busy:false,msg:'',err:yoErr(e)})}
   rerYo()}
-async function yoParse(){const L=YO.R.filter(r=>!NOTURBO.has(r.gm)).slice(0,12).filter(r=>!YO.M[r.id]?.parsed);let ok=0;
+async function yoParse(L,quiet){L=L||yoList().filter(r=>!YO.M[r.id]?.parsed).slice(0,10);let ok=0;
   for(const r of L){try{const x=await fetch(OD_API+'request/'+r.id,{method:'POST'});if(x.ok)ok++}catch(e){}await sleep(400)}
-  toast(ok?`Pedí el análisis de ${ok} partidas. Toca «Actualizar» en unos minutos.`:'No se pudo pedir el análisis ahora.')}
+  if(!quiet)toast(ok?`Pedí el análisis de ${ok} partidas. Toca «Actualizar» en unos minutos.`:'No se pudo pedir el análisis ahora.')}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const f1=x=>x==null?'–':(Math.round(x*10)/10).toString().replace('.',',');
+const mejor=p=>Math.max(1,Math.min(9,Math.round((1-p)*10)));
 function posGuess(r){const lpm=r.lh/Math.max(1,r.d/60),core=lpm>=2.2;if(r.lr===2)return 2;if(r.lr===1)return core?1:5;if(r.lr===3)return core?3:4;
   const h=HN[hName(r.h)],ps=h?h.p:[],pref=core?[3,1,2]:[4,5];return pref.find(p=>ps.includes(p))||(core?0:4)}
+// Texto de voz y minuto para cada indicador bajo
+const BMTIP={
+  gpm:{m:12,t:(h,p)=>`${h?'Con '+h+', tu':'Tu'} oro por minuto queda bajo: ${mejor(p)} de cada 10 jugadores de ese héroe farmean más. Entre peleas, farmea oleadas y campamentos cercanos en vez de quedarte quieto.`},
+  lhpm:{m:4,t:(h,p)=>`${h?'Con '+h+', ':''}tus últimos golpes quedan bajos: ${mejor(p)} de cada 10 jugadores hacen más. Prioriza el último golpe a cada creep antes que pegarle al héroe rival.`},
+  xpm:{m:8,t:(h,p)=>`${h?'Con '+h+', tu':'Tu'} experiencia sube lento: ${mejor(p)} de cada 10 jugadores de ese héroe suben más rápido. No te quedes quieto: si la línea está empujada, toma un campamento o acompaña un ataque.`},
+  dpm:{m:13,t:(h,p)=>`${h?'Con '+h+', mueres':'Mueres'} más que ${mejor(p)} de cada 10 jugadores de ese héroe. Antes de moverte por el mapa, mira el minimapa: si faltan rivales, juega cerca de tu equipo.`},
+  kpm:{m:15,t:(h,p)=>`${h?'Con '+h+', haces':'Haces'} pocas kills para tu héroe. Cuando tengas tus habilidades listas, busca peleas con tu equipo en vez de farmear solo.`},
+  apm:{m:15,t:(h,p)=>`${h?'Con '+h+', participas':'Participas'} poco en las kills de tu equipo. Cuando tu equipo se agrupe, ve con ellos y gasta tus habilidades en la pelea.`},
+  hdpm:{m:16,t:(h,p)=>`${h?'Con '+h+', pegas':'Pegas'} poco a los héroes rivales: ${mejor(p)} de cada 10 jugadores hacen más daño. En las peleas, entra cuando entre tu iniciador y no guardes tus habilidades.`},
+  td:{m:18,t:(h,p)=>`${h?'Con '+h+', golpeas':'Golpeas'} poco las torres. Después de ganar una pelea, empujen y tiren una torre antes de volver a farmear.`}};
 function yoAnalyze(){
-  const R=(YO.R||[]).filter(r=>!NOTURBO.has(r.gm));if(!R.length)return null;
-  const M=R.map(r=>YO.M[r.id]).filter(Boolean),Pm=M.filter(m=>m.parsed),A={n:R.length,ex:(YO.R||[]).length-R.length,np:Pm.length,unp:R.slice(0,12).filter(r=>!YO.M[r.id]?.parsed).length};
+  const R=yoList();if(!R.length)return null;
+  const M=R.map(r=>YO.M[r.id]).filter(Boolean),Pm=M.filter(m=>m.parsed),A={n:R.length,ex:(YO.R||[]).length-R.length,np:Pm.length,unp:R.filter(r=>!YO.M[r.id]?.parsed).length};
   A.w=R.filter(r=>r.win).length;A.k=avg(R.map(r=>r.k));A.de=avg(R.map(r=>r.de));A.a=avg(R.map(r=>r.a));A.gpm=avg(R.map(r=>r.gpm));
   const pc={};R.forEach(r=>{const p=posGuess(r);if(p)pc[p]=(pc[p]||0)+1});const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];
-  A.pos=top?+top[0]:0;A.posN=top?top[1]:0;const sup=A.pos>=4,core=A.pos&&A.pos<=3;
+  A.pos=top?+top[0]:0;const sup=A.pos>=4,core=A.pos&&A.pos<=3,rel=k=>{const s=BM.find(x=>x[0]===k)[3];return s==='all'||(s==='core'?!sup:sup)};
   A.lh10=avg(Pm.map(m=>m.lh10).filter(x=>x!=null));A.obs=avg(Pm.map(m=>m.obs).filter(x=>x!=null));A.stk=avg(Pm.map(m=>m.stk).filter(x=>x!=null));
-  A.tf=avg(Pm.map(m=>m.tf).filter(x=>x!=null));A.dead=avg(Pm.filter(m=>m.dead!=null).map(m=>m.dead/m.d*100));
+  A.tf=avg(Pm.map(m=>m.tf).filter(x=>x!=null));A.dead=avg(Pm.filter(m=>m.dead!=null).map(m=>m.dead/m.d*100));A.le=avg(Pm.map(m=>m.le).filter(x=>x!=null));
   const BIN=[[0,10],[10,20],[20,30],[30,999]];A.bins=BIN.map(([a,b])=>{const ex=Pm.filter(m=>m.d>a*60).length,c=Pm.reduce((x,m)=>x+(m.dt||[]).filter(t=>t>=a*60&&t<b*60).length,0);return{a,b,c,ex,r:ex?c/ex:0}});
   const big=Pm.map(m=>{const t=Object.entries(m.buy||{}).filter(([k,t])=>(YOC.it?.[k]?.[1]||0)>=2000&&!/^recipe_/.test(k)).map(([k,t])=>t).sort((a,b)=>a-b)[0];return t!=null?t/60:null}).filter(x=>x!=null);A.big=avg(big);
-  const H={};R.forEach(r=>{const n=hName(r.h),x=H[n]=H[n]||{h:n,n:0,w:0,k:0,d:0,a:0};x.n++;x.w+=r.win;x.k+=r.k;x.d+=r.de;x.a+=r.a});A.heroes=Object.values(H).sort((a,b)=>b.n-a.n);
+  // 1) Percentiles frente a jugadores del mismo héroe
+  const pm=L=>Object.fromEntries(BM.map(([k])=>[k,avg(L.map(m=>m.bm?.[k]).filter(x=>x!=null))]).filter(([k,v])=>v!=null));
+  A.pct=pm(M);A.nbm=M.filter(m=>m.bm&&Object.keys(m.bm).length).length;
+  const H={};R.forEach(r=>{const n=hName(r.h),x=H[n]=H[n]||{h:n,n:0,w:0,k:0,d:0,a:0,M:[]};x.n++;x.w+=r.win;x.k+=r.k;x.d+=r.de;x.a+=r.a;if(YO.M[r.id])x.M.push(YO.M[r.id])});
+  A.heroes=Object.values(H).sort((a,b)=>b.n-a.n);A.heroes.forEach(x=>{x.pct=pm(x.M);delete x.M});
+  const T=[],seen=new Set();
+  const addBm=(k,p,h,n)=>{const key=k+(h||'');if(seen.has(key))return;seen.add(key);const B=BM.find(x=>x[0]===k);
+    T.push({id:'bm'+k+(h?slug(h):''),lvl:p<.35?2:1,m:BMTIP[k].m,h,txt:BMTIP[k].t(h,p),why:`${h?h+': ':''}${B[2]} en el percentil ${Math.round(p*100)} de jugadores ${h?'de '+h:'de tus héroes'} (${n} partidas). ${k==='dpm'?`Mueres más que ${mejor(p)} de cada 10.`:`${mejor(p)} de cada 10 lo hacen mejor.`}`})};
+  A.heroes.filter(x=>x.n>=3).forEach(x=>Object.entries(x.pct).filter(([k,v])=>rel(k)&&v<.4).sort((a,b)=>a[1]-b[1]).slice(0,2).forEach(([k,v])=>addBm(k,v,x.h,x.n)));
+  Object.entries(A.pct).filter(([k,v])=>rel(k)&&v<.4&&!T.some(t=>t.id.startsWith('bm'+k))).sort((a,b)=>a[1]-b[1]).slice(0,2).forEach(([k,v])=>addBm(k,v,null,A.nbm));
+  // 2) Qué cambia entre tus victorias y tus derrotas
+  const Wn=R.filter(r=>r.win),Ls=R.filter(r=>!r.win);
+  if(Wn.length>=3&&Ls.length>=3){const dw=avg(Wn.map(r=>r.de)),dl=avg(Ls.map(r=>r.de)),gw=avg(Wn.map(r=>r.gpm)),gl=avg(Ls.map(r=>r.gpm));A.wl={dw,dl,gw,gl};
+    if(dl-dw>=2.5)T.push({id:'wld',lvl:2,m:20,txt:`Tus derrotas se notan en las muertes: en ellas mueres ${f1(dl)} veces y en tus victorias ${f1(dw)}. Si ya moriste varias veces, juega más seguro y compra algo defensivo antes que más daño.`,why:`Muertes por partida: ${f1(dl)} cuando pierdes y ${f1(dw)} cuando ganas.`});
+    if(gw-gl>=90)T.push({id:'wlg',lvl:1,m:14,txt:`Cuando pierdes, tu oro por minuto cae a ${Math.round(gl)}; cuando ganas, sube a ${Math.round(gw)}. Si la partida va mal, no dejes de farmear las oleadas que llegan a tu lado del mapa.`,why:`Oro por minuto: ${Math.round(gl)} cuando pierdes y ${Math.round(gw)} cuando ganas.`})}
+  const lg=R.filter(r=>r.d>=2400),sh=R.filter(r=>r.d<2400);
+  if(lg.length>=3&&sh.length>=3){const a=lg.filter(r=>r.win).length/lg.length,b=sh.filter(r=>r.win).length/sh.length;
+    if(b-a>=.25)T.push({id:'long',lvl:1,m:35,txt:`Tus partidas largas se te complican: después del minuto 40 ganas menos. Desde ahora, cuiden la Aegis, no peleen sin ella y eviten morir sin buyback.`,why:`Ganas el ${Math.round(a*100)}% de las partidas de 40 minutos o más y el ${Math.round(b*100)}% de las más cortas.`});
+    if(a-b>=.25)T.push({id:'short',lvl:1,m:15,txt:'Tus partidas cortas se te complican: el rival te gana el inicio. Cuida tu línea y no pelees en desventaja antes del minuto 20.',why:`Ganas el ${Math.round(b*100)}% de las partidas de menos de 40 minutos y el ${Math.round(a*100)}% de las largas.`})}
+  A.heroes.filter(x=>x.n>=4&&x.w/x.n<=.35).forEach(x=>T.push({id:'hwr'+slug(x.h),lvl:1,m:null,txt:'',why:`Con ${x.h} ganas solo el ${Math.round(x.w/x.n*100)}% (${x.n} partidas). Revisa su guía o prueba otro héroe de esa posición.`}));
+  // 3) Solo partidas con análisis detallado
+  const b0=A.bins[0];if(b0.ex>=2&&b0.r>=1.3)T.push({id:'d0',lvl:2,m:2,txt:`Ojo en la línea: sueles morir ${f1(b0.r)} veces antes del minuto 10. Si el rival tiene más vida o control, juega detrás de tus creeps y pide ayuda antes de pelear.`,why:`${f1(b0.r)} muertes por partida entre el minuto 0 y 10.`});
+  const wb=A.bins.slice(1).filter(x=>x.ex>=2&&x.r>=1.5).sort((x,y)=>y.r-x.r)[0];
+  if(wb)T.push({id:'d'+wb.a,lvl:2,m:wb.a-1,txt:`Se acerca el tramo donde más mueres, del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}. Antes de farmear lejos, mira el minimapa y juega cerca de tu equipo o con visión.`,why:`${f1(wb.r)} muertes por partida del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}.`});
+  const rep=Pm.flatMap(m=>Object.entries(m.kb||{}).filter(([k,c])=>c>=4).map(([k,c])=>({h:npcName(k)||k,c})));
+  if(rep.length)T.push({id:'kill',lvl:2,m:16,txt:'Si un mismo rival ya te mató tres veces, deja de ir a pelearle solo: compra algo contra su daño y muévete con tu equipo.',why:`Un mismo rival te mata una y otra vez: ${rep.slice(0,3).map(x=>`${x.h} te mató ${x.c} veces en una partida`).join('; ')}.`});
+  if(core&&A.lh10!=null&&A.lh10<LHT[A.pos]*.8&&!seen.has('lhpm'))T.push({id:'lh',lvl:1,m:4,txt:`Tus últimos golpes al minuto 10 suelen ser ${Math.round(A.lh10)} y la meta es ${LHT[A.pos]}. Prioriza el último golpe a cada creep antes que pegarle al héroe rival.`,why:`${Math.round(A.lh10)} últimos golpes al minuto 10 (meta ${LHT[A.pos]}).`});
+  if(core&&A.le!=null&&A.le<60)T.push({id:'lane',lvl:1,m:6,txt:`Tu fase de línea rinde poco: sacas el ${Math.round(A.le)}% del oro posible. Si la línea está perdida, pide rotación o cambia a farmear la jungla cercana.`,why:`Eficiencia de línea del ${Math.round(A.le)}% al minuto 10.`});
+  if(sup&&A.obs!=null&&A.obs<OBST[A.pos])T.push({id:'obs',lvl:1,m:3,txt:`Colocas pocos wards: ${f1(A.obs)} por partida, y para tu rol conviene ${OBST[A.pos]} o más. Ten siempre un Observer en el inventario.`,why:`${f1(A.obs)} Observers por partida (meta ${OBST[A.pos]}).`});
+  if(sup&&A.stk!=null&&A.stk<1.5)T.push({id:'stk',lvl:1,m:5,txt:'Apila más campamentos: en el segundo 53 de cada minuto jala un campamento cercano para tu carry.',why:`${f1(A.stk)} campamentos apilados por partida.`});
+  if(A.tf!=null&&A.tf<.45&&Pm.length>=2&&!seen.has('apm'))T.push({id:'tf',lvl:1,m:17,txt:`Participas en pocas kills de tu equipo: ${Math.round(A.tf*100)}%. Cuando tu equipo se agrupe, únete a la pelea o empuja otra línea con un plan claro.`,why:`Participación en peleas del ${Math.round(A.tf*100)}%.`});
   A.items={};heroes().forEach(h=>{const ms=Pm.filter(m=>hName(m.h)===h&&m.buy);if(!ms.length)return;const b=hb(h)[0];if(!b)return;
     const L=(b.ruta||[]).filter(s=>!s.ini&&s.m>0).map(s=>{const ks=itKeys2(s.i);if(!ks.length)return null;const ts=ms.map(m=>{const v=ks.map(k=>m.buy[k]).filter(t=>t!=null);return v.length?Math.min(...v):null}).filter(t=>t!=null);return ts.length?{i:s.i,t:s.m,act:avg(ts)/60,n:ts.length}:null}).filter(Boolean);
     if(L.length)A.items[h]=L});
-  const T=[],P=A.pos;
-  const b0=A.bins[0];if(b0.ex>=3&&b0.r>=1.3)T.push({id:'d0',m:2,pos:null,txt:`Ojo en la línea: sueles morir ${f1(b0.r)} veces antes del minuto 10. Si el rival tiene más vida o control, juega detrás de tus creeps y pide ayuda antes de pelear.`,why:`${f1(b0.r)} muertes por partida entre el minuto 0 y 10.`});
-  const wb=A.bins.slice(1).filter(x=>x.ex>=3&&x.r>=1.5).sort((x,y)=>y.r-x.r)[0];
-  if(wb)T.push({id:'d'+wb.a,m:wb.a-1,pos:null,txt:`Se acerca el tramo donde más mueres, del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}. Antes de farmear lejos, mira el minimapa y juega cerca de tu equipo o con visión.`,why:`${f1(wb.r)} muertes por partida del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}.`});
-  if(P&&A.de!=null&&A.de>=DTH[P]+2&&!wb)T.push({id:'dm',m:15,pos:null,txt:`Sueles morir ${f1(A.de)} veces por partida. Cada muerte regala oro y tiempo: si no ves a los rivales en el mapa, juega más cerca de tus torres.`,why:`${f1(A.de)} muertes por partida; para tu rol conviene ${DTH[P]} o menos.`});
-  if(core&&A.lh10!=null&&A.lh10<LHT[P]*.8)T.push({id:'lh',m:4,pos:[1,2,3],txt:`Tus últimos golpes al minuto 10 suelen ser ${Math.round(A.lh10)} y la meta es ${LHT[P]}. Prioriza el último golpe a cada creep antes que pegarle al héroe rival.`,why:`${Math.round(A.lh10)} últimos golpes al minuto 10 (meta ${LHT[P]}).`});
-  if(P&&A.gpm!=null&&A.gpm<GPMT[P]*.85)T.push({id:'gpm',m:12,pos:[P],txt:`Tu oro por minuto suele quedar en ${Math.round(A.gpm)} y para tu rol conviene ${GPMT[P]}. Entre peleas, farmea oleadas y campamentos cercanos en vez de quedarte quieto.`,why:`${Math.round(A.gpm)} de oro por minuto (meta ${GPMT[P]}).`});
-  if(core&&A.big!=null&&A.big>(P===3?21:18))T.push({id:'big',m:10,pos:[1,2,3],txt:`Tu primer ítem grande suele llegar al minuto ${Math.round(A.big)}. Para adelantarlo, no gastes de más en consumibles y farmea sin pausas.`,why:`Primer ítem de 2000 o más de oro: minuto ${Math.round(A.big)} en promedio.`});
-  if(sup&&A.obs!=null&&A.obs<OBST[P])T.push({id:'obs',m:3,pos:[4,5],txt:`Colocas pocos wards: ${f1(A.obs)} por partida, y para tu rol conviene ${OBST[P]} o más. Ten siempre un Observer en el inventario.`,why:`${f1(A.obs)} Observers por partida (meta ${OBST[P]}).`});
-  if(sup&&A.stk!=null&&A.stk<1.5)T.push({id:'stk',m:5,pos:[4,5],txt:'Apila más campamentos: en el segundo 53 de cada minuto jala un campamento cercano para tu carry.',why:`${f1(A.stk)} campamentos apilados por partida.`});
-  if(A.tf!=null&&A.tf<.45&&Pm.length>=3)T.push({id:'tf',m:17,pos:null,txt:`Participas en pocas kills de tu equipo: ${Math.round(A.tf*100)}%. Cuando tu equipo se agrupe, únete a la pelea o empuja otra línea con un plan claro.`,why:`Participación en peleas del ${Math.round(A.tf*100)}%.`});
-  Object.entries(A.items).forEach(([h,L])=>L.filter(x=>x.act-x.t>=2).sort((x,y)=>(y.act-y.t)-(x.act-x.t)).slice(0,1).forEach(x=>T.push({id:'it'+slug(h),m:null,pos:null,h,txt:'',why:`Con ${h} completas ${x.i} al minuto ${Math.round(x.act)}; la guía apunta al ${x.t}.`})));
-  A.tips=T;return A}
-function yoTips(pos,P){if(!YO.use)return[];const A=YO.A;if(!A)return[];return A.tips.filter(t=>t.m!=null&&(!t.pos||!pos||t.pos.includes(pos)))}
+  Object.entries(A.items).forEach(([h,L])=>{const bad=L.filter(x=>x.act-x.t>=2).sort((x,y)=>(y.act-y.t)-(x.act-x.t));
+    if(bad.length)T.push({id:'it'+slug(h),lvl:bad[0].act-bad[0].t>=5?2:1,m:null,h,txt:'',why:`Con ${h} tus ítems llegan tarde frente a la guía: ${bad.slice(0,3).map(x=>`${x.i} al minuto ${Math.round(x.act)} (guía ${x.t})`).join('; ')}.`})});
+  if(core&&A.big!=null&&A.big>(A.pos===3?21:18))T.push({id:'big',lvl:1,m:10,txt:`Tu primer ítem grande suele llegar al minuto ${Math.round(A.big)}. Para adelantarlo, no gastes de más en consumibles y farmea sin pausas.`,why:`Primer ítem de 2000 o más de oro: minuto ${Math.round(A.big)} en promedio.`});
+  // 4) Si nada cruza un límite, igual muestra lo más bajo como "para mejorar"
+  if(!T.some(t=>t.lvl===2)){Object.entries(A.pct).filter(([k,v])=>rel(k)&&!seen.has(k)).sort((a,b)=>a[1]-b[1]).slice(0,2).forEach(([k,v])=>{addBm(k,v,null,A.nbm);T[T.length-1].lvl=0})}
+  T.sort((a,b)=>b.lvl-a.lvl);A.tips=T;return A}
+// Consejos virtuales: entran a la ficha del héroe, a la pestaña General y a la voz del ▶
+function yoConsejos(){if(!YO.use||!YO.A)return[];return YO.A.tips.filter(t=>t.m!=null&&t.txt).map(t=>({id:'yo-'+t.id,alcance:t.h?'heroe':'general',heroe:t.h,fase:faseDe(t.m),m:t.m,k:t.lvl===2?1:0,texto:t.txt,g:[],yo:1}))}
+const ALLC=()=>{const Y=yoConsejos();return Y.length?[...db.consejos,...Y]:db.consejos};
 function yoIt(s){if(!YO.use||PLAY.type!=='hero')return null;return YO.A?.items?.[PLAY.heroe]?.find(x=>x.i===s.i&&x.act-x.t>=2)||null}
+function yoItAll(h,i){return YO.A?.items?.[h]?.find(x=>x.i===i)||null}
 function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(location.hostname);
   let o=`<section class="tn yo"><h2>Mis partidas</h2>
-  <p class="note" style="margin:0 0 10px">Pon tu ID de amigo de Dota y la libreta lee tus partidas recientes en OpenDota (gratis). Con eso arma tus errores más comunes y los suma a la voz del ▶. Cada persona usa su propio ID; se guarda solo en este dispositivo.</p>
+  <p class="note" style="margin:0 0 10px">Pon tu ID de amigo de Dota y la libreta lee tus partidas recientes en OpenDota (gratis). Te compara con otros jugadores de tus mismos héroes, encuentra tus errores que se repiten y los suma a las guías y a la voz del ▶. Cada persona usa su propio ID; se guarda solo en este dispositivo.</p>
   <div class="yrow"><input id="yoId" inputmode="numeric" autocomplete="off" placeholder="ID de amigo o enlace de Dotabuff / OpenDota / Steam" value="${esc(YB.inp||id)}"><button class="btn" id="yoGo"${YB.busy?' disabled':''}>${id?'Actualizar':'Analizar'}</button></div>
   <div class="yrow">${id?'<button class="btn ghost" id="yoLink">Copiar enlace con mi ID</button>':''}<button class="btn ghost" id="yoShare">Compartir la libreta</button>${id?'<button class="btn ghost" id="yoDel">Olvidar mi ID</button>':''}</div>
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre la libreta en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
-  <details${id?'':' open'}><summary>¿Dónde encuentro mi ID?</summary><ol><li>En Dota 2 abre tu perfil: el número que aparece como <b>ID de amigo</b> es el que va aquí.</li><li>En la configuración de Dota (sección Social) activa <b>Exponer datos públicos de partidas</b>. Sin eso, OpenDota no ve tus partidas.</li><li>También sirve pegar el enlace de tu perfil de Dotabuff, OpenDota o Steam.</li></ol></details></section>`;
+  <details${id?'':' open'}><summary>¿Dónde encuentro mi ID?</summary><ol><li>En Dota 2 abre tu perfil: el número que aparece como <b>ID de amigo</b> es el que va aquí.</li><li>En la configuración de Dota (Opciones → Social) activa <b>Exponer datos públicos de partidas</b>. Sin eso, OpenDota no ve tus partidas.</li><li>También sirve pegar el enlace de tu perfil de Dotabuff, OpenDota o Steam.</li></ol></details></section>`;
   if(!A)return o;
   const P=A.pos,sup=P>=4,wr=Math.round(A.w/A.n*100);
   const card=(l,v,t,bad)=>`<div class="yc${bad?' bad':''}"><small>${l}</small><b>${v}</b>${t?`<em>${t}</em>`:''}</div>`;
+  const LV=['Para mejorar','Error que se repite','Error importante'];
+  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${A.tips.length?`<ul class="yerr">${A.tips.map(t=>`<li class="l${t.lvl}"><span class="lv">${LV[t.lvl]}</span>${esc(t.why)}${t.txt&&t.m!=null?` <small class="ym">${t.h?(heroes().includes(t.h)?`Se suma a la guía de ${esc(t.h)} y la voz te lo recuerda cerca del minuto ${t.m}.`:`La voz te lo recuerda cerca del minuto ${t.m} cuando marques ${esc(t.h)} en «Yo juego» del draft.`):`Se suma a los consejos generales y la voz te lo recuerda cerca del minuto ${t.m}.`}</small>`:''}${t.id.startsWith('it')?` <small class="ym">La voz te avisa antes esos ítems en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">Todavía no hay datos suficientes.</p>'}
+  <label class="tog" style="margin-top:10px"><input type="checkbox" id="yoUse"${YO.use?' checked':''}>Sumarlos a las guías y a la voz durante la partida (▶)</label>
+  ${A.np<Math.min(5,A.n)?`<p class="note">Solo ${A.np===1?'una partida tiene':A.np+' partidas tienen'} análisis detallado en OpenDota. Con más, la libreta ve también en qué minuto mueres, quién te mata y cuándo compras cada ítem. Ya se lo pedí a OpenDota: toca «Actualizar» en unos minutos. <button class="btn ghost" id="yoParse">Pedirlo otra vez</button></p>`:''}</section>`;
+  const PK=Object.entries(A.pct).filter(([k])=>{const s=BM.find(x=>x[0]===k)[3];return s==='all'||(s==='core'?!sup:sup)});
   o+=`<section class="tn yo"><h2>${esc(YO.P?.name||'Tu cuenta')}${YO.P?.rank?` <span class="pill">${esc(rankTxt(YO.P.rank))}</span>`:''}</h2>
   <p class="note" style="margin:0 0 10px;color:var(--ink)">Últimas ${A.n} partidas: <b>${A.w} ganadas y ${A.n-A.w} perdidas (${wr}%)</b>.${A.ex?` No cuento ${A.ex} de Turbo o eventos.`:''} Actualizado el ${new Date(YO.at).toLocaleDateString('es-PE',{day:'numeric',month:'numeric'})}.</p>
+  ${PK.length?`<h3>Cómo te comparas con jugadores de tus mismos héroes</h3><div class="ybins ypct">${PK.sort((a,b)=>a[1]-b[1]).map(([k,v])=>`<div><span>${esc(BM.find(x=>x[0]===k)[2])}</span><i class="${v<.35?'lo':v<.5?'mid':'hi'}" style="--w:${Math.round(v*100)}%"></i><b>${Math.round(v*100)}</b></div>`).join('')}</div><p class="note" style="margin:4px 0 10px">Percentil promedio (0 a 100) frente a jugadores del mismo héroe en OpenDota, de todos los rangos. 50 es la mitad; más es mejor. En muertes, un número bajo significa que mueres más que la mayoría.</p>`:''}
   <div class="ygrid">${card('Posición habitual',P?'Pos '+P:'–',P?POSN[P]:'')}
-  ${card('Muertes por partida',f1(A.de),P?'meta: '+DTH[P]+' o menos':'',P&&A.de>DTH[P]+1)}
-  ${card('K / D / A',`${f1(A.k)} / ${f1(A.de)} / ${f1(A.a)}`,'')}
-  ${card('Oro por minuto',A.gpm?Math.round(A.gpm):'–',P?'meta: '+GPMT[P]:'',P&&A.gpm<GPMT[P]*.85)}
+  ${card('K / D / A',`${f1(A.k)} / ${f1(A.de)} / ${f1(A.a)}`,'promedio')}
+  ${card('Oro por minuto',A.gpm?Math.round(A.gpm):'–','promedio')}
+  ${A.wl?card('Muertes al perder / ganar',`${f1(A.wl.dl)} / ${f1(A.wl.dw)}`,'por partida',A.wl.dl-A.wl.dw>=2.5):''}
   ${!sup&&A.lh10!=null?card('Últimos golpes al min 10',Math.round(A.lh10),P&&LHT[P]?'meta: '+LHT[P]:'',P&&LHT[P]&&A.lh10<LHT[P]*.8):''}
   ${sup&&A.obs!=null?card('Observers por partida',f1(A.obs),'meta: '+OBST[P]+' o más',A.obs<OBST[P]):''}
   ${!sup&&A.big!=null?card('Primer ítem grande','min '+Math.round(A.big),'2000 o más de oro',A.big>(P===3?21:18)):''}
   ${A.dead!=null?card('Tiempo muerto',Math.round(A.dead)+'%','de la partida',A.dead>12):''}</div>
-  ${A.np?`<h3>Cuándo mueres</h3><div class="ybins">${A.bins.filter(x=>x.ex).map(x=>`<div><span>min ${x.a}${x.b<999?'–'+x.b:'+'}</span><i style="--w:${Math.min(100,x.r/3*100)}%"></i><b>${f1(x.r)}</b></div>`).join('')}</div><p class="note" style="margin:4px 0 0">Muertes por partida en cada tramo (${A.np} partidas con detalle).</p>`:''}
-  ${A.unp?`<p class="note">${A.unp===1?'Una de tus partidas recientes no tiene':A.unp+' de tus partidas recientes no tienen'} análisis detallado en OpenDota (muertes por minuto, wards, ítems). <button class="btn ghost" id="yoParse">Pedir análisis detallado</button></p>`:''}</section>`;
-  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${A.tips.length?`<ul class="wk">${A.tips.map(t=>`<li>${esc(t.why)}${t.txt&&t.m!=null?` <small class="ym">La voz te lo recuerda cerca del minuto ${t.m}.</small>`:''}${t.h?` <small class="ym">La voz te avisa antes en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">No veo errores que se repitan en tus partidas recientes. ¡Bien!</p>'}
-  <label class="tog" style="margin-top:10px"><input type="checkbox" id="yoUse"${YO.use?' checked':''}>Recordármelos con la voz durante la partida (▶)</label></section>`;
+  ${A.np?`<h3>Cuándo mueres</h3><div class="ybins">${A.bins.filter(x=>x.ex).map(x=>`<div><span>min ${x.a}${x.b<999?'–'+x.b:'+'}</span><i style="--w:${Math.min(100,x.r/3*100)}%"></i><b>${f1(x.r)}</b></div>`).join('')}</div><p class="note" style="margin:4px 0 0">Muertes por partida en cada tramo (${A.np} ${A.np===1?'partida':'partidas'} con detalle).</p>`:''}</section>`;
   const IT=Object.entries(A.items);
   if(IT.length)o+=`<section class="tn yo"><h2>Tus tiempos con las guías</h2>${IT.map(([h,L])=>`<h3>${esc(h)}</h3><ul>${L.map(x=>`<li class="${x.act-x.t>=2?'wn':''}">${esc(x.i)}: guía minuto ${x.t}, tú minuto ${Math.round(x.act)}${x.n>1?` (${x.n} partidas)`:''}.</li>`).join('')}</ul>`).join('')}</section>`;
-  o+=`<section class="tn yo"><h2>Tus héroes</h2><div class="ytab">${A.heroes.slice(0,10).map(x=>`<div><b>${esc(x.h)}</b><span>${x.n} ${x.n>1?'partidas':'partida'}</span><span class="${x.w/x.n>=.5?'ok':'r0'}">${Math.round(x.w/x.n*100)}% victorias</span><span>${f1(x.k/x.n)} / ${f1(x.d/x.n)} / ${f1(x.a/x.n)}</span></div>`).join('')}</div>
+  o+=`<section class="tn yo"><h2>Tus héroes</h2><div class="ytab">${A.heroes.slice(0,10).map(x=>{const lo=Object.entries(x.pct||{}).sort((a,b)=>a[1]-b[1])[0];return`<div><b>${esc(x.h)}</b><span>${x.n} ${x.n>1?'partidas':'partida'}</span><span class="${x.w/x.n>=.5?'ok':'r0'}">${Math.round(x.w/x.n*100)}% victorias</span><span>${f1(x.k/x.n)} / ${f1(x.d/x.n)} / ${f1(x.a/x.n)}${lo&&x.n>=2?`<small class="ym">más bajo: ${esc(BM.find(y=>y[0]===lo[0])[2].toLowerCase())} (${Math.round(lo[1]*100)})</small>`:''}</span></div>`}).join('')}</div>
   <h3>Partidas recientes</h3><div class="ytab">${(YO.R||[]).slice(0,20).map(r=>`<div><b class="${r.win?'ok':'r0'}">${r.win?'Victoria':'Derrota'}</b><span>${esc(hName(r.h))}${NOTURBO.has(r.gm)?' · Turbo/evento':''}</span><span>${r.k} / ${r.de} / ${r.a}</span><span>${Math.round(r.d/60)} min · <a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">ver</a></span></div>`).join('')}</div></section>`;
   return o}
 
@@ -1195,7 +1245,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='yoId'){YB.inp=
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='yoId'){e.preventDefault();$('#yoGo')?.click();return}const pk=$('#pk');if(pk&&pk.open){if(e.key==='Enter'&&e.target.id==='pkQ'){e.preventDefault();pkPick(PK.best);return}if(e.target.id!=='pkQ'&&e.key.length===1&&!e.ctrlKey&&!e.metaKey){$('#pkQ').focus()}}
   if(e.target.id==='hq'&&e.key==='Enter'){const m=matches();if(m.length===1)openHero(m[0],st.pf)}});
 const h0=location.hash.slice(1);
-if(h0.startsWith('h-')){const h=heroes().find(x=>'h-'+slug(x)===h0);if(h){st.heroe=h;st.bk=hb(h)[0]?.g||''}}
+if(h0.startsWith('h-')){const h=heroes().find(x=>'h-'+slug(x)===h0);if(h){st.tab='heroes';st.heroe=h;st.bk=hb(h)[0]?.g||''}}
 else if(TABS.some(x=>x[0]===h0))st.tab=h0;
 if(st.heroe&&CK.used)st.min=minOf(tNow());
 if(YO.R&&YO.R.length)try{YO.A=yoAnalyze()}catch(e){}
