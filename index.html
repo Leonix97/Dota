@@ -94,8 +94,11 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .tm.me{border-top:5px solid var(--teal)}.tm.en{border-top:5px solid var(--red)}
 .tm h2,.tn h2,.rec h2,.cmp h2,.vd h2{font-size:24px;margin-bottom:8px}.tn h3{font-size:17px;color:var(--mut);margin:10px 0 4px}
 .tn ul,.vd ul,.rc ul{margin:0;padding-left:18px;display:grid;gap:4px}.wk li,.wn{color:var(--red)}
-.sl{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
-.sl:last-child{border-bottom:0}.sl input,.ep,#banIn,#recPos{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+.sl{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.sl:last-child{border-bottom:0}
+.mv{position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:28px;height:40px;border:1px solid var(--ln);border-radius:8px;background:var(--pan);color:var(--ink);font-size:15px;cursor:grab;touch-action:none;padding:0}
+.sl .pp{padding-left:20px}.sl.sel{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:10px}.sl.tgt{outline:2px dashed var(--gold);outline-offset:-2px;border-radius:10px}.sl.over{background:color-mix(in srgb,var(--gold) 30%,transparent);border-radius:10px}
+.ghost{position:fixed;z-index:20;pointer-events:none;padding:8px 12px;border-radius:10px;color:#fff;font-weight:700;box-shadow:0 6px 18px rgb(0 0 0 / .35)}.sl input,.ep,#banIn,#recPos{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
 .sl.bad input{border-color:var(--red)}.pp{font-weight:700;line-height:1.1}.pp small{display:block;font-weight:500;color:var(--mut);font-size:13px}
 .sw{grid-column:2/-1;font-size:13px;color:var(--red)}.gl2{grid-column:2/-1;justify-self:start;border:0;background:none;color:var(--blue);font-weight:600;padding:2px 0;min-height:28px}
 .sl .x{margin:0;min-height:44px;font-size:16px}
@@ -104,7 +107,7 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .pill2{border:1px solid var(--ln);background:var(--pan);border-radius:99px;padding:6px 12px;min-height:40px}
 .rec{margin-bottom:16px;border-left:6px solid var(--teal)}.rh2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.rh2 h2{margin:0}#recPos{width:auto}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
-.rc{background:var(--bg);border-radius:12px;padding:12px 14px}.rt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.rt b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.rc ul{font-size:15px}
+.rc{background:var(--bg);border-radius:12px;padding:12px 14px}.rt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.rt b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.rt .wr{display:block;font:500 13px Barlow,sans-serif;color:var(--mut)}.rc ul{font-size:15px}
 .vd{margin-bottom:16px;border-left:6px solid var(--gold)}.vd.up{border-left-color:var(--teal)}.vd.down{border-left-color:var(--red)}.vd p{margin:8px 0 0}
 .cmp{margin-bottom:16px}.cm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;font-size:15px}
 .cm.hd{font-weight:700;color:var(--mut);font-size:13px}.bw{position:relative;height:26px;background:var(--bg);border-radius:6px;overflow:hidden}
@@ -537,7 +540,24 @@ function pkDraw(){const q=norm(PK.q),used=new Set([...D.me,...D.en,...D.bans].fi
     const r=pkRank(h,q),u=used.has(h.n);if(r&&!u&&r<br){br=r;best=h.n}
     return`<button class="ht ${k}${u?' used':''}${q?(r?' hit':' dim'):''}" data-hp="${esc(h.n)}" title="${esc(h.n)}"${u?' disabled':''}><span>${esc(h.n).split(' ').map(w=>SPL[w]?SPL[w].replace('-','&shy;'):w.length>9?w.slice(0,Math.ceil(w.length/2))+'&shy;'+w.slice(Math.ceil(w.length/2)):w).join(' ')}</span></button>`}).join('')}</div></section>`).join('');
   PK.best=best;const n=$('#pkN');if(n)n.textContent=q?(best?`Enter elige: ${best}`:'Ningún héroe coincide'):''}
-function pkPick(name){if(!name)return;if(PK.side==='ban'){if(!D.bans.includes(name))D.bans.push(name)}else D[PK.side][PK.i]=name;dSave();$('#pk').close();render()}
+let SEL=null;
+function swapSlot(side,i,j){if(i===j)return;const A=D[side];[A[i],A[j]]=[A[j],A[i]];if(side==='me'&&D.mine!=null){if(D.mine===i)D.mine=j;else if(D.mine===j)D.mine=i}dSave()}
+function pkPick(name){if(!name)return;let msg='';
+  if(PK.side==='ban'){if(!D.bans.includes(name))D.bans.push(name)}
+  else{let i=PK.i;const h=HN[name];
+    if(PK.side==='en'&&h&&!h.p.includes(i+1)&&!D.en[i]){const f=h.p.find(q=>!D.en[q-1]);if(f){i=f-1;msg=`Ubiqué a ${name} como Pos ${f} (su rol habitual). Si no es así, arrástralo con ⇅.`}}
+    D[PK.side][i]=name}
+  dSave();$('#pk').close();render();if(msg)toast(msg)}
+let DRG=null,UPT=0;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.mv');if(!b)return;e.preventDefault();DRG={side:b.dataset.mv,i:+b.dataset.i,x:e.clientX,y:e.clientY,on:false,g:null,over:null}});
+document.addEventListener('pointermove',e=>{if(!DRG)return;if(!DRG.on&&Math.hypot(e.clientX-DRG.x,e.clientY-DRG.y)>6){DRG.on=true;const g=document.createElement('div');const nm=D[DRG.side][DRG.i];g.className='ghost '+(ATTR[nm]||'');g.textContent=nm;document.body.appendChild(g);DRG.g=g}
+  if(DRG.on){DRG.g.style.left=(e.clientX+12)+'px';DRG.g.style.top=(e.clientY-18)+'px';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
+    document.querySelectorAll('.sl.over').forEach(x=>x.classList.remove('over'));if(t&&t.dataset.slot===DRG.side){t.classList.add('over');DRG.over=+t.dataset.i}else DRG.over=null}});
+document.addEventListener('pointerup',e=>{if(!DRG)return;const d=DRG;DRG=null;UPT=Date.now();if(d.g)d.g.remove();
+  if(d.on){if(d.over!=null&&d.over!==d.i){swapSlot(d.side,d.i,d.over);SEL=null;render();toast(`Movido a Pos ${d.over+1}`)}else render()}
+  else{SEL=SEL&&SEL.side===d.side&&SEL.i===d.i?null:{side:d.side,i:d.i};render();if(SEL)toast(`Ahora toca la posición a la que va ${D[SEL.side][SEL.i]}`)}});
+document.addEventListener('click',e=>{if(Date.now()-UPT<450){e.stopImmediatePropagation();e.preventDefault();return}if(!SEL)return;const sl=e.target.closest('[data-slot]');if(!sl||e.target.closest('.mv'))return;
+  e.stopImmediatePropagation();e.preventDefault();if(sl.dataset.slot===SEL.side){const j=+sl.dataset.i,i=SEL.i,side=SEL.side;SEL=null;if(i!==j){swapSlot(side,i,j);toast(`Movido a Pos ${j+1}`)}render()}else{SEL=null;render()}},true);
 
 const HD=`Abaddon|m|15|00111311123000|reg|
 Alchemist|m|1|01011012321100|reg|alche
@@ -730,19 +750,53 @@ function dmgLine(L,wh){const s=tsum(L),t=s.fis+s.mag;if(!t)return'';const m=Math
   if(m<=38)return`${wh} pega sobre todo físico (${100-m}%${Fs?', sobre todo '+Fs:''}): armadura (Shiva's, Assault Cuirass), Ghost Scepter o evasión valen más.`;
   return`${wh} mezcla daño físico${Fs?' ('+Fs+')':''} y mágico${Mg?' ('+Mg+')':''}: no hay un ítem defensivo que lo anule.`}
 function hitsList(A,B){const H=[];A.forEach(a=>B.forEach(b=>{const r=adv(a,b);if(r)H.push({a:a.n,b:b.n,...r})}));return H.sort((x,y)=>y.w-x.w)}
+// Datos de Arconte (OpenDota heroStats, bracket 4: [partidas, victorias]), leídos el 17/12/2026
+const OD={"Anti-Mage": [94703, 45446], "Axe": [101682, 50980], "Bane": [16932, 8254], "Bloodseeker": [34102, 18336], "Crystal Maiden": [94771, 49888], "Drow Ranger": [76429, 36334], "Earthshaker": [114519, 57792], "Juggernaut": [87549, 44546], "Mirana": [55323, 28096], "Morphling": [32506, 15523], "Shadow Fiend": [74016, 35481], "Phantom Lancer": [67037, 33909], "Puck": [16943, 8046], "Pudge": [190036, 93931], "Razor": [36314, 18269], "Sand King": [70232, 36858], "Storm Spirit": [40885, 19958], "Sven": [68065, 35263], "Tiny": [35750, 16364], "Vengeful Spirit": [53877, 28614], "Windranger": [108384, 54119], "Zeus": [73083, 36184], "Kunkka": [34789, 17183], "Lina": [55297, 24627], "Lion": [145942, 71767], "Shadow Shaman": [101623, 54538], "Slardar": [40851, 20725], "Tidehunter": [53055, 26764], "Witch Doctor": [112464, 58993], "Lich": [59905, 31402], "Riki": [71044, 38742], "Enigma": [22184, 10666], "Tinker": [26540, 12052], "Sniper": [144670, 72905], "Necrophos": [68921, 33132], "Warlock": [43329, 22170], "Beastmaster": [21486, 10810], "Queen of Pain": [63842, 30938], "Venomancer": [57387, 27768], "Faceless Void": [69746, 35108], "Wraith King": [89906, 49909], "Death Prophet": [27634, 13247], "Phantom Assassin": [107810, 55061], "Pugna": [28857, 13561], "Templar Assassin": [29985, 13644], "Viper": [54268, 26382], "Luna": [68632, 33464], "Dragon Knight": [49331, 24716], "Dazzle": [53691, 28676], "Clockwerk": [15917, 7842], "Leshrac": [10126, 4871], "Nature's Prophet": [48752, 19885], "Lifestealer": [68481, 35104], "Dark Seer": [16532, 8117], "Clinkz": [43205, 22267], "Omniknight": [39490, 21244], "Enchantress": [19760, 9711], "Huskar": [26519, 11749], "Night Stalker": [37642, 19393], "Broodmother": [26364, 13297], "Bounty Hunter": [29071, 14088], "Weaver": [53556, 27188], "Jakiro": [50908, 25264], "Batrider": [23565, 10747], "Chen": [8238, 4005], "Spectre": [63280, 34301], "Ancient Apparition": [68540, 36321], "Doom": [24017, 11028], "Ursa": [46364, 22527], "Spirit Breaker": [88349, 42763], "Gyrocopter": [25480, 11553], "Alchemist": [25450, 12140], "Invoker": [101687, 50011], "Silencer": [81941, 43250], "Outworld Destroyer": [33040, 15991], "Brewmaster": [10686, 5302], "Shadow Demon": [19949, 9494], "Lone Druid": [7693, 3501], "Chaos Knight": [27340, 13690], "Meepo": [14055, 7490], "Treant Protector": [11142, 5136], "Ogre Magi": [111539, 56207], "Undying": [66487, 32984], "Rubick": [101814, 48571], "Disruptor": [48041, 24889], "Nyx Assassin": [43929, 23052], "Naga Siren": [10690, 5269], "Keeper of the Light": [23303, 10910], "Io": [19554, 9181], "Visage": [9882, 5275], "Slark": [80122, 39624], "Medusa": [19328, 9825], "Troll Warlord": [30292, 16140], "Centaur Warrunner": [24752, 11617], "Magnus": [77550, 38426], "Timbersaw": [24071, 10501], "Bristleback": [52802, 26211], "Tusk": [23713, 11202], "Skywrath Mage": [76281, 38416], "Abaddon": [69782, 39454], "Elder Titan": [10589, 5283], "Legion Commander": [100778, 53533], "Techies": [56011, 28459], "Ember Spirit": [22309, 10365], "Earth Spirit": [12058, 5503], "Underlord": [27650, 13712], "Terrorblade": [19356, 8717], "Phoenix": [18748, 9220], "Oracle": [20953, 10565], "Winter Wyvern": [27152, 13234], "Arc Warden": [40003, 20363], "Monkey King": [104077, 52639], "Dark Willow": [37227, 17828], "Pangolier": [12709, 5683], "Grimstroke": [42595, 22390], "Hoodwink": [53345, 25129], "Void Spirit": [45674, 23244], "Snapfire": [32663, 14457], "Mars": [29190, 14201], "Ringmaster": [46937, 22376], "Dawnbreaker": [37522, 19625], "Marci": [27871, 14357], "Primal Beast": [36768, 18190], "Muerta": [18158, 9114], "Kez": [33319, 15112], "Bex & Bogg": [327372, 162542], "Largo": [10288, 4879]};
+const ODT=Object.values(OD).reduce((x,v)=>x+v[0],0);
+const wrOf=n=>OD[n]?OD[n][1]/OD[n][0]:.5,prOf=n=>OD[n]?OD[n][0]/ODT*10:0;
+const HARD=new Set(['Chen','Io','Meepo','Invoker','Visage','Arc Warden','Lone Druid','Earth Spirit','Oracle','Morphling','Tinker','Broodmother','Ember Spirit','Rubick','Kez']);
+const SETUP={'Magnus':'Reverse Polarity','Tidehunter':'Ravage','Enigma':'Black Hole','Faceless Void':'Chronosphere','Mars':'Arena of Blood','Axe':"Berserker's Call",'Earthshaker':'Fissure y Echo Slam','Primal Beast':'Pulverize','Batrider':'Flaming Lasso','Treant Protector':'Overgrowth','Centaur Warrunner':'Hoof Stomp','Dark Seer':'Vacuum','Bane':"Fiend's Grip",'Shadow Shaman':'Shackles','Legion Commander':'Duel','Lion':'Earth Spike y Hex','Crystal Maiden':'Frostbite','Disruptor':'Kinetic Field','Puck':'Dream Coil','Void Spirit':'Aether Remnant','Sand King':'Burrowstrike','Slardar':'Slithereen Crush','Kunkka':'Torrent','Clockwerk':'Power Cogs','Pudge':'Dismember','Elder Titan':'Echo Stomp','Warlock':'Chaotic Offering','Jakiro':'Ice Path','Winter Wyvern':"Winter's Curse",'Snapfire':'Firesnap Cookie','Underlord':'Pit of Malice','Nyx Assassin':'Impale','Ogre Magi':'Fireblast','Vengeful Spirit':'Magic Missile','Night Stalker':'Crippling Fear','Spirit Breaker':'Nether Strike','Dawnbreaker':'Starbreaker'};
+const PAYOFF={'Crystal Maiden':'Freezing Field','Witch Doctor':'Death Ward','Lina':'Light Strike Array y Laguna Blade','Leshrac':'Split Earth y Pulse Nova','Sniper':'Shrapnel y Assassinate','Jakiro':'Macropyre','Kunkka':'Ghostship','Skywrath Mage':'Mystic Flare','Zeus':"Thundergod's Wrath",'Death Prophet':'Exorcism','Queen of Pain':'Sonic Wave','Earthshaker':'Echo Slam','Sven':'Storm Hammer y God\'s Strength','Juggernaut':'Omnislash','Phantom Assassin':'sus críticos','Gyrocopter':'Call Down','Luna':'Eclipse','Medusa':'Split Shot','Lich':'Chain Frost','Necrophos':"Reaper's Scythe",'Shadow Fiend':'Requiem of Souls','Pugna':'Nether Blast','Muerta':'Dead Shot','Windranger':'Focus Fire','Monkey King':"Wukong's Command",'Mirana':'Sacred Arrow','Snapfire':'Mortimer Kisses','Venomancer':'Noxious Plague','Dark Willow':'Bedlam','Drow Ranger':'Multishot','Troll Warlord':'Battle Trance','Lion':'Finger of Death','Sand King':'Epicenter','Wraith King':'sus críticos','Bex & Bogg':'su daño en área'};
+const ARM={'Slardar':'Corrosive Haze','Vengeful Spirit':'Wave of Terror','Elder Titan':'Natural Order','Alchemist':'Acid Spray','Templar Assassin':'Meld','Dazzle':'Poison Touch'};
+const DISP={'Abaddon':'Aphotic Shield','Legion Commander':'Press the Attack','Shadow Demon':'Demonic Purge','Slark':'Dark Pact','Tidehunter':'Kraken Shell','Juggernaut':'Blade Fury','Lifestealer':'Rage','Weaver':'Time Lapse'};
+const MAGRES={'Anti-Mage':'Counterspell','Juggernaut':'Blade Fury','Lifestealer':'Rage','Huskar':"Berserker's Blood"};
+function synBody(x,y){
+  if(SETUP[x.n]&&PAYOFF[y.n]&&x.n!==y.n)return{w:2,b:`${SETUP[x.n]} de ${x.n} deja al rival quieto y ${y.n} descarga ${PAYOFF[y.n]} sin que escape.`};
+  if(ARM[x.n]&&y.t.fis>=3)return{w:1.5,b:`${ARM[x.n]} de ${x.n} baja la armadura y el daño físico de ${y.n} rinde mucho más.`};
+  if(x.n==='Ogre Magi'&&y.t.fis>=3)return{w:1.5,b:`Bloodlust de Ogre Magi le da a ${y.n} más velocidad de ataque y de movimiento.`};
+  if(x.n==='Magnus'&&y.t.fis>=3&&!y.r)return{w:1.5,b:`Empower de Magnus le da a ${y.n} daño extra y golpe en área.`};
+  if(x.t.sav>=3&&y.t.lat>=3&&y.t.fis>=2)return{w:1.2,b:`${x.n} puede salvar y curar a ${y.n} mientras escala.`};
+  if(x.t.tan>=3&&x.t.ini>=2&&y.r&&y.t.lat>=2&&y.t.tan<=1)return{w:1,b:`${x.n} arranca la pelea y aguanta el primer golpe para que ${y.n} pegue desde atrás.`};
+  return null}
+function syn(a,c){const s1=synBody(a,c)||synBody(c,a);return s1?{w:s1.w,r:`Con ${a.n}: ${s1.b}`}:null}
+function teamEdge(c,en){const R=[];if(!en.length)return R;const se=tsum(en);
+  if(DISP[c.n]&&se.ctl>=Math.max(4,en.length*1.6))R.push({w:1.5,r:`Limpia efectos negativos con ${DISP[c.n]}, y el rival tiene mucho control (${yl(who(en,'ctl',2))}).`});
+  const mg=se.mag/((se.fis+se.mag)||1);if(MAGRES[c.n]&&en.length>=2&&mg>=.58)R.push({w:1.2,r:`Resiste la magia con ${MAGRES[c.n]}, y el rival pega sobre todo con magia (${yl(who(en,'mag',3))}).`});
+  return R}
+const metaOf=c=>(wrOf(c.n)-.5)*100*.55+Math.min(1,prOf(c.n))*.6+c.t.ear*.35+(c.t.tan+c.t.lat+c.t.ear)/9*1.2;
+function metaWhy(c){const W=[],wr=wrOf(c.n);
+  if(wr>=.515)W.push(`Gana el ${(wr*100).toFixed(1).replace('.',',')}% de sus partidas en Arconte.`);
+  if(c.t.ear>=3)W.push('Gana su línea con facilidad.');
+  if(c.t.tan+c.t.lat+c.t.ear>=6)W.push('Sólido durante toda la partida.');
+  if(prOf(c.n)>=.9)W.push('De los más elegidos en Arconte.');
+  return W}
 function recommend(pos){
-  const me=teamOf('me'),en=teamOf('en'),n=me.length,s=tsum(me),used=new Set([...D.me,...D.en,...D.bans]);
-  const lanes={1:[3,4],5:[3,4],2:[2],3:[1,5],4:[1,5]}[pos]||[];
-  const laneE=D.en.map((x,i)=>({h:HN[x],p:+D.ep[i]})).filter(o=>o.h&&lanes.includes(o.p)).map(o=>o.h.n);
-  const res=HS.filter(h=>!used.has(h.n)&&h.p.includes(pos)).map(c=>{
-    let sc=0,why=[],warn=[];
-    const gaps=TK.map(k=>({k,g:Math.max(0,NEED[k]*(n+1)/5-s[k])/NEED[k]})).filter(o=>o.g>0&&c.t[o.k]>=2).sort((x,y)=>y.g*c.t[y.k]-x.g*c.t[x.k]);
-    gaps.forEach(o=>sc+=o.g*c.t[o.k]*(o.k==='vis'?.5:1.2));
-    gaps.slice(0,2).forEach(o=>why.push(`Aporta ${TL[o.k].toLowerCase()}, que a tu equipo le falta.`));
-    en.forEach(e=>{const a=adv(c,e),b=adv(e,c),lw=laneE.includes(e.n)?1.5:1;if(a){sc+=a.w*lw;why.push(a.r)}if(b){sc-=b.w*lw;warn.push(b.r)}});
-    if(fragil(c))sc-=en.reduce((x,e)=>x+(e.t.pick>=3?.6:0),0);
-    sc+=c.t.lat*.1+c.t.ear*.1;
-    return{h:c,sc,why:why.slice(0,3),warn:warn.slice(0,2)}}).sort((x,y)=>y.sc-x.sc);
+  const me=teamOf('me'),en=teamOf('en'),n=me.length,s=tsum(me),used=new Set([...D.me,...D.en,...D.bans]),p=Math.min(1,(n+en.length)/6);
+  const lanes={1:[3,4],5:[3,4],2:[2],3:[1,5],4:[1,5]}[pos]||[],laneE=lanes.map(q=>HN[D.en[q-1]]).filter(Boolean).map(h=>h.n);
+  const partner=HN[D.me[({1:5,5:1,3:4,4:3}[pos]||0)-1]];
+  const res=HS.filter(h=>!used.has(h.n)&&h.p.includes(pos)&&!HARD.has(h.n)).map(c=>{
+    let m=0;const fit=[],warn=[],need=[];
+    if(n>=2){const gaps=TK.map(k=>({k,g:Math.max(0,NEED[k]*(n+1)/5-s[k])/NEED[k]})).filter(o=>o.g>0&&c.t[o.k]>=2).sort((x,y)=>y.g*c.t[y.k]-x.g*c.t[x.k]);
+      gaps.forEach(o=>m+=o.g*c.t[o.k]*(o.k==='vis'?.4:.9));gaps.slice(0,1).forEach(o=>need.push(`Aporta ${TL[o.k].toLowerCase()}, que a tu equipo le falta${who(me,o.k,2).length?'':' (nadie lo cubre todavía)'}.`))}
+    me.forEach(a=>{const y=syn(a,c);if(y){m+=y.w;fit.push(y)}});
+    if(partner&&c.t.ear>=2&&partner.t.ear>=2&&(c.t.ctl>=2||partner.t.ctl>=2)){m+=1;fit.push({w:1,r:`Línea agresiva con ${partner.n}: entre los dos tienen control y daño para matar temprano.`})}
+    en.forEach(e=>{const a=adv(c,e),b=adv(e,c),lw=laneE.includes(e.n)?1.5:1;if(a){m+=a.w*lw;fit.push({w:a.w*lw,r:a.r})}if(b){m-=b.w*lw;warn.push(b.r)}});
+    teamEdge(c,en).forEach(x=>{m+=x.w;fit.push(x)});
+    if(fragil(c))m-=en.reduce((x,e)=>x+(e.t.pick>=3?.6:0),0);
+    const mt=metaOf(c),sc=(1-p)*mt+p*m+.25*mt;
+    fit.sort((x,y)=>y.w-x.w);const mw=metaWhy(c);
+    const why=p<.4?[...mw.slice(0,2),...fit.map(x=>x.r)].slice(0,3):[...fit.map(x=>x.r).slice(0,3),...need,...mw.slice(0,1)].slice(0,4);
+    return{h:c,sc,why,warn:warn.slice(0,2),wr:wrOf(c.n)}}).sort((x,y)=>y.sc-x.sc);
   return res.slice(0,6)}
 function verdict(me,en){
   if(!me.length||!en.length)return null;const part=me.length<5||en.length<5;
@@ -765,17 +819,17 @@ function draftHTML(){
   const me=teamOf('me'),en=teamOf('en'),sm=tsum(me),se=tsum(en),empty=[1,2,3,4,5].filter(p=>!D.me[p-1]);
   if(!empty.includes(D.rp))D.rp=empty[0]||0;
   const slot=(side,i)=>{const v=D[side][i],h=HN[v],off=h&&!h.p.includes(i+1);
-    return`<div class="sl"><span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
+    return`<div class="sl${SEL&&SEL.side===side?(SEL.i===i?' sel':' tgt'):''}" data-slot="${side}" data-i="${i}">${h?`<button class="mv" data-mv="${side}" data-i="${i}" aria-label="Mover a otra posición" title="Arrastra a otra posición o tócalo y luego toca la posición nueva">⇅</button>`:''}<span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
     <button class="hb${h?' on '+ATTR[h.n]:''}" data-pk="${side}" data-i="${i}">${h?esc(h.n):'Elegir héroe'}</button>${h?`<button class="x" data-drx="${side}" data-i="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}
     ${off?`<span class="sw">Fuera de su rol habitual (${h.p.map(p=>'pos '+p).join(', ')})</span>`:''}${h&&side==='me'&&heroes().includes(h.n)?`<button class="gl2" data-open="${esc(h.n)}">Ver guía</button>`:''}</div>`};
-  let o=`<p class="note">Toca una casilla y elige el héroe en la grilla. Puedes escribir sus iniciales o un apodo (abuela, ogro, ck, pa, am…).</p>
+  let o=`<p class="note">Toca una casilla y elige el héroe en la grilla (acepta iniciales o apodos: abuela, ogro, ck, pa…). Para cambiar de rol, arrastra ⇅ a otra posición, o tócalo y luego toca la posición nueva.</p>
   <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
   <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
   ${me.length?`<div class="mine"><b>Yo juego:</b>${D.me.map((n,i)=>HN[n]?`<button class="pill2${D.mine===i?' on':''}" data-mine="${i}">${D.mine===i?'★ ':''}${esc(n)}</button>`:'').join('')}${D.mine==null?'<span class="note" style="margin:0">Toca tu héroe y luego ▶ arriba.</span>':''}</div>`:''}
   <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
   if(empty.length){const R=recommend(D.rp);
     o+=`<section class="rec"><div class="rh2"><h2>Qué elegir</h2><select id="recPos" aria-label="Posición a recomendar">${empty.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select></div>
-    <div class="rgrid">${R.map((r,i)=>`<div class="rc"><div class="rt"><b>${i+1}. ${esc(r.h.n)}</b><button class="btn ghost" data-pick="${esc(r.h.n)}">Elegir</button></div><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>Encaja en la posición y equilibra el equipo.</li>'}${r.warn.map(w=>`<li class="wn">Ojo: ${esc(w)}</li>`).join('')}</ul></div>`).join('')}</div></section>`}
+    <p class="note" style="margin:0 0 8px">${(me.length+en.length)<3?'Con pocos picks recomiendo héroes fuertes del meta en Arconte, que ganan su línea o son sólidos toda la partida.':'Ya con picks: priorizo sinergias con tu equipo y respuestas al rival.'} No incluyo héroes que piden mucha coordinación o mecánica (Chen, Io, Meepo, Invoker…).</p><div class="rgrid">${R.map((r,i)=>`<div class="rc"><div class="rt"><b>${i+1}. ${esc(r.h.n)}<small class="wr">${(r.wr*100).toFixed(1).replace('.',',')}% en Arconte</small></b><button class="btn ghost" data-pick="${esc(r.h.n)}">Elegir</button></div><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>Encaja en la posición y equilibra el equipo.</li>'}${r.warn.map(w=>`<li class="wn">Ojo: ${esc(w)}</li>`).join('')}</ul></div>`).join('')}</div></section>`}
   if(me.length||en.length){
     const V=verdict(me,en);
     if(V)o+=`<section class="vd ${V.sc>.8?'up':V.sc<-.8?'down':''}"><h2>${esc(V.lbl)}</h2>${V.why.length?`<ul>${V.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${V.plan.length?`<p><b>Cómo jugarlo:</b></p><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${V.part?'<p class="note">Draft incompleto: compara lo elegido hasta ahora.</p>':''}</section>`;
