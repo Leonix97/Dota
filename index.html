@@ -981,7 +981,8 @@ async function yoParse(){const L=YO.R.filter(r=>!NOTURBO.has(r.gm)).slice(0,12).
   toast(ok?`Pedí el análisis de ${ok} partidas. Toca «Actualizar» en unos minutos.`:'No se pudo pedir el análisis ahora.')}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const f1=x=>x==null?'–':(Math.round(x*10)/10).toString().replace('.',',');
-function posGuess(r){const lpm=r.lh/Math.max(1,r.d/60);if(r.lr===2)return 2;if(r.lr===1)return lpm<2.2?5:1;if(r.lr===3)return lpm<2.2?4:3;return lpm<2.2?4:0}
+function posGuess(r){const lpm=r.lh/Math.max(1,r.d/60),core=lpm>=2.2;if(r.lr===2)return 2;if(r.lr===1)return core?1:5;if(r.lr===3)return core?3:4;
+  const h=HN[hName(r.h)],ps=h?h.p:[],pref=core?[3,1,2]:[4,5];return pref.find(p=>ps.includes(p))||(core?0:4)}
 function yoAnalyze(){
   const R=(YO.R||[]).filter(r=>!NOTURBO.has(r.gm));if(!R.length)return null;
   const M=R.map(r=>YO.M[r.id]).filter(Boolean),Pm=M.filter(m=>m.parsed),A={n:R.length,ex:(YO.R||[]).length-R.length,np:Pm.length,unp:R.slice(0,12).filter(r=>!YO.M[r.id]?.parsed).length};
