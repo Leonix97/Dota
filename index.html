@@ -109,7 +109,15 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .rec{margin-bottom:16px;border-left:6px solid var(--teal)}.rh2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.rh2 h2{margin:0}#recPos{width:auto}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
 .rc{background:var(--bg);border-radius:12px;padding:12px 14px}.rt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.rt b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.rt .wr{display:block;font:500 13px Barlow,sans-serif;color:var(--mut)}.rc ul{font-size:15px}
-.vd{margin-bottom:16px;border-left:6px solid var(--gold)}.vd.up{border-left-color:var(--teal)}.vd.down{border-left-color:var(--red)}.vd p{margin:8px 0 0}
+.vd{margin-bottom:16px;border-left:6px solid var(--gold)}.vd h3{font-size:18px;margin:14px 0 6px}.note2{color:var(--mut);font-size:14px;margin-top:8px}
+.wp{margin-top:6px}.wpb{display:flex;height:34px;border-radius:10px;overflow:hidden;font-weight:700;font-size:15px}.wpb span{display:flex;align-items:center;white-space:nowrap;overflow:hidden;padding:0 10px;color:#fff;min-width:0}.wpb .a{background:var(--teal)}.wpb .b{background:var(--red);justify-content:flex-end}
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}.stc{background:var(--bg);border-radius:12px;padding:10px 12px}.stc.main{outline:2px solid var(--teal)}.stc.riv{outline:1px dashed var(--red)}.stc b{display:block;font:700 18px/1.15 "Barlow Condensed",sans-serif}.stc small{color:var(--mut);display:block;margin-top:2px}.stc p{margin:6px 0 0;font-size:15px}
+.rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
+.vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
+.vc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end}.vcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.vbars{display:flex;gap:2px;align-items:flex-end;height:90px;width:100%;justify-content:center}
+.vb{position:relative;width:42%;max-width:16px;border-radius:3px 3px 0 0;min-height:2px}.vb.me{background:var(--teal)}.vb.en{background:var(--red)}.vcol small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.crit{position:absolute;top:-18px;left:50%;transform:translateX(-50%);color:#fff;background:var(--red);border-radius:50%;width:15px;height:15px;font-size:11px;line-height:15px;text-align:center}.vlg .crit{position:static;display:inline-block;transform:none;margin-right:3px}
+@media(max-width:600px){.vc{grid-template-columns:repeat(7,minmax(0,1fr));row-gap:14px}.vcol small{font-size:10.5px}.vbars{height:64px}}.vd.up{border-left-color:var(--teal)}.vd.down{border-left-color:var(--red)}.vd p{margin:8px 0 0}
 .cmp{margin-bottom:16px}.cm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;font-size:15px}
 .cm.hd{font-weight:700;color:var(--mut);font-size:13px}.bw{position:relative;height:26px;background:var(--bg);border-radius:6px;overflow:hidden}
 .bw i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--teal) 55%,transparent)}.bw.e i{background:color-mix(in srgb,var(--red) 50%,transparent)}
@@ -806,7 +814,8 @@ function verdict(me,en){
   diffs.forEach(o=>sc+=o.d*.6);
   const H1=hitsList(me,en),H2=hitsList(en,me);sc+=(H1.reduce((x,h)=>x+h.w,0)-H2.reduce((x,h)=>x+h.w,0))*.25*25/(me.length*en.length);
   const lbl=sc>2.5?'Ventaja clara de tu equipo':sc>.8?'Ligera ventaja de tu equipo':sc<-2.5?'Ventaja clara del rival':sc<-.8?'Ligera ventaja del rival':'Draft parejo';
-  const why=diffs.slice(0,3).filter(o=>Math.abs(o.d)>=.4).map(o=>{const A=yl(who(me,o.k)),B=yl(who(en,o.k));return o.d>0?`Tu equipo tiene más ${TL[o.k].toLowerCase()}${A?' gracias a '+A:''}${B?'; el rival solo tiene a '+B:''}.`:`El rival tiene más ${TL[o.k].toLowerCase()}${B?' gracias a '+B:''}${A?'; tu equipo solo tiene a '+A:''}.`});
+  const TW=k=>k==='pick'?'capacidad de cazar héroes':k==='sav'?'capacidad de salvar y curar':k==='ear'?'fuerza temprana':k==='lat'?'escalado a late':TL[k].toLowerCase();
+  const why=diffs.slice(0,3).filter(o=>Math.abs(o.d)>=.4).map(o=>{const A=yl(who(me,o.k)),B=yl(who(en,o.k));return o.d>0?`Tu equipo tiene más ${TW(o.k)}${A?' gracias a '+A:''}${B?'; el rival solo tiene a '+B:''}.`:`El rival tiene más ${TW(o.k)}${B?' gracias a '+B:''}${A?'; tu equipo solo tiene a '+A:''}.`});
   const plan=[];
   if(a.ear-b.ear>=2&&b.lat-a.lat>=2)plan.push('Tu equipo es más fuerte temprano y el rival escala más: presiona, tira torres y busca cerrar antes del minuto 30.');
   else if(b.ear-a.ear>=2&&a.lat-b.lat>=2)plan.push('El rival es más fuerte temprano y tu equipo escala más: aguanta las líneas, defiende y alarga la partida.');
@@ -816,9 +825,31 @@ function verdict(me,en){
   if(b.psh-a.def>=3)plan.push('El rival empuja más de lo que tu equipo defiende: cuiden las torres y respondan rápido.');
   const fe=en.filter(fragil).map(h=>h.n);if(fe.length&&a.pick>=5)plan.push(`Cacen a ${fe.join(' y ')}: ${fe.length>1?'son frágiles':'es frágil'} y tu equipo puede atraparlo${fe.length>1?'s':''}.`);
   return{lbl,sc,why,plan,part}}
+
+function teamSyn(L){const R=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const s1=synBody(L[i],L[j])||synBody(L[j],L[i]);if(s1)R.push({w:s1.w,a:L[i].n,b:L[j].n,r:s1.b})}return R.sort((x,y)=>y.w-x.w)}
+function winProb(me,en){if(!me.length||!en.length)return null;
+  const avg=L=>L.reduce((x,h)=>x+wrOf(h.n),0)/L.length,wa=avg(me),wb=avg(en),wrd=(wa-wb)*5*100;
+  const V=verdict(me,en),sy=teamSyn(me).reduce((x,y)=>x+y.w,0)-teamSyn(en).reduce((x,y)=>x+y.w,0);
+  const z=V.sc*.16+wrd*.045+sy*.07;let p=1/(1+Math.exp(-z));p=.5+(p-.5)*Math.min(1,(me.length+en.length)/10);p=Math.max(.15,Math.min(.85,p));
+  return{p,wa,wb,V}}
+const STRATS=[
+ {k:'tf',t:'La unión hace la fuerza: pelea en equipo',sc:a=>a.tf*1.2+a.ini+a.ctl*.8,who:L=>who(L,'tf',3).concat(who(L,'ini',3)),how:'Desde el mid game muévanse los cinco juntos y peleen alrededor de objetivos (torres, Roshan) cuando sus iniciadores tengan la ulti lista.'},
+ {k:'dball',t:'Deathball: empujar torres en grupo temprano',sc:a=>a.psh*1.3+a.ear+a.tf*.5,who:L=>who(L,'psh',3),how:'A partir del minuto 10–15 agrúpense y tiren torres juntos antes de que el rival escale. No farmeen de más: el tiempo juega en contra.'},
+ {k:'split',t:'Divide y vencerás: split push',sc:(a,L)=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).length*3+a.psh*.5+a.mov*.6,who:L=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).map(h=>h.n),how:'Empujen varias líneas a la vez para obligar al rival a separarse; el que empuja solo necesita escape o TP. No acepten el 5 contra 5 si el rival pelea mejor.'},
+ {k:'pick',t:'Cazar: pick-off y gankeos',sc:a=>a.pick*1.3+a.mov*.6+a.ctl*.4,who:L=>who(L,'pick',3),how:'Con visión y Smoke, busquen héroes solos en el mapa y conviertan cada kill en una torre o en Roshan.'},
+ {k:'late',t:'Proteger al carry y jugar a late',sc:a=>a.lat*1.2+a.sav+a.def*.8,who:L=>who(L,'lat',3).concat(who(L,'sav',3)),how:'Defiendan torres, farmeen seguro y peleen solo con ventaja hasta que el carry tenga sus ítems clave.'},
+ {k:'counter',t:'Contrainiciar',sc:(a,L,b)=>b?Math.max(0,(b.ini-a.ini))*1.2+a.ctl+a.sav*.6:0,who:L=>who(L,'ctl',3).concat(who(L,'sav',3)),how:'Dejen que el rival entre primero y respondan con control y salvaciones cuando ya gastó sus habilidades.'}];
+function stratOf(L,other){const n=L.length;if(!n)return[];const s0=tsum(L),a=Object.fromEntries(TK.map(k=>[k,s0[k]/n*5])),b0=other&&other.length?tsum(other):null,b=b0?Object.fromEntries(TK.map(k=>[k,b0[k]/other.length*5])):null;
+  return STRATS.map(S=>{let sc=S.sc(a,L,b);if(S.k==='split'&&b&&b.tf-a.tf>=2)sc+=3;if(S.k==='pick'&&other)sc+=other.filter(fragil).length*1.5;if(S.k==='late'&&b&&a.lat-b.lat>=2)sc+=2;if(S.k==='dball'&&b&&b.lat-a.lat>=2)sc+=2;return{...S,score:sc,hs:[...new Set(S.who(L))].slice(0,3)}}).sort((x,y)=>y.score-x.score)}
+const COUNTER_TIP={tf:'Pelea en equipo: no se agrupen bajo sus ultis en área; sepárenlos y peleen en espacios abiertos.',dball:'Deathball: defiendan con limpieza de oleadas y no peleen bajo sus torres; si aguantan, escalan mejor.',split:'Split push: respondan con TP y cacen al que empuja solo; no persigan a uno con los cinco.',pick:'Cazar: muévanse juntos, compren visión y detección, y no farmeen solos lejos de sus torres.',late:'Late: presionen temprano y tiren torres antes de que su carry se arme.',counter:'Contrainiciar: no inicien a ciegas; usen ilusiones o héroes resistentes para que gasten su control primero.'};
+const WHS={linea:'en línea',mid:'en mid game',late:'en late',all:'toda la partida'};
+const VK=[['ini','Inic.'],['ctl','Ctrl'],['tf','Pelea'],['psh','Empuje'],['def','Def.'],['sav','Salvar'],['tan','Aguante'],['fis','Físico'],['mag','Mágico'],['ear','Early'],['lat','Late'],['mov','Movil.'],['pick','Cazar'],['vis','Visión']];
+function vchart(me,en){const sm=tsum(me),se=tsum(en);
+  return`<section class="vch"><h2>Comparación rápida</h2><div class="vlg"><span><i class="me"></i>Tu equipo</span><span><i class="en"></i>Rival</span><span><b class="crit">!</b> le falta</span></div><div class="vc">${VK.map(([k,l])=>{const rm=rate(sm[k],k,me.length),re=rate(se[k],k,en.length),cm=me.length>=4&&rm===0,ce=en.length>=4&&re===0;
+    return`<div class="vcol" title="${esc(TL[k])}: tu equipo ${esc(yl(who(me,k))||'nadie')} · rival ${esc(yl(who(en,k))||'nadie')}"><div class="vbars"><span class="vb me" style="height:${Math.min(100,sm[k]/15*100)}%">${cm?'<b class="crit">!</b>':''}</span><span class="vb en" style="height:${Math.min(100,se[k]/15*100)}%">${ce?'<b class="crit">!</b>':''}</span></div><small>${l}</small></div>`}).join('')}</div></section>`}
 function draftHTML(){
   const me=teamOf('me'),en=teamOf('en'),sm=tsum(me),se=tsum(en),empty=[1,2,3,4,5].filter(p=>!D.me[p-1]);
-  if(!empty.includes(D.rp))D.rp=empty[0]||0;
+  const recPs=empty.length?empty:[1,2,3,4,5];if(!recPs.includes(D.rp))D.rp=recPs[0];const rmin=D.recMin!=null?D.recMin:!empty.length;
   const slot=(side,i)=>{const v=D[side][i],h=HN[v],off=h&&!h.p.includes(i+1);
     return`<div class="sl${SEL&&SEL.side===side?(SEL.i===i?' sel':' tgt'):''}" data-slot="${side}" data-i="${i}"><span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
     <div class="hbw">${h?`<button class="mv ${ATTR[h.n]}" data-mv="${side}" data-i="${i}" aria-label="Mover a ${esc(h.n)} a otra posición" title="Arrastra a otra posición, o tócalo y luego toca la posición nueva">⇅</button>`:''}<button class="hb${h?' on '+ATTR[h.n]:''}" data-pk="${side}" data-i="${i}">${h?esc(h.n):'Elegir héroe'}</button></div>${h?`<button class="x" data-drx="${side}" data-i="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}
@@ -828,15 +859,25 @@ function draftHTML(){
   <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
   ${me.length?`<div class="mine"><b>Yo juego:</b>${D.me.map((n,i)=>HN[n]?`<button class="pill2${D.mine===i?' on':''}" data-mine="${i}">${D.mine===i?'★ ':''}${esc(n)}</button>`:'').join('')}${D.mine==null?'<span class="note" style="margin:0">Toca tu héroe y luego ▶ arriba.</span>':''}</div>`:''}
   <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
-  if(empty.length){const R=recommend(D.rp);
-    o+=`<section class="rec"><div class="rh2"><h2>Qué elegir</h2><select id="recPos" aria-label="Posición a recomendar">${empty.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select></div>
-    <p class="note" style="margin:0 0 8px">${(me.length+en.length)<3?'Con pocos picks recomiendo héroes fuertes del meta en Arconte, que ganan su línea o son sólidos toda la partida.':'Ya con picks: priorizo sinergias con tu equipo y respuestas al rival.'} No incluyo héroes que piden mucha coordinación o mecánica (Chen, Io, Meepo, Invoker…).</p><div class="rgrid">${R.map((r,i)=>`<div class="rc"><div class="rt"><b>${i+1}. ${esc(r.h.n)}<small class="wr">${(r.wr*100).toFixed(1).replace('.',',')}% en Arconte</small></b><button class="btn ghost" data-pick="${esc(r.h.n)}">Elegir</button></div><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>Encaja en la posición y equilibra el equipo.</li>'}${r.warn.map(w=>`<li class="wn">Ojo: ${esc(w)}</li>`).join('')}</ul></div>`).join('')}</div></section>`}
+  {const R=rmin?[]:recommend(D.rp);
+    o+=`<section class="rec${rmin?' min':''}"><div class="rh2"><h2>Qué elegir</h2><select id="recPos" aria-label="Posición a recomendar">${recPs.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select><button class="btn ghost" id="recT">${rmin?'Mostrar ▼':'Minimizar ▲'}</button>${rmin&&!empty.length?'<span class="note" style="margin:0">Tu equipo está completo.</span>':''}</div>${rmin?'':`
+    <p class="note" style="margin:0 0 8px">${(me.length+en.length)<3?'Con pocos picks recomiendo héroes fuertes del meta en Arconte, que ganan su línea o son sólidos toda la partida.':'Ya con picks: priorizo sinergias con tu equipo y respuestas al rival.'} No incluyo héroes que piden mucha coordinación o mecánica (Chen, Io, Meepo, Invoker…).</p><div class="rgrid">${R.map((r,i)=>`<div class="rc"><div class="rt"><b>${i+1}. ${esc(r.h.n)}<small class="wr">${(r.wr*100).toFixed(1).replace('.',',')}% en Arconte</small></b><button class="btn ghost" data-pick="${esc(r.h.n)}">Elegir</button></div><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>Encaja en la posición y equilibra el equipo.</li>'}${r.warn.map(w=>`<li class="wn">Ojo: ${esc(w)}</li>`).join('')}</ul></div>`).join('')}</div>`}</section>`}
   if(me.length||en.length){
-    const V=verdict(me,en);
-    if(V)o+=`<section class="vd ${V.sc>.8?'up':V.sc<-.8?'down':''}"><h2>${esc(V.lbl)}</h2>${V.why.length?`<ul>${V.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${V.plan.length?`<p><b>Cómo jugarlo:</b></p><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${V.part?'<p class="note">Draft incompleto: compara lo elegido hasta ahora.</p>':''}</section>`;
-    o+=`<section class="cmp"><h2>Comparación de equipos</h2><p class="note">Debajo de cada barra, quién lo aporta.</p><div class="cm hd"><span></span><span>Tu equipo</span><span>Rival</span></div>${TK.map(k=>{const rm=rate(sm[k],k,me.length),re=rate(se[k],k,en.length),wa=yl(who(me,k)),wb=yl(who(en,k));
-      return`<div class="cm"><span>${TL[k]}</span><span class="bw"><i style="width:${Math.min(100,sm[k]/15*100)}%"></i><em class="r${rm}">${me.length?RTX[rm]:'—'}</em></span><span class="bw e"><i style="width:${Math.min(100,se[k]/15*100)}%"></i><em class="r${re}">${en.length?RTX[re]:'—'}</em></span>
-      <span></span><small class="wh">${esc(wa)||(me.length?'nadie':'')}</small><small class="wh">${esc(wb)||(en.length?'nadie':'')}</small></div>`}).join('')}</section>`;
+    const W=winProb(me,en);
+    if(W){const V=W.V,pc=Math.round(W.p*100),lbl=pc>=60?'Ventaja clara de tu equipo':pc>=53?'Ligera ventaja de tu equipo':pc<=40?'Ventaja clara del rival':pc<=47?'Ligera ventaja del rival':'Draft parejo';
+      const S1=teamSyn(me),S2=teamSyn(en),H1=hitsList(me,en),H2=hitsList(en,me),wl=x=>(x*100).toFixed(1).replace('.',',');
+      const gapsMe=me.length>=4?teamNotes(me).wk.filter(x=>!/débil|Varios/.test(x)).slice(0,2):[];
+      const pro=[...S1.slice(0,3).map(x=>`<b>${esc(x.a)} + ${esc(x.b)}:</b> ${esc(x.r)}`),...H1.slice(0,3).map(h=>`<b>${esc(h.a)} &gt; ${esc(h.b)}</b> (${WHS[h.when]}): ${esc(h.r)}`)];
+      const con=[...H2.slice(0,2).map(h=>`<b>${esc(h.a)} &gt; ${esc(h.b)}</b> (${WHS[h.when]}): ${esc(h.r)}`),...S2.slice(0,1).map(x=>`<b>Sinergia rival ${esc(x.a)} + ${esc(x.b)}:</b> ${esc(x.r)}`),...gapsMe.map(x=>esc(x))];
+      const ST=stratOf(me,en),SE=stratOf(en,me);
+      o+=`<section class="vd ${pc>=53?'up':pc<=47?'down':''}"><h2>${lbl}</h2>
+      <div class="wp"><div class="wpb"><span class="a" style="width:${pc}%">Tu equipo ${pc}%</span><span class="b" style="width:${100-pc}%">${100-pc}% Rival</span></div><p class="note" style="margin:4px 0 0">Probabilidad estimada por la libreta (victorias de cada héroe en Arconte, enfrentamientos, sinergias y composición). ${me.length+en.length<10?'Con el draft incompleto se acerca a 50%.':''}</p></div>
+      <p class="note" style="margin:8px 0 0;color:var(--ink)">En Arconte tus héroes ganan en promedio el ${wl(W.wa)}% de sus partidas y los del rival el ${wl(W.wb)}%.</p>
+      ${pro.length?`<h3>Por qué puede ganar tu equipo</h3><ul>${pro.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+      ${con.length?`<h3>Cuidado</h3><ul class="wk">${con.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+      ${V.why.length?`<ul class="note2">${V.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+      ${ST.length?`<h3>Filosofía de juego</h3><div class="stg"><div class="stc main"><b>${esc(ST[0].t)}</b>${ST[0].hs.length?`<small>Gracias a ${esc(yl(ST[0].hs))}</small>`:''}<p>${esc(ST[0].how)}</p></div>${ST[1]?`<div class="stc"><b>Plan B: ${esc(ST[1].t)}</b>${ST[1].hs.length?`<small>Gracias a ${esc(yl(ST[1].hs))}</small>`:''}<p>${esc(ST[1].how)}</p></div>`:''}${SE.length&&en.length>=3?`<div class="stc riv"><b>El rival querrá: ${esc(SE[0].t.split(':')[0])}</b><p>${esc(COUNTER_TIP[SE[0].k])}</p></div>`:''}</div>`:''}
+      ${V.plan.length?`<h3>Cómo jugarlo</h3><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`}
     if(me.length&&en.length){
       const ph=[['Línea (0–10)',h=>h.t.ear,'ear'],['Mid game (10–25)',h=>(h.t.tf+h.t.ini+h.t.pick)/3,'mid'],['Late (25+)',h=>h.t.lat,'lat']].map(([l,f,k])=>{
         const A=me.reduce((x,h)=>x+f(h),0)/me.length,B=en.reduce((x,h)=>x+f(h),0)/en.length,best=L=>L.filter(h=>f(h)>=2.5).sort((x,y)=>f(y)-f(x)).map(h=>h.n);
@@ -857,6 +898,7 @@ function draftHTML(){
       return`<li><b>${l}:</b> ${esc(A.map(h=>h.n).join(' + '))} contra ${esc(B.map(h=>h.n).join(' + '))} → <b>${d>.6?'ventaja tuya':d<-.6?'ventaja del rival':'pareja'}</b>${rs.length?': '+esc(rs.join('; '))+'.':'.'} ${d<-.6?'Juega seguro y pide rotaciones.':d>.6?'Presiona y niégale farm.':''}</li>`}).join('');
     o+=LN?`<section class="tn"><h2>Líneas</h2><ul>${LN}</ul></section>`:'';
   }
+  if(me.length||en.length)o+=vchart(me,en);
   o+=`<p class="note">Las notas de cada héroe son una estimación general (no siguen el parche ni el meta del momento). Úsalas como guía, no como regla.</p>`;
   return o}
 function drSet(side,i,v){const h=findH(v);D[side][i]=h?h.n:String(v).trim();dSave();render();
@@ -975,7 +1017,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.drx){D[t.dataset.drx][+t.dataset.i]='';dSave();render()}
   else if(t.dataset.unban){D.bans=D.bans.filter(b=>b!==t.dataset.unban);dSave();render()}
   else if(t.dataset.pick){if(D.rp){D.me[D.rp-1]=t.dataset.pick;dSave();render()}}
-  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null});dSave();render()});
+  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null});dSave();render()});
   else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
   else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
   else if(t.id==='back'){st.heroe='';render();scrollTo(0,0)}
@@ -983,6 +1025,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='play'){if(!CK.run){if(st.tab==='heroes'&&st.heroe){const b=curBuild();PLAY={type:'hero',heroe:st.heroe,bk:b?.g||'',pos:posOf(b?.rol)}}else if(st.tab==='general'&&PLAY.type!=='gen')PLAY={type:'gen',pos:0};savePlay()}toggle()}
   else if(t.dataset.adj)setT(tNow()+Number(t.dataset.adj));
   else if(t.id==='pTop')playTop();
+  else if(t.id==='recT'){const empty=D.me.filter(x=>!HN[x]).length;const cur=D.recMin!=null?D.recMin:!empty;D.recMin=!cur;dSave();render()}
   else if(t.dataset.mine!=null){const i=+t.dataset.mine;D.mine=D.mine===i?null:i;dSave();render();const T=draftTarget();if(T)toast(T.type==='hero'?`▶ iniciará la guía de ${T.heroe}`:`${T.nm} no tiene guía: ▶ iniciará consejos generales de pos ${T.pos}`)}
   else if(t.id==='clk')editClock();
   else if(t.id==='cfg')settings();
