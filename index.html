@@ -96,8 +96,9 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .tn ul,.vd ul,.rc ul{margin:0;padding-left:18px;display:grid;gap:4px}.wk li,.wn{color:var(--red)}
 .sl{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
 .sl:last-child{border-bottom:0}
-.mv{position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:28px;height:40px;border:1px solid var(--ln);border-radius:8px;background:var(--pan);color:var(--ink);font-size:15px;cursor:grab;touch-action:none;padding:0}
-.sl .pp{padding-left:20px}.sl.sel{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:10px}.sl.tgt{outline:2px dashed var(--gold);outline-offset:-2px;border-radius:10px}.sl.over{background:color-mix(in srgb,var(--gold) 30%,transparent);border-radius:10px}
+.hbw{display:flex;min-width:0}.hbw .hb{flex:1 1 auto;min-width:0}.hbw .mv+.hb{border-radius:0 10px 10px 0}
+.mv{flex:none;width:36px;min-height:44px;border:0;border-right:1px solid rgb(255 255 255 / .3);border-radius:10px 0 0 10px;color:#fff;font-size:17px;cursor:grab;touch-action:none;padding:0;filter:brightness(.78)}.mv:hover{filter:brightness(.95)}.mv:active{cursor:grabbing}
+.mv.str{background:#9b2c24}.mv.agi{background:#2f7a3a}.mv.int{background:#2a5aa8}.mv.uni{background:#7a4a9e}.sl.sel{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:10px}.sl.tgt{outline:2px dashed var(--gold);outline-offset:-2px;border-radius:10px}.sl.over{background:color-mix(in srgb,var(--gold) 30%,transparent);border-radius:10px}
 .drgh{position:fixed;z-index:20;pointer-events:none;padding:8px 12px;border-radius:10px;color:#fff;font-weight:700;box-shadow:0 6px 18px rgb(0 0 0 / .35)}.sl input,.ep,#banIn,#recPos{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
 .sl.bad input{border-color:var(--red)}.pp{font-weight:700;line-height:1.1}.pp small{display:block;font-weight:500;color:var(--mut);font-size:13px}
 .sw{grid-column:2/-1;font-size:13px;color:var(--red)}.gl2{grid-column:2/-1;justify-self:start;border:0;background:none;color:var(--blue);font-weight:600;padding:2px 0;min-height:28px}
@@ -819,8 +820,8 @@ function draftHTML(){
   const me=teamOf('me'),en=teamOf('en'),sm=tsum(me),se=tsum(en),empty=[1,2,3,4,5].filter(p=>!D.me[p-1]);
   if(!empty.includes(D.rp))D.rp=empty[0]||0;
   const slot=(side,i)=>{const v=D[side][i],h=HN[v],off=h&&!h.p.includes(i+1);
-    return`<div class="sl${SEL&&SEL.side===side?(SEL.i===i?' sel':' tgt'):''}" data-slot="${side}" data-i="${i}">${h?`<button class="mv" data-mv="${side}" data-i="${i}" aria-label="Mover a otra posición" title="Arrastra a otra posición o tócalo y luego toca la posición nueva">⇅</button>`:''}<span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
-    <button class="hb${h?' on '+ATTR[h.n]:''}" data-pk="${side}" data-i="${i}">${h?esc(h.n):'Elegir héroe'}</button>${h?`<button class="x" data-drx="${side}" data-i="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}
+    return`<div class="sl${SEL&&SEL.side===side?(SEL.i===i?' sel':' tgt'):''}" data-slot="${side}" data-i="${i}"><span class="pp">Pos ${i+1}<small>${POSN[i+1]}</small></span>
+    <div class="hbw">${h?`<button class="mv ${ATTR[h.n]}" data-mv="${side}" data-i="${i}" aria-label="Mover a ${esc(h.n)} a otra posición" title="Arrastra a otra posición, o tócalo y luego toca la posición nueva">⇅</button>`:''}<button class="hb${h?' on '+ATTR[h.n]:''}" data-pk="${side}" data-i="${i}">${h?esc(h.n):'Elegir héroe'}</button></div>${h?`<button class="x" data-drx="${side}" data-i="${i}" aria-label="Quitar">✕</button>`:'<span></span>'}
     ${off?`<span class="sw">Fuera de su rol habitual (${h.p.map(p=>'pos '+p).join(', ')})</span>`:''}${h&&side==='me'&&heroes().includes(h.n)?`<button class="gl2" data-open="${esc(h.n)}">Ver guía</button>`:''}</div>`};
   let o=`<p class="note">Toca una casilla y elige el héroe en la grilla (acepta iniciales o apodos: abuela, ogro, ck, pa…). Para cambiar de rol, arrastra ⇅ a otra posición, o tócalo y luego toca la posición nueva.</p>
   <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
