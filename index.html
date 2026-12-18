@@ -144,6 +144,12 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .bdb{display:flex;flex-wrap:wrap;gap:6px;margin:0}.bdb span{background:var(--bg);border-radius:8px;padding:2px 8px;font-size:13.5px}
 .bdt{margin-top:10px}.bdt p{margin:2px 0}.bdt p.me{font-weight:700;color:var(--teal)}.bdt small{color:var(--mut)}
 .subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.subnav button{border:1px solid var(--ln);background:var(--pan);color:var(--ink);border-radius:99px;padding:6px 14px;min-height:38px;font:600 15px/1 inherit;font-family:inherit}.subnav button small{margin-left:6px;color:var(--mut);font-weight:500}.subnav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.subnav button[aria-pressed=true] small{color:inherit;opacity:.7}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed var(--ln);border-radius:16px;padding:22px 14px;text-align:center;cursor:pointer;background:var(--bg);transition:border-color .15s,background .15s}.drop input{position:absolute;width:1px;height:1px;opacity:0}.drop b{font-size:17px}.drop span{color:var(--mut);font-size:14px}.drop.over,.drop:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,var(--bg))}.drop.busy{cursor:progress;border-color:var(--gold)}.drop:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+.rp h3{font-size:17px;color:var(--mut);margin:14px 0 4px}.rp code{font-size:13px;word-break:break-all}
+.rpm{display:block;width:100%;max-width:560px;height:auto;border-radius:12px}.rpl{fill:#dfe7e3;font:600 26px Barlow,sans-serif}.rpn{fill:#fff;font:800 22px Barlow,sans-serif;text-anchor:middle}.rpt{fill:#fff;font:600 21px Barlow,sans-serif;paint-order:stroke;stroke:#222826;stroke-width:4px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 6px;vertical-align:0}
+.rpd{display:grid;gap:6px}.rpd div{background:var(--bg);border-radius:10px;padding:7px 12px;border-left:4px solid var(--ln)}.rpd div.solo{border-left-color:var(--red)}.rpd small{display:block;color:var(--mut);margin-top:2px}
+.rpw{display:flex;flex-wrap:wrap;gap:6px}.rpw .btn small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
 .vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
 .vc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end}.vcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.vbars{display:flex;gap:2px;align-items:flex-end;height:90px;width:100%;justify-content:center}
@@ -1112,6 +1118,7 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre la libreta en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
   <details${id?'':' open'}><summary>¿Dónde encuentro mi ID?</summary><ol><li>En Dota 2 abre tu perfil: el número que aparece como <b>ID de amigo</b> es el que va aquí.</li><li>En la configuración de Dota (Opciones → Social) activa <b>Exponer datos públicos de partidas</b>. Sin eso, OpenDota no ve tus partidas.</li><li>También sirve pegar el enlace de tu perfil de Dotabuff, OpenDota o Steam.</li></ol></details></section>`;
+  o+=rpHTML();
   if(YB.bd)o+=`<section class="tn yo bd" id="bdBox"><div class="rh2" style="margin-bottom:4px"><h2 style="margin:0">Desglose de partida</h2><button class="btn ghost" data-bdx="1">Cerrar</button></div>${YB.bd.html}</section>`;
   if(!A)return o;
   const P=A.pos,sup=P>=4,wr=Math.round(A.w/A.n*100);
@@ -1272,6 +1279,98 @@ async function bdOpen(id){const r=(YO.R||[]).find(x=>String(x.id)===String(id));
   catch(e){YB.bd={id,html:`<p class="err">${esc(yoErr(e))}</p>`}}
   rerYo();setTimeout(()=>document.getElementById('bdBox')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
 
+// ===== Análisis de repeticiones (.dem): se lee en el dispositivo con dem/worker.js
+const RP={busy:false,msg:'',err:'',D:null,mid:'',me:null,A:null};
+const STEAM0=76561197960265728n;
+function rpHeroName(c){const k=c.toLowerCase().replace(/_/g,'');if(YOC.h){for(const[id,v]of Object.entries(YOC.h)){if((v[1]||'').replace('npc_dota_hero_','').replace(/_/g,'')===k)return hName(id)}}return c.replace(/_/g,' ')}
+function rpUnit(n,H){if(!n)return'?';if(/^npc_dota_hero_/.test(n)){const k=n.replace('npc_dota_hero_','').replace(/_/g,'');const h=H.find(x=>x.c.toLowerCase().replace(/_/g,'')===k);return h?h.n:rpHeroName(n.replace('npc_dota_hero_',''))}
+  if(/tower/.test(n)){const m=n.match(/tower(\d)_(top|mid|bot)/);return`una torre${m?` (T${m[1]} ${({top:'arriba',mid:'medio',bot:'abajo'})[m[2]]})`:''}`}
+  if(/creep|siege/.test(n))return'creeps';if(/neutral/.test(n))return'neutrales';if(/roshan/.test(n))return'Roshan';if(/fort|rax|barracks/.test(n))return'un edificio';return n.replace(/^npc_dota_/,'').replace(/_/g,' ')}
+function rpZone(x,y,tm){const rad=tm===2;
+  if(x<-4300&&y<-3800)return{s:rad?'base':'base rival',l:''};if(x>3800&&y>3400)return{s:rad?'base rival':'base',l:''};
+  const s=x+y,side=Math.abs(s)<=900?'río':((s<0)===rad?'tu lado':'lado rival');
+  let l='jungla';if(Math.abs(x-y)<2000&&Math.abs(s)<6000)l='medio';else if((y>4200&&x<-2500)||(x<-5600&&y>-2500))l='línea de arriba';else if((y<-5400&&x>-2500)||(x>5000&&y<2500))l='línea de abajo';
+  return{s:side,l}}
+const rpZt=z=>z.s.startsWith('base')?(z.s==='base'?'tu base':'base rival'):`${z.l}, ${z.s}`;
+async function rpFile(f){if(!f)return;if(!/\.dem$/i.test(f.name)){toast('Elige un archivo .dem de Dota');return}
+  Object.assign(RP,{busy:true,err:'',D:null,A:null,me:null,mid:(f.name.match(/(\d{6,})/)||[])[1]||'',msg:`Leyendo ${f.name} (${Math.round(f.size/1048576)} MB)… puede tardar unos segundos.`});rerYo();
+  try{odConst().catch(()=>{});const buf=await f.arrayBuffer();
+    const w=new Worker(new URL('dem/worker.js',location.href),{type:'module'});
+    const res=await new Promise((ok,ko)=>{const to=setTimeout(()=>ko(new Error('tiempo')),240000);w.onmessage=e=>{clearTimeout(to);ok(e.data)};w.onerror=e=>{clearTimeout(to);ko(new Error('worker'))};w.postMessage(buf,[buf])});
+    w.terminate();if(!res.ok)throw new Error(res.err||'lector');
+    const D=JSON.parse(res.json);{const r=(YO.R||[]).find(x=>String(x.id)===RP.mid);if(r&&r.d)D.dur=Math.min(D.dur||r.d,r.d)}D.pos=D.pos.filter(x=>x[0]<=D.dur);D.heroes.forEach(h=>{h.n=rpHeroName(h.c);try{h.acc=h.sid&&h.sid!=='0'?String(BigInt(h.sid)-STEAM0):''}catch(e){h.acc=''}});
+    RP.D=D;RP.busy=false;RP.msg='';const mi=D.heroes.findIndex(h=>YO.id&&h.acc===String(YO.id));if(mi>=0)rpRun(mi);else rerYo()}
+  catch(e){RP.busy=false;RP.msg='';RP.err=e.message==='worker'||!/github\.io$|^localhost$/.test(location.hostname)?`No se pudo cargar el lector en esta vista. Ábrelo en la libreta de GitHub: ${APP_URL}`:e.message==='tiempo'?'La lectura tardó demasiado. Prueba con otra repetición o en una computadora.':'No pude leer ese archivo. ¿Es una repetición de Dota 2 completa (.dem)?';rerYo()}}
+function rpRun(i){RP.me=i;try{RP.A=rpAnalyze(RP.D,i)}catch(e){RP.err='No pude analizar esa repetición.';RP.A=null}rerYo()}
+function rpAnalyze(D,mi){
+  const H=D.heroes,me=H[mi],T=me.tm,al=H.map((h,i)=>i).filter(i=>i!==mi&&H[i].tm===T),fo=H.map((h,i)=>i).filter(i=>H[i].tm!==T);
+  const P={};D.pos.forEach(r=>{P[r[0]]=r});const at=(t,i)=>{const r=P[Math.floor(t)]||P[Math.floor(t)-1];const v=r&&r[i+1];return v?{x:v[0],y:v[1],l:v[2],hp:v[3]}:null};
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),npc='npc_dota_hero_'+me.c.toLowerCase(),isMe=n=>n&&n.replace(/_/g,'')===npc.replace(/_/g,'');
+  const W=D.wards.map(w=>({t:w[0],tm:w[1],obs:w[2],x:w[3],y:w[4]})),vis=(t,p,tm)=>W.filter(w=>w.obs&&w.tm===tm&&w.t<=t&&t<=w.t+360&&Math.hypot(w.x-p.x,w.y-p.y)<1700).length;
+  const byPid=p=>H.find(h=>h.pid===p*2)||H.find(h=>h.pid===p);
+  const A={hero:me.n,team:T,dur:D.dur,win:D.winner?D.winner===T:null,mid:RP.mid,mine:al.map(i=>H[i].n),foes:fo.map(i=>H[i].n)};
+  A.deaths=D.deaths.filter(d=>isMe(d[2])).map(d=>{const t=d[0],p=at(t-1,mi)||at(t,mi)||{x:0,y:0},p3=at(t-3,mi)||p;
+    const near=(L,r,dt)=>L.filter(i=>{const q=at(t-dt,i);return q&&q.l===0&&dist(q,at(t-dt,mi)||p)<r}).map(i=>H[i].n);
+    const k=rpUnit(d[1],H),z=rpZone(p.x,p.y,T);
+    return{t,k,tower:/torre/.test(k),as:(d[3]||[]).map(byPid).filter(Boolean).map(h=>h.n).filter(n=>n!==k),x:p.x,y:p.y,z,hp:p3.hp,al:near(al,1500,3),en:near(fo,1600,3),en8:near(fo,1600,8),vo:vis(t,p,T),ve:vis(t,p,T===2?3:2)}});
+  const kc={};A.deaths.forEach(d=>{if(d.k&&!/torre|creeps|neutrales|\?/.test(d.k))kc[d.k]=(kc[d.k]||0)+1});A.killers=Object.entries(kc).sort((a,b)=>b[1]-a[1]);
+  const PH=[['0-10',0,600],['10-25',600,1500],['25+',1500,1e9]];
+  A.zones=PH.map(([n,a,b])=>{const c={};let tot=0;D.pos.forEach(r=>{if(r[0]<a||r[0]>=b)return;const v=r[mi+1];if(!v)return;tot++;const k=v[2]!==0?'muerto':rpZt(rpZone(v[0],v[1],T));c[k]=(c[k]||0)+1});return{n,tot,top:Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>[k,Math.round(v/Math.max(1,tot)*100)])}});
+  A.wards=PH.map(([n,a,b])=>({n,mine:W.filter(w=>w.obs&&w.tm===T&&w.t>=a&&w.t<b).length,foe:W.filter(w=>w.obs&&w.tm!==T&&w.t>=a&&w.t<b).length}));
+  const CONS=/^item_(tpscroll|ward_|tango|flask|clarity|enchanted_mango|faerie_fire|blood_grenade|smoke_of_deceit|dust|recipe_|famango|great_famango|branches)/;
+  A.buys=D.buys.filter(b=>isMe(b[1])&&!CONS.test(b[2])).map(b=>({t:b[0],k:b[2].replace(/^item_/,'')})).filter(b=>itC(b.k)>=1000||!YOC.it);
+  const iu={};D.items.filter(x=>isMe(x[1])).forEach(x=>{const k=x[2].replace(/^item_/,'');iu[k]=(iu[k]||0)+1});A.iu=Object.entries(iu).sort((a,b)=>b[1]-a[1]);
+  A.W=W;A.dead=Math.round(D.pos.filter(r=>r[mi+1]&&r[mi+1][2]!==0).length/Math.max(1,D.pos.length)*100);
+  // Reglas: qué hacer distinto
+  const mmT=t=>mm(t),L=[],Dd=A.deaths;
+  const tw=Dd.filter(d=>d.tower);if(tw.length)L.push(`Te mató la torre rival ${tw.length===1?'una vez':tw.length+' veces'} (${tw.map(d=>mmT(d.t)+(d.hp!=null?` con ${d.hp} de vida`:'')).join(', ')}). No entres bajo su torre sin vida para salir: deja que tu oleada la tanquee primero.`);
+  const ln=Dd.filter(d=>d.t<600&&!d.tower);if(ln.length>=2){const av=ln.reduce((x,d)=>x+Math.max(d.en.length,d.en8.length),0)/ln.length,who=[...new Set(ln.flatMap(d=>[d.k,...d.as]))].filter(n=>!/torre|creeps/.test(n));
+    L.push(`En la fase de línea moriste ${ln.length} veces (${ln.map(d=>mmT(d.t)).join(', ')})${av>=1.8?` y casi siempre había ${Math.round(av)} o más rivales cerca (${yl(who.slice(0,4))})`:''}. Si te superan en número, juega para ganar experiencia: detrás de tu oleada, sin pasar su torre, y pide un ward en el camino por donde llegan las rotaciones.`)}
+  const nv=Dd.filter(d=>!d.vo&&!d.tower);if(Dd.length>=3&&nv.length/Dd.length>=.6)L.push(`${nv.length} de tus ${Dd.length} muertes fueron donde tu equipo no tenía un ward cerca. Pon o pide wards en las zonas donde farmeas y por donde llegan los rivales.`);
+  const so=Dd.filter(d=>!d.tower&&!d.al.length&&Math.max(d.en.length,d.en8.length)>=2&&d.t>=600);if(so.length)L.push(`Te encontraron solo ${so.length===1?'una vez':so.length+' veces'}: ${so.map(d=>`${mmT(d.t)} en ${rpZt(d.z)} contra ${yl([...new Set([...d.en,...d.en8])].slice(0,3))}${d.hp>Math.max(800,0)?` (tenías ${d.hp} de vida)`:''}`).join('; ')}. Antes de farmear o empujar lejos, cuenta a los rivales en el minimapa: si faltan dos o más, juega cerca de tu equipo o con un ward adelante.`);
+  const kt=A.killers[0];if(kt&&kt[1]>=3){const ph=physH(kt[0]);L.push(`${kt[0]} te mató ${kt[1]} veces. ${ph?'Pega sobre todo físico: Ghost Scepter, Heaven\'s Halberd o armadura apenas te mate 2 o 3 veces.':'Pega sobre todo con magia: BKB, Pipe o Eternal Shroud apenas te mate 2 o 3 veces.'}`)}
+  const wm=A.wards[1];if(wm.foe>=wm.mine*1.5&&wm.foe-wm.mine>=3)L.push(`Del minuto 10 al 25 el rival puso ${wm.foe} observers y tu equipo ${wm.mine}: jugaban sin ver. Compra un observer cuando vuelvas a la tienda aunque no seas support.`);
+  const z3=A.zones[2];const base=(z3.top.find(x=>x[0]==='tu base')||[0,0])[1];if(z3.tot>300&&base>=25)L.push(`Desde el minuto 25 pasaste el ${base}% del tiempo en tu base: el rival ya tenía el control del mapa. Para evitarlo, la ventaja se cuida antes, con peleas juntos y visión.`);
+  A.todo=L;return A}
+function rpMap(A){const M=8000,S=1000,p=(x,y)=>[((x+M)/(2*M)*S).toFixed(1),((M-y)/(2*M)*S).toFixed(1)];
+  const ln=(a,b)=>{const[x1,y1]=p(...a),[x2,y2]=p(...b);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
+  const rad=A.team===2,bs=(x0,y0,x1,y1,c)=>{const[a,b]=p(x0,y0),[c2,d]=p(x1,y1);return`<rect x="${a}" y="${b}" width="${c2-a}" height="${d-b}" fill="${c}"/>`};
+  let o=`<svg viewBox="0 0 ${S} ${S}" class="rpm" role="img" aria-label="Mapa con tus muertes y los wards"><rect width="${S}" height="${S}" fill="#222826"/>`;
+  o+=`<polygon points="${[p(-8000,6900),p(-6900,8000),p(8000,-6900),p(6900,-8000)].map(q=>q.join(',')).join(' ')}" fill="#28404a"/>`;
+  o+=`<g stroke="#6f6858" stroke-width="20" stroke-linecap="round">${ln([-6600,-6000],[-6600,6400])+ln([-6600,6400],[6000,6400])+ln([-6000,-6600],[6400,-6600])+ln([6400,-6600],[6400,6000])+ln([-5800,-5300],[5300,5800])}</g>`;
+  o+=bs(-8000,-4300,-4300,-8000,rad?'#1d5042':'#6e2820')+bs(4300,8000,8000,4300,rad?'#6e2820':'#1d5042');
+  o+=`<text x="${p(-7700,-4600)[0]}" y="${p(-7700,-4600)[1]}" class="rpl">${rad?'Tu base':'Base rival'}</text><text x="${p(4500,7650)[0]}" y="${p(4500,7650)[1]}" class="rpl">${rad?'Base rival':'Tu base'}</text>`;
+  A.W.filter(w=>w.obs).forEach(w=>{const[x,y]=p(w.x,w.y);o+=`<circle cx="${x}" cy="${y}" r="7" fill="${w.tm===A.team?'#45c2a8':'#e5b54a'}"><title>Observer ${w.tm===A.team?'de tu equipo':'rival'} · ${mm(w.t)}</title></circle>`});
+  A.deaths.forEach((d,i)=>{const[x,y]=p(d.x,d.y);o+=`<g><title>${mm(d.t)} · ${esc(d.k)} · ${esc(rpZt(d.z))}</title><circle cx="${x}" cy="${y}" r="19" fill="#e2513b" stroke="#fff" stroke-width="3"/><text x="${x}" y="${+y+7}" class="rpn">${i+1}</text><text x="${+x+25}" y="${+y+7}" class="rpt">${mm(d.t)}</text></g>`});
+  return o+'</svg>'}
+function rpSummary(A){const L=[];L.push(`Repetición de Dota 2${A.mid?' (partida '+A.mid+')':''}. Yo jugué ${A.hero}. ${A.win==null?'':A.win?'Ganamos.':'Perdimos.'} Duración: ${Math.round(A.dur/60)} min.`);
+  L.push(`Mi equipo: ${A.mine.join(', ')}. Rival: ${A.foes.join(', ')}.`);
+  L.push(`\nMis muertes (${A.deaths.length}):`);A.deaths.forEach((d,i)=>L.push(`${i+1}. ${mm(d.t)} · me mató ${d.k}${d.as.length?' (con '+d.as.join(', ')+')':''} · ${rpZt(d.z)} · vida 3 s antes: ${d.hp??'?'} · aliados cerca: ${d.al.join(', ')||'ninguno'} · rivales cerca: ${[...new Set([...d.en,...d.en8])].join(', ')||'ninguno'} · ward de mi equipo cerca: ${d.vo?'sí':'no'} · ward rival cerca: ${d.ve?'sí':'no'}`));
+  L.push(`\nDónde pasé el tiempo:`);A.zones.forEach(z=>L.push(`min ${z.n}: ${z.top.map(([k,v])=>`${k} ${v}%`).join(', ')}`));
+  L.push(`\nObservers (mi equipo / rival): ${A.wards.map(w=>`min ${w.n}: ${w.mine} / ${w.foe}`).join('; ')}`);
+  L.push(`\nMis compras: ${A.buys.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`);
+  L.push(`Uso de ítems (activaciones): ${A.iu.map(([k,v])=>`${itN(k)} ${v}`).join(', ')}`);
+  L.push(`\nAnaliza por qué morí, qué decisiones de posición, farm y compras cambiarías y qué hacer distinto la próxima vez con ${A.hero}.`);
+  return L.join('\n')}
+function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
+  let o=`<section class="tn yo rp"><h2>Analizar repetición (.dem)</h2><p class="note" style="margin:0 0 10px">Sube la repetición de una partida y la libreta te muestra dónde moriste, con quién, si había visión, dónde pasaste el tiempo y qué hacer distinto. El archivo se lee en tu dispositivo: no se sube a ningún lado.</p>
+  <label class="drop${RP.busy?' busy':''}" id="rpDrop"><input type="file" id="rpFile" accept=".dem"${RP.busy?' disabled':''}><b>${RP.busy?'Leyendo…':'Arrastra aquí tu archivo .dem'}</b><span>${RP.busy?esc(RP.msg):'o toca para elegirlo'}</span></label>
+  ${RP.err?`<p class="err">${esc(RP.err)}</p>`:''}${!gh?`<p class="note">Esta función solo está en la libreta de GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
+  <details><summary>¿Dónde está el archivo?</summary><ol><li>En Dota 2 abre la partida en tu historial y toca <b>Descargar repetición</b> (Valve las guarda unas dos semanas).</li><li>En tu PC está en <code>C:\\Program Files (x86)\\Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</code>. Otra forma: en Steam, clic derecho en Dota 2 → Administrar → Ver archivos locales → <code>game\\dota\\replays</code>.</li><li>El archivo se llama como el ID de la partida, por ejemplo <code>9148453657.dem</code>.</li></ol></details>`;
+  const D=RP.D;
+  if(D&&RP.me==null)o+=`<p class="note" style="color:var(--ink)">¿Qué héroe jugaste en esta partida?</p><div class="rpw">${D.heroes.map((h,i)=>`<button class="btn ghost" data-rpme="${i}">${esc(h.n)}<small>${esc(h.name||'')}</small></button>`).join('')}</div>`;
+  const A=RP.A;
+  if(A){o+=`<div class="bdh" style="margin-top:12px">${A.win==null?'':`<b class="${A.win?'ok':'r0'}">${A.win?'Victoria':'Derrota'}</b> con `}${esc(A.hero)} · ${Math.round(A.dur/60)} min${A.mid?` · partida ${esc(A.mid)}`:''} · ${A.deaths.length} muertes · ${A.dead}% del tiempo muerto</div>`;
+    if(A.todo.length)o+=`<h3>Qué hacer distinto</h3><ul class="wk">${A.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    o+=`<h3>Dónde moriste</h3>${rpMap(A)}<p class="note" style="margin:4px 0 0"><span class="dot" style="background:#e2513b"></span>tus muertes · <span class="dot" style="background:#45c2a8"></span>observers de tu equipo · <span class="dot" style="background:#e5b54a"></span>observers del rival. Toca un punto para ver el detalle.</p>`;
+    o+=`<h3>Cada muerte</h3><div class="rpd">${A.deaths.map((d,i)=>`<div class="${!d.al.length?'solo':''}"><b>${i+1}. ${mm(d.t)}</b> te mató ${esc(d.k)}${d.as.length?` con ${esc(yl(d.as))}`:''} · ${esc(rpZt(d.z))}<small>Vida 3 s antes: ${d.hp??'–'} · aliados cerca: ${esc(yl(d.al))||'ninguno'} · rivales cerca: ${esc(yl([...new Set([...d.en,...d.en8])]))||'ninguno'} · ward de tu equipo: ${d.vo?'sí':'no'}</small></div>`).join('')}</div>`;
+    o+=`<h3>Dónde pasaste el tiempo</h3><ul>${A.zones.map(z=>`<li><b>Min ${z.n}:</b> ${z.top.map(([k,v])=>`${esc(k)} ${v}%`).join(' · ')}</li>`).join('')}</ul>`;
+    o+=`<h3>Visión (observers tu equipo / rival)</h3><p class="note" style="color:var(--ink)">${A.wards.map(w=>`min ${w.n}: ${w.mine} / ${w.foe}`).join(' · ')}</p>`;
+    if(A.killers.length)o+=`<h3>Quién te mató</h3><p class="note" style="color:var(--ink)">${A.killers.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`;
+    o+=`<h3>Tus compras y uso de ítems</h3><p class="bdb">${A.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p><p class="note" style="color:var(--ink)">Activaciones: ${A.iu.map(([k,v])=>`${esc(itN(k))} ${v}`).join(' · ')||'–'}</p>`;
+    o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Cambiar héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
+  return o+'</section>'}
+
 function render(){
   if(!roles().includes(st.rol))st.rol=roles()[0]||'';
   if(st.heroe&&!heroes().includes(st.heroe))st.heroe='';
@@ -1400,6 +1499,8 @@ document.addEventListener('click',e=>{
   else if(t.id==='yoGo'){const id=parseId($('#yoId')?.value);if(!id){toast('Escribe tu ID de amigo (solo números) o el enlace de tu perfil');return}YB.inp='';yoLoad(id)}
   else if(t.id==='yoParse')yoParse();
   else if(t.dataset.bd)bdOpen(t.dataset.bd);
+  else if(t.dataset.rpme!=null){const i=+t.dataset.rpme;if(i<0){RP.me=null;RP.A=null;render()}else rpRun(i)}
+  else if(t.id==='rpCopy'&&RP.A)copy(rpSummary(RP.A),'Resumen copiado: pégalo en un chat con Claude');
   else if(t.dataset.bdx){YB.bd=null;render()}
   else if(t.id==='yoLink')copy(APP_URL+'?id='+YO.id+'#yo','Enlace copiado: al abrirlo carga tus partidas');
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
@@ -1428,7 +1529,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='exp')copy(JSON.stringify(db,null,1),'Datos copiados');
   else if(t.id==='tpl')copy('Extrae de esta transcripción de guía de Dota 2 lo más importante y devuélvelo SOLO en este JSON. alcance: general = sirve para cualquier héroe y posición; rol = propio de la posición; heroe = propio del héroe. fase: linea (min 0–10), mid (10–25), late (25+), siempre (mentalidad y reglas de toda la partida). rol: usa uno de Carry (pos 1), Mid (pos 2), Offlane (pos 3), Soft support (pos 4), Hard support (pos 5). En build.ruta, m es el minuto de partida aproximado en que ya deberías tener el ítem. En consejos y habilidades, m es el minuto de partida en que conviene escucharlo (número, puede ser negativo antes del cuerno; omítelo en siempre). k:1 solo en lo más importante. Reglas: marca con ini:1 lo que se compra al inicio con el oro de salida, tal como lo dice el video. No pongas en build.ruta ítems baratos ni consumibles (Magic Stick, Wand, Tango, Clarity, Observer); conviértelos en consejos de cuándo conviene comprarlos. No menciones en consejos un ítem que ya está en la ruta: pon esa razón en la nota (n) del ítem. Nunca escribas "en esta partida": escribe cada consejo como condición (si el rival tiene X, haz Y; si no, Z). Si el ítem depende de la partida, ponlo como "A o B" y explica en la nota cuándo va cada uno.\n'+TPL,'Plantilla copiada');
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='yoUse'){YO.use=t.checked;yoSave();toast(t.checked?'La voz te recordará tus errores comunes':'La voz ya no recordará tus errores');return}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='rpFile'){rpFile(t.files[0]);return}if(t.id==='yoUse'){YO.use=t.checked;yoSave();toast(t.checked?'La voz te recordará tus errores comunes':'La voz ya no recordará tus errores');return}
   if(t.id==='recPos'){D.rp=+t.value;dSave();render();return}
   if(t.id==='selRol')st.rol=t.value;else if(t.id==='selBuild'){st.bk=t.value}else if(t.id==='clave')st.clave=t.checked;else if(t.id==='todo')st.todo=t.checked;
   else return;render()});
@@ -1436,6 +1537,9 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='yoId'){YB.inp=
   if(t.id==='pkQ'){PK.q=t.value;pkDraw();return}
   if(t.id==='hq'){st.hq=t.value;$('#hgrid').innerHTML=grid()}
   else if(t.id==='q'){st.q=t.value;const p=t.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#rpDrop')){e.preventDefault();e.target.closest('#rpDrop').classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#rpDrop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#rpDrop');if(!d)return;e.preventDefault();d.classList.remove('over');if(!RP.busy)rpFile(e.dataTransfer.files[0])});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='yoId'){e.preventDefault();$('#yoGo')?.click();return}const pk=$('#pk');if(pk&&pk.open){if(e.key==='Enter'&&e.target.id==='pkQ'){e.preventDefault();pkPick(PK.best);return}if(e.target.id!=='pkQ'&&e.key.length===1&&!e.ctrlKey&&!e.metaKey){$('#pkQ').focus()}}
   if(e.target.id==='hq'&&e.key==='Enter'){const m=matches();if(m.length===1)openHero(m[0],st.pf)}});
 const h0=location.hash.slice(1);

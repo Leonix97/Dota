@@ -10,6 +10,7 @@ use std::io::Cursor;
 #[derive(Default)]
 struct App {
     start: f32,
+    end: f32,
     next: i32,
     now: f32,
     winner: i32,
@@ -53,6 +54,7 @@ impl App {
         if self.start == 0.0 { return Ok(()) }
         let t = game_time(ctx, gr) - self.start;
         self.now = t;
+        if self.end > 0.0 && t > self.end { return Ok(()) }
         if (t as i32) < self.next { return Ok(()) }
         self.next = t as i32 + 1;
         let pr = ctx.entities().get_by_class_name("CDOTA_PlayerResource").ok();
@@ -119,6 +121,9 @@ impl App {
             DotaCombatlogTypes::DotaCombatlogItem => {
                 self.items.push(json!([t, cle.attacker_name().unwrap_or(""), cle.inflictor_name().unwrap_or("")]));
             }
+            DotaCombatlogTypes::DotaCombatlogGameState => {
+                if cle.value().unwrap_or(0) == 6 && self.end == 0.0 { self.end = t; }
+            }
             _ => {}
         }
         Ok(())
@@ -134,7 +139,8 @@ pub fn parse_bytes(bytes: &[u8]) -> Result<String, String> {
     let n = a.heroes.len();
     // Completa filas antiguas que se grabaron antes de ver a los 10 héroes.
     let pos: Vec<Value> = a.pos.iter().map(|r| { let mut v = r.as_array().cloned().unwrap_or_default(); while v.len() < n + 1 { v.push(Value::Null); } Value::Array(v) }).collect();
-    let dur = a.pos.last().and_then(|r| r.get(0)).and_then(|v| v.as_i64()).unwrap_or(0);
+    let last = a.pos.last().and_then(|r| r.get(0)).and_then(|v| v.as_i64()).unwrap_or(0);
+    let dur = if a.end > 0.0 { a.end.round() as i64 } else { last };
     Ok(json!({"v": 1, "dur": dur, "winner": a.winner, "heroes": a.heroes, "pos": pos,
         "deaths": a.deaths, "buys": a.buys, "items": a.items, "wards": a.wards}).to_string())
 }
