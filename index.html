@@ -1054,7 +1054,7 @@ function exMatch(m,acc,slot){const p=m.players.find(x=>String(x.account_id)===ac
     obs:parsed?p.obs_placed??null:null,stk:parsed?p.camps_stacked??null:null,tf:parsed?p.teamfight_participation??null:null,dead:parsed?p.life_state_dead??null:null,bd:parsed?(()=>{try{return bdCompact(bdCore(m,acc,slot))}catch(e){return null}})():null}}
 function yoErr(e){const m=e&&e.message;
   if(m==='priv')return'No encontré ese perfil o sus partidas son privadas. Revisa el número y activa «Exponer datos públicos de partidas» en la configuración de Dota (sección Social).';
-  if(m==='none')return'Esa cuenta no tiene partidas recientes en OpenDota.';
+  if(m==='none')return'OpenDota encuentra la cuenta, pero no ve sus partidas. Casi siempre es porque está apagada la opción «Exponer datos públicos de partidas» (Dota → Configuración → Opciones → Social). Actívala, juega una partida y vuelve a tocar Actualizar: solo aparecen las partidas jugadas después de activarla.';
   if(m==='lim')return'OpenDota pidió esperar (límite de consultas gratis). Prueba de nuevo en un minuto.';
   if(!/github\.io$|^localhost$/.test(location.hostname))return`Desde esta vista no se puede conectar con OpenDota. Abre la libreta en GitHub (${APP_URL}) para leer tus partidas.`;
   return'No se pudo conectar con OpenDota. Revisa tu conexión e inténtalo de nuevo.'}
