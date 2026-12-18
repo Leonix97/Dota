@@ -420,6 +420,7 @@ function evs(){
     E.push({id:'i'+i,due:Math.min(p,T-30)-(y?60:0),end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. ${objOf(b.heroe,s)}${y?` Sueles completar ${y.i} al minuto ${Math.round(y.act)}: farmea sin pausas.`:''} ${s.n}.`});
   });
   E.push({id:'horn',due:0,end:20,pri:0,txt:'Suena el cuerno. Empieza la fase de línea.'});
+  E.push(...draftVoice(IK));
   const pos=PLAY.type==='hero'?posOf(b?.rol):PLAY.pos,todo=SET.objm!=='lotos'&&SET.objm!=='runas'&&PLAY.type==='gen'&&!pos,
     runas=todo||SET.objm==='runas'||(SET.objm!=='lotos'&&pos===2),lotos=todo||SET.objm==='lotos'||(SET.objm!=='runas'&&pos!==2);
   if(SET.objm!=='no'){const OB={},add=(mm,x)=>(OB[mm]=OB[mm]||[]).push(x);
@@ -512,11 +513,12 @@ function settings(){
   <label>Recordar consejos de todo el juego si no hay nada que decir<select name="int">${[[0,'No'],[120,'cada 2 min'],[180,'cada 3 min'],[300,'cada 5 min']].map(([v,l])=>`<option value="${v}"${v===SET.int?' selected':''}>${l}</option>`).join('')}</select></label>
   <label>Avisos de objetivos<select name="objm">${[['auto','Automático según la posición de la guía'],['lotos','Lotos (posiciones laterales)'],['runas','Runas del centro (mid)'],['no','Ninguno']].map(([v,l])=>`<option value="${v}"${v===SET.objm?' selected':''}>${l}</option>`).join('')}</select></label>
   <p class="note" style="margin:0">Ahora: ${esc(objTxt(curBuild()))}.</p>
+  ${ck('dv',SET.dv!==false,'Decir la estrategia del draft antes del cuerno y sus recordatorios durante la partida')}
   ${ck('keep',SET.keep,'Mantener activa en segundo plano (tono inaudible)')}
   ${ck('test',SET.test,'Modo prueba: decir el tiempo cada 20 s')}
   <details><summary style="cursor:pointer;font-weight:600;min-height:32px">Historial de avisos</summary><ul class="note" style="margin:6px 0 0;padding-left:18px">${V.hist.length?V.hist.map(h=>`<li>${esc(h.h)} · ${h.o?'<b>':''}${esc(h.x.slice(0,90))}${h.o?'</b>':''}${h.c?' <i>(cortado)</i>':''}</li>`).join(''):'<li>Aún no ha sonado nada.</li>'}</ul></details>
   <p class="err"></p><div class="act"><button class="btn ghost" value="probar" formnovalidate>Probar voz</button><button class="btn ghost" value="no" formnovalidate>Cerrar</button><button class="btn" value="ok">Guardar</button></div>`,(fd,act)=>{
-    const read=()=>{SET.on=!!fd.get('on');SET.voz=fd.get('voz')||'';SET.rate=Number(fd.get('rate'))||1;SET.int=Number(fd.get('int'))||0;SET.gap=Number(fd.get('gap'))||40;SET.keep=!!fd.get('keep');SET.test=!!fd.get('test');SET.objm=fd.get('objm')||'auto';SET.pre=Number(fd.get('pre'))||90;LS.set('dota-voz',SET);if(CK.run)keep(SET.keep);if(!SET.on)hush()};
+    const read=()=>{SET.on=!!fd.get('on');SET.voz=fd.get('voz')||'';SET.rate=Number(fd.get('rate'))||1;SET.int=Number(fd.get('int'))||0;SET.gap=Number(fd.get('gap'))||40;SET.keep=!!fd.get('keep');SET.dv=!!fd.get('dv');SET.test=!!fd.get('test');SET.objm=fd.get('objm')||'auto';SET.pre=Number(fd.get('pre'))||90;LS.set('dota-voz',SET);if(CK.run)keep(SET.keep);if(!SET.on)hush()};
     if(act==='probar'){read();hush();speak('Así sonarán los avisos. Ahora junta oro para Blink Dagger. Objetivo: minuto 14.');return 1}
     if(act==='pre'){read();setT(-SET.pre);return}
     if(act==='zero'){setT(0);return}
@@ -782,7 +784,7 @@ const yl=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 function tsum(L){const s=Object.fromEntries(TK.map(k=>[k,0]));L.forEach(h=>TK.forEach(k=>s[k]+=h.t[k]));return s}
 const LS2={get(){try{return JSON.parse(localStorage.getItem('dota-draft'))}catch(e){return null}},set(v){try{localStorage.setItem('dota-draft',JSON.stringify(v))}catch(e){}}};
 const D=Object.assign({me:['','','','',''],en:['','','','',''],bans:[],rp:0},LS2.get()||{});D.ep=['1','2','3','4','5'];
-const dSave=()=>LS2.set(D);
+const dSave=()=>{D.ts=Date.now();LS2.set(D)};
 const teamOf=side=>D[side].map(n=>HN[n]).filter(Boolean);
 function rate(v,k,n){const t=NEED[k]*n/5;if(!n)return 0;return v>=t*1.5?3:v>=t?2:v>=t/2?1:0}
 const RTX=['Falta','Justo','Bien','Fuerte'];
@@ -802,7 +804,7 @@ function dmgLine(L,wh){const s=tsum(L),t=s.fis+s.mag;if(!t)return'';const m=Math
 // Ítems contra el rival: reglas por característica de cada héroe. c = para cores, s = para supports.
 const CI=[
   {w:h=>Fh(h,'inv'),t:'se vuelve invisible',c:'Dust of Appearance en el inventario; Gem si el partido se alarga',s:'Dust y sentries en sus caminos; Gem en late'},
-  {w:h=>Fh(h,'evd'),t:'tiene evasión',phys:1,c:'Monkey King Bar o Bloodthorn',s:'daño mágico y control: la evasión no los esquiva'},
+  {w:h=>Fh(h,'evd'),t:'tiene evasión',phys:1,c:'Monkey King Bar o Bloodthorn',s:'usa daño mágico y control, que la evasión no esquiva'},
   {w:h=>Fh(h,'ilu')||Fh(h,'sum'),t:'llena la pelea de ilusiones o unidades',c:'daño en área: Mjollnir, Shiva\'s Guard o Battle Fury',s:'Crimson Guard o habilidades en área'},
   {w:h=>Fh(h,'reg')||h.t.sav>=3,t:'cura o se regenera mucho',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
   {w:h=>Fh(h,'pas'),t:'depende de sus pasivas',c:'Silver Edge (las rompe)',s:'control: Hex o Rod of Atos'},
@@ -812,6 +814,37 @@ const CI=[
 function counterItems(O,myPos,myH){const R=[];CI.forEach(r=>{const hs=O.filter(r.w).map(h=>h.n);if(hs.length)R.push({hs,t:r.t,c:r.c,s:r.s,phys:r.phys})});
   const core=myPos&&myPos<=3,sup=myPos&&myPos>=4,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   return R.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${core&&(!x.phys||hit)?esc(x.c):(sup||core)?esc(x.s):`si eres core, ${esc(x.c)}; si eres support, ${esc(x.s)}`}.</li>`).join('')}
+// Voz: estrategia del draft antes del cuerno y recordatorios durante la partida.
+const SSHORT={tf:'muévanse los cinco juntos y peleen por torres y Roshan cuando sus iniciadores tengan la ulti',dball:'agrúpense y tiren torres juntos antes de que el rival escale',split:'empujen varias líneas a la vez y eviten el cinco contra cinco',pick:'busquen héroes solos con visión y Smoke',late:'farmeen seguro y defiendan torres hasta tener sus ítems clave',counter:'dejen que el rival entre primero y respondan con control'};
+const CIM={inv:5,evd:16,ilu:16,reg:15,pas:18,fis:13,mag:13,fra:11};
+let DVK='',DVE=[];
+function draftVoice(IK){
+  if(SET.dv===false||!D.ts||Date.now()-D.ts>3*3600e3)return[];
+  const me=teamOf('me'),en=teamOf('en');if(me.length<3||en.length<3)return[];
+  const key=JSON.stringify([D.me,D.en,D.mine,IK]);if(key===DVK)return DVE;
+  const E=[],ST=stratOf(me,en),SE=stratOf(en,me)[0],V=verdict(me,en);
+  const mid=L=>L.reduce((x,h)=>x+(h.t.tf+h.t.ini+h.t.pick)/3,0)/Math.max(1,L.length),sc=L=>L.filter(h=>h.t.lat>=2&&(h.p.includes(1)||h.p.includes(2)||h.t.fis>=3));
+  const dm=mid(me)-mid(en),lm=sc(me),le=sc(en),ours=dm>.3&&le.length-lm.length>=1&&le.length>=2,theirs=dm<-.3&&lm.length-le.length>=1&&lm.length>=2;
+  const fe=en.filter(fragil).map(h=>h.n);
+  const s0=ST[0]?ST[0].t.replace(/:\s*/,', '):'';
+  let pre=`Plan del draft: ${s0}.`;
+  if(ours)pre+=` Su ventaja está entre el minuto 10 y el 30: cierren antes del 35.`;
+  else if(theirs)pre+=` El rival pega más entre el 10 y el 30: aguanten y alarguen.`;
+  if(fe.length)pre+=` Cacen a ${yl(fe)}.`;
+  E.push({id:'dv-pre',due:-75,end:25,pri:0,txt:pre});
+  if(ST[0])E.push({id:'dv-mid',due:630,end:900,pri:1,txt:`Plan del mid game: ${SSHORT[ST[0].k]}.`});
+  if(fe.length)E.push({id:'dv-caza',due:720,end:1020,pri:1,txt:`Si ven a ${yl(fe)} sin compañeros, vayan por ${fe.length>1?'ellos':'él'}: ${fe.length>1?'son frágiles':'es frágil'}.`});
+  if(SE)E.push({id:'dv-riv',due:1080,end:1380,pri:1,txt:`El rival buscará ${SE.t.split(':')[0].toLowerCase()}. ${COUNTER_TIP[SE.k]?COUNTER_TIP[SE.k].replace(/^[^:]+:\s*/,'').replace(/^\w/,c=>c.toUpperCase()):''}`});
+  if(ours)E.push({id:'dv-cierre',due:1560,end:1800,pri:1,txt:'Cerca del minuto 30 el rival completa sus ítems clave. Si van ganando, busquen Roshan y suban a su base con la Aegis.'});
+  if(theirs){E.push({id:'dv-aguante',due:660,end:900,pri:1,txt:'Esta es la ventana fuerte del rival: no acepten peleas parejas y defiendan sus torres.'});E.push({id:'dv-escala',due:1800,end:2100,pri:1,txt:'Desde ahora su equipo escala mejor: busquen peleas cuando tengan sus ítems clave.'})}
+  // Ítems contra el rival, según tu héroe y posición si marcaste «Yo juego»
+  const myPos=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,myH=myPos?HN[D.me[D.mine]]:null,core=myPos&&myPos<=3,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
+  const tag={inv:'inv',evd:'evd',ilu:'ilu',reg:'reg',pas:'pas'};
+  CI.forEach((r,i)=>{const hs=en.filter(r.w).map(h=>h.n);if(!hs.length)return;const k=['inv','evd','ilu','reg','pas','fis','mag','fra'][i];
+    const it=(myPos?(core&&(!r.phys||hit)?r.c:r.s):(r.c)),pl=hs.length>1;const vb=r.t.replace(/^pega /,pl?'pegan ':'pega ').replace(/^tiene /,pl?'tienen ':'tiene ').replace(/^se vuelve /,pl?'se vuelven ':'se vuelve ').replace(/^cura /,pl?'curan ':'cura ').replace(/^depende /,pl?'dependen ':'depende ').replace(/^es /,pl?'son ':'es ').replace(/^llena /,pl?'llenan ':'llena ').replace(/ y escala$/,pl?' y escalan':' y escala').replace(/frágil y poco móvil$/,pl?'frágiles y poco móviles':'frágil y poco móvil');
+    let txt=`Contra ${yl(hs)}, que ${vb}: ${it}.`;
+    if(k==='fra'&&!myPos)return;if(mentions(txt,IK)){if(k==='fra')return;txt=`Contra ${yl(hs)}, que ${vb}: prioriza los ítems defensivos de tu ruta.`}E.push({id:'dv-it-'+k,due:CIM[k]*60,end:CIM[k]*60+360,pri:1,txt})});
+  DVK=key;DVE=E;return E}
 function hitsList(A,B){const H=[];A.forEach(a=>B.forEach(b=>{const r=adv(a,b);if(r)H.push({a:a.n,b:b.n,...r})}));return H.sort((x,y)=>y.w-x.w)}
 // Datos de Arconte (OpenDota heroStats, bracket 4: [partidas, victorias]), leídos el 17/12/2026
 const OD={"Anti-Mage": [94703, 45446], "Axe": [101682, 50980], "Bane": [16932, 8254], "Bloodseeker": [34102, 18336], "Crystal Maiden": [94771, 49888], "Drow Ranger": [76429, 36334], "Earthshaker": [114519, 57792], "Juggernaut": [87549, 44546], "Mirana": [55323, 28096], "Morphling": [32506, 15523], "Shadow Fiend": [74016, 35481], "Phantom Lancer": [67037, 33909], "Puck": [16943, 8046], "Pudge": [190036, 93931], "Razor": [36314, 18269], "Sand King": [70232, 36858], "Storm Spirit": [40885, 19958], "Sven": [68065, 35263], "Tiny": [35750, 16364], "Vengeful Spirit": [53877, 28614], "Windranger": [108384, 54119], "Zeus": [73083, 36184], "Kunkka": [34789, 17183], "Lina": [55297, 24627], "Lion": [145942, 71767], "Shadow Shaman": [101623, 54538], "Slardar": [40851, 20725], "Tidehunter": [53055, 26764], "Witch Doctor": [112464, 58993], "Lich": [59905, 31402], "Riki": [71044, 38742], "Enigma": [22184, 10666], "Tinker": [26540, 12052], "Sniper": [144670, 72905], "Necrophos": [68921, 33132], "Warlock": [43329, 22170], "Beastmaster": [21486, 10810], "Queen of Pain": [63842, 30938], "Venomancer": [57387, 27768], "Faceless Void": [69746, 35108], "Wraith King": [89906, 49909], "Death Prophet": [27634, 13247], "Phantom Assassin": [107810, 55061], "Pugna": [28857, 13561], "Templar Assassin": [29985, 13644], "Viper": [54268, 26382], "Luna": [68632, 33464], "Dragon Knight": [49331, 24716], "Dazzle": [53691, 28676], "Clockwerk": [15917, 7842], "Leshrac": [10126, 4871], "Nature's Prophet": [48752, 19885], "Lifestealer": [68481, 35104], "Dark Seer": [16532, 8117], "Clinkz": [43205, 22267], "Omniknight": [39490, 21244], "Enchantress": [19760, 9711], "Huskar": [26519, 11749], "Night Stalker": [37642, 19393], "Broodmother": [26364, 13297], "Bounty Hunter": [29071, 14088], "Weaver": [53556, 27188], "Jakiro": [50908, 25264], "Batrider": [23565, 10747], "Chen": [8238, 4005], "Spectre": [63280, 34301], "Ancient Apparition": [68540, 36321], "Doom": [24017, 11028], "Ursa": [46364, 22527], "Spirit Breaker": [88349, 42763], "Gyrocopter": [25480, 11553], "Alchemist": [25450, 12140], "Invoker": [101687, 50011], "Silencer": [81941, 43250], "Outworld Destroyer": [33040, 15991], "Brewmaster": [10686, 5302], "Shadow Demon": [19949, 9494], "Lone Druid": [7693, 3501], "Chaos Knight": [27340, 13690], "Meepo": [14055, 7490], "Treant Protector": [11142, 5136], "Ogre Magi": [111539, 56207], "Undying": [66487, 32984], "Rubick": [101814, 48571], "Disruptor": [48041, 24889], "Nyx Assassin": [43929, 23052], "Naga Siren": [10690, 5269], "Keeper of the Light": [23303, 10910], "Io": [19554, 9181], "Visage": [9882, 5275], "Slark": [80122, 39624], "Medusa": [19328, 9825], "Troll Warlord": [30292, 16140], "Centaur Warrunner": [24752, 11617], "Magnus": [77550, 38426], "Timbersaw": [24071, 10501], "Bristleback": [52802, 26211], "Tusk": [23713, 11202], "Skywrath Mage": [76281, 38416], "Abaddon": [69782, 39454], "Elder Titan": [10589, 5283], "Legion Commander": [100778, 53533], "Techies": [56011, 28459], "Ember Spirit": [22309, 10365], "Earth Spirit": [12058, 5503], "Underlord": [27650, 13712], "Terrorblade": [19356, 8717], "Phoenix": [18748, 9220], "Oracle": [20953, 10565], "Winter Wyvern": [27152, 13234], "Arc Warden": [40003, 20363], "Monkey King": [104077, 52639], "Dark Willow": [37227, 17828], "Pangolier": [12709, 5683], "Grimstroke": [42595, 22390], "Hoodwink": [53345, 25129], "Void Spirit": [45674, 23244], "Snapfire": [32663, 14457], "Mars": [29190, 14201], "Ringmaster": [46937, 22376], "Dawnbreaker": [37522, 19625], "Marci": [27871, 14357], "Primal Beast": [36768, 18190], "Muerta": [18158, 9114], "Kez": [33319, 15112], "Bex & Bogg": [327372, 162542], "Largo": [10288, 4879]};
