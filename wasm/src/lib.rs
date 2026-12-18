@@ -21,6 +21,10 @@ struct App {
     buys: Vec<Value>,
     items: Vec<Value>,
     wards: Vec<Value>,
+    ri: HashMap<String, u32>,
+    mins: Vec<Value>,
+    next_min: i32,
+    start_items: serde_json::Map<String, Value>,
 }
 
 fn pos_of(e: &Entity) -> Option<(f32, f32)> {
@@ -72,16 +76,56 @@ impl App {
                 let mut sid: u64 = 0; let mut pname = String::new();
                 if let Some(pr) = pr {
                     for k in [pid >> 1, pid] {
-                        if let Some(s) = try_property!(pr, u64, "m_vecPlayerData.{:04}.m_iPlayerSteamID", k) { if s > 0 { sid = s;
+                        if let Some(s) = try_property!(pr, u64, "m_vecPlayerData.{:04}.m_iPlayerSteamID", k) { if s > 0 { sid = s; self.ri.insert(name.clone(), k);
                             pname = try_property!(pr, String, "m_vecPlayerData.{:04}.m_iszPlayerName", k).unwrap_or_default(); break; } }
                     }
                 }
                 let i = self.heroes.len();
                 self.heroes.push(json!({"c": name, "tm": tm, "pid": pid, "sid": sid.to_string(), "name": pname}));
                 self.idx.insert(name, i); i } };
+            if t >= 0.0 && !self.start_items.contains_key(&self.heroes[i]["c"].as_str().unwrap_or("").to_string()) {
+                let mut inv: Vec<Value> = vec![];
+                if let Ok(names) = ctx.string_tables().get_by_name("EntityNames") {
+                    for slot in 0..9u32 {
+                        let Some(hd) = try_property!(e, u32, "m_hItems.{:04}", slot) else { continue };
+                        if hd == 0xFFFFFF { continue }
+                        let Ok(it) = ctx.entities().get_by_handle(hd as usize) else { continue };
+                        let ni: Option<u32> = try_property!(it, u32, "m_pEntity.m_nameStringTableIndex").or_else(|| try_property!(it, u32, "m_pEntity.m_nameStringableIndex"));
+                        if let Some(ni) = ni { if let Ok(row) = names.get_row(ni as usize) { inv.push(json!(row.key())); } }
+                    }
+                }
+                self.start_items.insert(self.heroes[i]["c"].as_str().unwrap_or("").to_string(), Value::Array(inv));
+            }
             let l: u8 = try_property!(e, "m_lifeState").unwrap_or(0);
             let hp: i32 = try_property!(e, "m_iHealth").unwrap_or(0);
             cur.push((i, json!([x.round() as i32, y.round() as i32, l, hp])));
+        }
+        if t as i32 >= self.next_min && t >= 0.0 {
+            self.next_min = (t as i32 / 60 + 1) * 60;
+            let mut mrow: Vec<Value> = vec![json!(t as i32 / 60)];
+            for h in self.heroes.iter() {
+                let c = h["c"].as_str().unwrap_or("");
+                let tm = h["tm"].as_u64().unwrap_or(0);
+                let mut v = Value::Null;
+                if let (Some(pr), Some(k)) = (pr, self.ri.get(c)) {
+                    let k = *k;
+                    let slot: i32 = try_property!(pr, i32, "m_vecPlayerTeamData.{:04}.m_iTeamSlot", k).unwrap_or(-1);
+                    let dt = ctx.entities().get_by_class_name(if tm == 2 { "CDOTA_DataRadiant" } else { "CDOTA_DataDire" }).ok();
+                    let (mut nw, mut lh, mut dn) = (0i32, 0i32, 0i32);
+                    if let (Some(dt), true) = (dt, slot >= 0) {
+                        nw = try_property!(dt, i32, "m_vecDataTeam.{:04}.m_iNetWorth", slot).unwrap_or(0);
+                        lh = try_property!(dt, i32, "m_vecDataTeam.{:04}.m_iLastHitCount", slot).unwrap_or(0);
+                        dn = try_property!(dt, i32, "m_vecDataTeam.{:04}.m_iDenyCount", slot).unwrap_or(0);
+                    }
+                    let lv: i32 = try_property!(pr, i32, "m_vecPlayerTeamData.{:04}.m_iLevel", k).unwrap_or(0);
+                    let kk: i32 = try_property!(pr, i32, "m_vecPlayerTeamData.{:04}.m_iKills", k).unwrap_or(0);
+                    let dd: i32 = try_property!(pr, i32, "m_vecPlayerTeamData.{:04}.m_iDeaths", k).unwrap_or(0);
+                    let aa: i32 = try_property!(pr, i32, "m_vecPlayerTeamData.{:04}.m_iAssists", k).unwrap_or(0);
+                    v = json!([nw, lh, dn, lv, kk, dd, aa]);
+                }
+                mrow.push(v);
+            }
+            self.mins.push(Value::Array(mrow));
         }
         if cur.is_empty() { return Ok(()) }
         let n = self.heroes.len();
@@ -107,8 +151,8 @@ impl App {
 
     #[on_combat_log]
     fn cl(&mut self, cle: &CombatLogEntry) -> ObserverResult {
-        if self.start == 0.0 { return Ok(()) }
-        let t = ((cle.timestamp().unwrap_or(0.0) - self.start) * 10.0).round() / 10.0;
+        let raw = cle.timestamp().unwrap_or(0.0);
+        let t = if self.start == 0.0 { -100000.0 - raw } else { ((raw - self.start) * 10.0).round() / 10.0 };
         match cle.r#type() {
             DotaCombatlogTypes::DotaCombatlogDeath => {
                 if cle.is_target_hero().unwrap_or(false) && !cle.is_target_illusion().unwrap_or(false) {
@@ -139,10 +183,15 @@ pub fn parse_bytes(bytes: &[u8]) -> Result<String, String> {
     let n = a.heroes.len();
     // Completa filas antiguas que se grabaron antes de ver a los 10 héroes.
     let pos: Vec<Value> = a.pos.iter().map(|r| { let mut v = r.as_array().cloned().unwrap_or_default(); while v.len() < n + 1 { v.push(Value::Null); } Value::Array(v) }).collect();
+    // Eventos anteriores al cuerno: se guardaron como -100000 - tiempo crudo.
+    let fix = |v: &Vec<Value>| -> Vec<Value> { v.iter().map(|r| { let mut r = r.as_array().cloned().unwrap_or_default();
+        if let Some(t) = r.first().and_then(|x| x.as_f64()) { if t <= -100000.0 { let raw = -(t + 100000.0) as f32; r[0] = json!(((raw - a.start) * 10.0).round() / 10.0); } }
+        Value::Array(r) }).collect() };
+    let (deaths, buys, items) = (fix(&a.deaths), fix(&a.buys), fix(&a.items));
     let last = a.pos.last().and_then(|r| r.get(0)).and_then(|v| v.as_i64()).unwrap_or(0);
     let dur = if a.end > 0.0 { a.end.round() as i64 } else { last };
-    Ok(json!({"v": 1, "dur": dur, "winner": a.winner, "heroes": a.heroes, "pos": pos,
-        "deaths": a.deaths, "buys": a.buys, "items": a.items, "wards": a.wards}).to_string())
+    Ok(json!({"v": 2, "dur": dur, "winner": a.winner, "heroes": a.heroes, "pos": pos,
+        "deaths": deaths, "buys": buys, "items": items, "wards": a.wards, "mins": a.mins, "start": a.start_items}).to_string())
 }
 
 #[cfg(target_arch = "wasm32")]
