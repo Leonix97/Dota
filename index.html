@@ -805,17 +805,17 @@ function dmgLine(L,wh){const s=tsum(L),t=s.fis+s.mag;if(!t)return'';const m=Math
 const CI=[
   {w:h=>Fh(h,'inv'),t:'se vuelve invisible',c:'Dust of Appearance en el inventario; Gem si el partido se alarga',s:'Dust y sentries en sus caminos; Gem en late'},
   {w:h=>Fh(h,'evd'),t:'tiene evasión',phys:1,c:'Monkey King Bar o Bloodthorn',s:'usa daño mágico y control, que la evasión no esquiva'},
-  {w:h=>Fh(h,'ilu')||Fh(h,'sum'),t:'llena la pelea de ilusiones o unidades',c:'daño en área: Mjollnir, Shiva\'s Guard o Battle Fury',s:'Crimson Guard o habilidades en área'},
+  {w:h=>Fh(h,'ilu')||Fh(h,'sum'),t:'llena la pelea de ilusiones o unidades',c:'daño en área como Mjollnir, Shiva\'s Guard o Battle Fury',s:'Crimson Guard o habilidades en área'},
   {w:h=>Fh(h,'reg')||h.t.sav>=3,t:'cura o se regenera mucho',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
   {w:h=>Fh(h,'pas'),t:'depende de sus pasivas',c:'Silver Edge (las rompe)',s:'control: Hex o Rod of Atos'},
-  {w:h=>h.t.fis>=3&&h.t.lat>=2,t:'pega físico y escala',c:'armadura: Assault Cuirass, Shiva\'s Guard o Heaven\'s Halberd (lo desarma)',s:'Ghost Scepter, Glimmer Cape o Force Staff para salir de su alcance'},
+  {w:h=>h.t.fis>=3&&h.t.lat>=2,t:'pega con golpes y se hace fuerte al final',c:'armadura como Assault Cuirass, Shiva\'s Guard o Heaven\'s Halberd (lo desarma)',s:'Ghost Scepter, Glimmer Cape o Force Staff para salir de su alcance'},
   {w:h=>h.t.mag>=3,t:'pega con magia',c:'BKB, Pipe of Insight o Eternal Shroud',s:'Glimmer Cape o Pipe of Insight'},
   {w:h=>fragil(h)&&h.t.lat>=2,t:'es frágil y poco móvil',c:'Blink Dagger para llegar a él en la pelea',s:'Smoke y gankeos para atraparlo solo'}];
 function counterItems(O,myPos,myH){const R=[];CI.forEach(r=>{const hs=O.filter(r.w).map(h=>h.n);if(hs.length)R.push({hs,t:r.t,c:r.c,s:r.s,phys:r.phys})});
   const core=myPos&&myPos<=3,sup=myPos&&myPos>=4,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   return R.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${core&&(!x.phys||hit)?esc(x.c):(sup||core)?esc(x.s):`si eres core, ${esc(x.c)}; si eres support, ${esc(x.s)}`}.</li>`).join('')}
 // Voz: estrategia del draft antes del cuerno y recordatorios durante la partida.
-const SSHORT={tf:'muévanse los cinco juntos y peleen por torres y Roshan cuando sus iniciadores tengan la ulti',dball:'agrúpense y tiren torres juntos antes de que el rival escale',split:'empujen varias líneas a la vez y eviten el cinco contra cinco',pick:'busquen héroes solos con visión y Smoke',late:'farmeen seguro y defiendan torres hasta tener sus ítems clave',counter:'dejen que el rival entre primero y respondan con control'};
+const SSHORT={tf:'jueguen juntos y peleen por torres y Roshan cuando los que inician tengan la ulti',dball:'júntense y tiren torres antes de que el rival se arme',split:'sepárense para empujar líneas distintas y no peleen cinco contra cinco',pick:'busquen rivales que anden solos, con wards y Smoke',late:'farmeen seguro y defiendan torres hasta tener sus ítems clave',counter:'dejen que el rival entre primero y respondan con control'};
 const CIM={inv:5,evd:16,ilu:16,reg:15,pas:18,fis:13,mag:13,fra:11};
 let DVK='',DVE=[];
 function draftVoice(IK){
@@ -826,13 +826,13 @@ function draftVoice(IK){
   const mid=L=>L.reduce((x,h)=>x+(h.t.tf+h.t.ini+h.t.pick)/3,0)/Math.max(1,L.length),sc=L=>L.filter(h=>h.t.lat>=2&&(h.p.includes(1)||h.p.includes(2)||h.t.fis>=3));
   const dm=mid(me)-mid(en),lm=sc(me),le=sc(en),ours=dm>.3&&le.length-lm.length>=1&&le.length>=2,theirs=dm<-.3&&lm.length-le.length>=1&&lm.length>=2;
   const fe=en.filter(fragil).map(h=>h.n);
-  const s0=ST[0]?ST[0].t.replace(/:\s*/,', '):'';
-  let pre=`Plan del draft: ${s0}.`;
-  if(ours)pre+=` Su ventaja está entre el minuto 10 y el 30: cierren antes del 35.`;
-  else if(theirs)pre+=` El rival pega más entre el 10 y el 30: aguanten y alarguen.`;
+  const s0=ST[0]?ST[0].t.replace(/:\s*/,', ').replace(/^\w/,c=>c.toLowerCase()):'';
+  let pre=`Plan para esta partida: ${s0}.`;
+  if(ours)pre+=` Ustedes son más fuertes entre el minuto 10 y el 30: traten de ganar antes del 35.`;
+  else if(theirs)pre+=` El rival es más fuerte entre el minuto 10 y el 30: aguanten y alarguen la partida.`;
   if(fe.length)pre+=` Cacen a ${yl(fe)}.`;
   E.push({id:'dv-pre',due:-75,end:25,pri:0,txt:pre});
-  if(ST[0])E.push({id:'dv-mid',due:630,end:900,pri:1,txt:`Plan del mid game: ${SSHORT[ST[0].k]}.`});
+  if(ST[0])E.push({id:'dv-mid',due:630,end:900,pri:1,txt:`Plan para la mitad de la partida: ${SSHORT[ST[0].k]}.`});
   if(fe.length)E.push({id:'dv-caza',due:720,end:1020,pri:1,txt:`Si ven a ${yl(fe)} sin compañeros, vayan por ${fe.length>1?'ellos':'él'}: ${fe.length>1?'son frágiles':'es frágil'}.`});
   if(SE)E.push({id:'dv-riv',due:1080,end:1380,pri:1,txt:`El rival buscará ${SE.t.split(':')[0].toLowerCase()}. ${COUNTER_TIP[SE.k]?COUNTER_TIP[SE.k].replace(/^[^:]+:\s*/,'').replace(/^\w/,c=>c.toUpperCase()):''}`});
   const hunt=en.filter(h=>h.t.pick>=3||Fh(h,'inv')).map(h=>h.n);
@@ -842,17 +842,17 @@ function draftVoice(IK){
   if(sav.length)E.push({id:'dv-sav',due:840,end:1140,pri:1,txt:`En las peleas, controla o silencia primero a ${yl(sav)} antes de que salve a sus compañeros.`});
   const myN=D.mine!=null?D.me[D.mine]:'';
   const tsm=L=>L.reduce((x,h)=>x+h.t.tf+h.t.sav*.6,0)/Math.max(1,L.length),badTF=tsm(en)-tsm(me)>=.5;
-  if(badTF)E.push({id:'dv-notf',due:600,end:840,pri:1,txt:'El rival gana las peleas de cinco contra cinco: no se agrupen frente a ellos. Empujen separados y busquen héroes solos.'});
+  if(badTF)E.push({id:'dv-notf',due:600,end:840,pri:1,txt:'El rival gana las peleas de cinco contra cinco: no se amontonen frente a ellos. Sepárenlos, empujen líneas distintas y busquen rivales solos.'});
   const myH0=myN?HN[myN]:null,splitter=myH0&&myH0.t.psh>=3&&myH0.t.mov>=2;
   if(splitter&&(badTF||ST.slice(0,2).some(x=>x.k==='split')))E.push({id:'dv-yo-split',due:690,end:960,pri:1,txt:'Tú eres el que empuja: lleva siempre TP y empuja la línea más lejos de donde están los cinco rivales. Si vienen por ti, escapa.'});
   else if(ST[0]&&ST[0].k==='split'&&myN&&ST[0].hs.includes(myN))E.push({id:'dv-yo-split',due:690,end:960,pri:1,txt:'Tú eres el que empuja: lleva siempre TP y empuja la línea más lejos de donde están los cinco rivales. Si vienen por ti, escapa.'});
-  if(ours)E.push({id:'dv-cierre',due:1560,end:1800,pri:1,txt:'Cerca del minuto 30 el rival completa sus ítems clave. Si van ganando, busquen Roshan y suban a su base con la Aegis.'});
-  if(theirs){E.push({id:'dv-aguante',due:660,end:900,pri:1,txt:'Esta es la ventana fuerte del rival: no acepten peleas parejas y defiendan sus torres.'});E.push({id:'dv-escala',due:1800,end:2100,pri:1,txt:'Desde ahora su equipo escala mejor: busquen peleas cuando tengan sus ítems clave.'})}
+  if(ours)E.push({id:'dv-cierre',due:1560,end:1800,pri:1,txt:'Cerca del minuto 30 el rival completa sus ítems clave. Si van ganando, hagan Roshan y entren a su base con la Aegis.'});
+  if(theirs){E.push({id:'dv-aguante',due:660,end:900,pri:1,txt:'Ahora el rival es más fuerte: no acepten peleas parejas y defiendan sus torres.'});E.push({id:'dv-escala',due:1800,end:2100,pri:1,txt:'Desde ahora su equipo es más fuerte: peleen cuando tengan sus ítems clave.'})}
   // Ítems contra el rival, según tu héroe y posición si marcaste «Yo juego»
   const myPos=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,myH=myPos?HN[D.me[D.mine]]:null,core=myPos&&myPos<=3,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   const tag={inv:'inv',evd:'evd',ilu:'ilu',reg:'reg',pas:'pas'};
   CI.forEach((r,i)=>{const hs=en.filter(r.w).map(h=>h.n);if(!hs.length)return;const k=['inv','evd','ilu','reg','pas','fis','mag','fra'][i];
-    const it=(myPos?(core&&(!r.phys||hit)?r.c:r.s):(r.c)),pl=hs.length>1;const vb=r.t.replace(/^pega /,pl?'pegan ':'pega ').replace(/^tiene /,pl?'tienen ':'tiene ').replace(/^se vuelve /,pl?'se vuelven ':'se vuelve ').replace(/^cura /,pl?'curan ':'cura ').replace(/^depende /,pl?'dependen ':'depende ').replace(/^es /,pl?'son ':'es ').replace(/^llena /,pl?'llenan ':'llena ').replace(/ y escala$/,pl?' y escalan':' y escala').replace(/frágil y poco móvil$/,pl?'frágiles y poco móviles':'frágil y poco móvil');
+    const it=(myPos?(core&&(!r.phys||hit)?r.c:r.s):(r.c)),pl=hs.length>1;const vb=r.t.replace(/^pega /,pl?'pegan ':'pega ').replace(/^tiene /,pl?'tienen ':'tiene ').replace(/^se vuelve /,pl?'se vuelven ':'se vuelve ').replace(/^cura /,pl?'curan ':'cura ').replace(/^depende /,pl?'dependen ':'depende ').replace(/^es /,pl?'son ':'es ').replace(/^llena /,pl?'llenan ':'llena ').replace(/ con golpes y se hace fuerte al final$/,pl?' con golpes y se hacen fuertes al final':' con golpes y se hace fuerte al final').replace(/^pega con/,pl?'pegan con':'pega con').replace(/frágil y poco móvil$/,pl?'frágiles y poco móviles':'frágil y poco móvil');
     let txt=`Contra ${yl(hs)}, que ${vb}: ${it}.`;
     if(k==='fra'&&!myPos)return;if(mentions(txt,IK)){if(k==='fra')return;txt=`Contra ${yl(hs)}, que ${vb}: prioriza los ítems defensivos de tu ruta.`}E.push({id:'dv-it-'+k,due:CIM[k]*60,end:CIM[k]*60+360,pri:1,txt})});
   DVK=key;DVE=E;return E}
@@ -917,8 +917,8 @@ function verdict(me,en){
   const plan=[];
   {const mid=L=>L.reduce((x,h)=>x+(h.t.tf+h.t.ini+h.t.pick)/3,0)/Math.max(1,L.length),sc=L=>L.filter(h=>h.t.lat>=2&&(h.p.includes(1)||h.p.includes(2)||h.t.fis>=3)),
     dm=mid(me)-mid(en),lm=sc(me),le=sc(en);
-    if(dm>.3&&le.length-lm.length>=1&&le.length>=2)plan.push(`Tu ventaja está entre el minuto 10 y el 30: el rival tiene ${le.length} héroes que escalan (${yl(le.map(h=>h.n))}). Conviertan cada kill en torres y Roshan, y suban a su base con la Aegis antes del minuto 30–35. Si van ganando y no cierran, el rival los alcanza cuando completa sus ítems.`);
-    else if(dm<-.3&&lm.length-le.length>=1&&lm.length>=2)plan.push(`El rival es más fuerte del minuto 10 al 30 y tu equipo tiene más héroes que escalan (${yl(lm.map(h=>h.n))}): no acepten peleas en su ventana, defiendan torres y alarguen hasta tener los ítems clave.`)}
+    if(dm>.3&&le.length-lm.length>=1&&le.length>=2)plan.push(`Tu equipo es más fuerte entre el minuto 10 y el 30; el rival tiene ${le.length} héroes que se hacen fuertes al final (${yl(le.map(h=>h.n))}). Después de cada kill tiren torres o hagan Roshan, y entren a su base con la Aegis antes del minuto 30–35. Si van ganando y no terminan, el rival los alcanza cuando completa sus ítems.`);
+    else if(dm<-.3&&lm.length-le.length>=1&&lm.length>=2)plan.push(`El rival es más fuerte entre el minuto 10 y el 30 y tu equipo tiene más héroes que se hacen fuertes al final (${yl(lm.map(h=>h.n))}): no acepten peleas en ese tiempo, defiendan torres y alarguen hasta tener los ítems clave.`)}
   if(a.ear-b.ear>=2&&b.lat-a.lat>=2)plan.push('Tu equipo es más fuerte temprano y el rival escala más: presiona, tira torres y busca cerrar antes del minuto 30.');
   else if(b.ear-a.ear>=2&&a.lat-b.lat>=2)plan.push('El rival es más fuerte temprano y tu equipo escala más: aguanta las líneas, defiende y alarga la partida.');
   else if(a.lat-b.lat>=3)plan.push('Tu equipo escala mejor: no regales peleas temprano y alarga.');
@@ -937,15 +937,15 @@ function winProb(me,en){if(!me.length||!en.length)return null;
   const z=V.sc*.16+wrd*.045+sy*.07;let p=1/(1+Math.exp(-z));p=.5+(p-.5)*Math.min(1,(me.length+en.length)/10);p=Math.max(.15,Math.min(.85,p));
   return{p,wa,wb,V}}
 const STRATS=[
- {k:'tf',t:'La unión hace la fuerza: pelea en equipo',sc:a=>a.tf*1.2+a.ini+a.ctl*.8,who:L=>who(L,'tf',3).concat(who(L,'ini',3)),how:'Desde el mid game muévanse los cinco juntos y peleen alrededor de objetivos (torres, Roshan) cuando sus iniciadores tengan la ulti lista.'},
- {k:'dball',t:'Deathball: empujar torres en grupo temprano',sc:a=>a.psh*1.3+a.ear+a.tf*.5,who:L=>who(L,'psh',3),how:'A partir del minuto 10–15 agrúpense y tiren torres juntos antes de que el rival escale. No farmeen de más: el tiempo juega en contra.'},
- {k:'split',t:'Divide y vencerás: split push',sc:(a,L)=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).length*3+a.psh*.5+a.mov*.6,who:L=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).map(h=>h.n),how:'Empujen varias líneas a la vez para obligar al rival a separarse; el que empuja solo necesita escape o TP. No acepten el 5 contra 5 si el rival pelea mejor.'},
- {k:'pick',t:'Cazar: pick-off y gankeos',sc:a=>a.pick*1.3+a.mov*.6+a.ctl*.4,who:L=>who(L,'pick',3),how:'Con visión y Smoke, busquen héroes solos en el mapa y conviertan cada kill en una torre o en Roshan.'},
- {k:'late',t:'Proteger al carry y jugar a late',sc:a=>a.lat*1.2+a.sav+a.def*.8,who:L=>who(L,'lat',3).concat(who(L,'sav',3)),how:'Defiendan torres, farmeen seguro y peleen solo con ventaja hasta que el carry tenga sus ítems clave.'},
- {k:'counter',t:'Contrainiciar',sc:(a,L,b)=>b?Math.max(0,(b.ini-a.ini))*1.2+a.ctl+a.sav*.6:0,who:L=>who(L,'ctl',3).concat(who(L,'sav',3)),how:'Dejen que el rival entre primero y respondan con control y salvaciones cuando ya gastó sus habilidades.'}];
+ {k:'tf',t:'Jugar juntos: pelear los cinco en equipo',sc:a=>a.tf*1.2+a.ini+a.ctl*.8,who:L=>who(L,'tf',3).concat(who(L,'ini',3)),how:'Desde la mitad de la partida muévanse los cinco juntos y peleen por torres y Roshan cuando los que inician tengan la ulti lista.'},
+ {k:'dball',t:'Empujar juntos: tirar torres en grupo desde temprano',sc:a=>a.psh*1.3+a.ear+a.tf*.5,who:L=>who(L,'psh',3),how:'Desde el minuto 10 o 15 júntense y tiren torres antes de que el rival se arme. No farmeen de más: el tiempo juega en contra.'},
+ {k:'split',t:'Separar al rival: empujar varias líneas a la vez',sc:(a,L)=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).length*3+a.psh*.5+a.mov*.6,who:L=>L.filter(h=>h.t.psh>=3&&h.t.mov>=2).map(h=>h.n),how:'Empujen líneas distintas para que el rival tenga que separarse; el que empuja solo necesita TP o cómo escapar. No peleen cinco contra cinco si el rival pelea mejor.'},
+ {k:'pick',t:'Cazar: buscar rivales solos',sc:a=>a.pick*1.3+a.mov*.6+a.ctl*.4,who:L=>who(L,'pick',3),how:'Con wards y Smoke, busquen rivales que anden solos y después de cada kill tiren una torre o hagan Roshan.'},
+ {k:'late',t:'Alargar la partida: proteger al carry',sc:a=>a.lat*1.2+a.sav+a.def*.8,who:L=>who(L,'lat',3).concat(who(L,'sav',3)),how:'Defiendan torres, farmeen seguro y peleen solo cuando tengan ventaja, hasta que el carry tenga sus ítems clave.'},
+ {k:'counter',t:'Responder: dejar que el rival entre primero',sc:(a,L,b)=>b?Math.max(0,(b.ini-a.ini))*1.2+a.ctl+a.sav*.6:0,who:L=>who(L,'ctl',3).concat(who(L,'sav',3)),how:'Dejen que el rival entre primero y respondan con control y salvaciones cuando ya gastó sus habilidades.'}];
 function stratOf(L,other){const n=L.length;if(!n)return[];const s0=tsum(L),a=Object.fromEntries(TK.map(k=>[k,s0[k]/n*5])),b0=other&&other.length?tsum(other):null,b=b0?Object.fromEntries(TK.map(k=>[k,b0[k]/other.length*5])):null;
   return STRATS.map(S=>{let sc=S.sc(a,L,b);if(S.k==='split'&&b&&b.tf-a.tf>=2)sc+=3;if(b&&(b.tf+b.sav*.6)-(a.tf+a.sav*.6)>=2.5){if(S.k==='tf')sc-=4;if(S.k==='dball')sc-=3;if(S.k==='split')sc+=2;if(S.k==='pick')sc+=1.5}if(S.k==='pick'&&other)sc+=other.filter(fragil).length*1.5;if(S.k==='late'&&b&&a.lat-b.lat>=2)sc+=2;if(S.k==='dball'&&b&&b.lat-a.lat>=2)sc+=2;return{...S,score:sc,hs:[...new Set(S.who(L))].slice(0,3)}}).sort((x,y)=>y.score-x.score)}
-const COUNTER_TIP={tf:'Pelea en equipo: no se agrupen bajo sus ultis en área; sepárenlos y peleen en espacios abiertos.',dball:'Deathball: defiendan con limpieza de oleadas y no peleen bajo sus torres; si aguantan, escalan mejor.',split:'Split push: respondan con TP y cacen al que empuja solo; no persigan a uno con los cinco.',pick:'Cazar: muévanse juntos, compren visión y detección, y no farmeen solos lejos de sus torres.',late:'Late: presionen temprano y tiren torres antes de que su carry se arme.',counter:'Contrainiciar: no inicien a ciegas; usen ilusiones o héroes resistentes para que gasten su control primero.'};
+const COUNTER_TIP={tf:'Jugar juntos: no se amontonen frente a sus ultis de área; sepárenlos y peleen en espacios abiertos.',dball:'Empujar juntos: limpien las oleadas desde lejos y no peleen bajo sus torres; si aguantan, ustedes se arman mejor.',split:'Separar: respondan con TP y cacen al que empuja solo; no persigan a uno con los cinco.',pick:'Cazar: muévanse juntos, compren visión y detección, y no farmeen solos lejos de sus torres.',late:'Alargar: presionen temprano y tiren torres antes de que su carry tenga sus ítems.',counter:'Responder: no inicien a ciegas; usen ilusiones o héroes resistentes para que gasten su control primero.'};
 const WHS={linea:'en línea',mid:'en mid game',late:'en late',all:'toda la partida'};
 const VK=[['ini','Inic.'],['ctl','Ctrl'],['tf','Pelea'],['psh','Empuje'],['def','Def.'],['sav','Salvar'],['tan','Aguante'],['fis','Físico'],['mag','Mágico'],['ear','Early'],['lat','Late'],['mov','Movil.'],['pick','Cazar'],['vis','Visión']];
 function vchart(me,en){const sm=tsum(me),se=tsum(en);
