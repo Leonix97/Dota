@@ -968,7 +968,7 @@ async function odGet(p){const r=await fetch(OD_API+p);if(r.status===429)throw ne
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function odConst(){let ch=false;
   if(!YOC.h){const H=await odGet('heroes');YOC.h=Object.fromEntries(H.map(h=>[h.id,[h.localized_name,h.name]]));ch=true}
-  if(!YOC.it){const I=await odGet('constants/items');YOC.it=Object.fromEntries(Object.entries(I).filter(([k,v])=>v&&v.dname&&v.cost>0).map(([k,v])=>[k,[v.dname,v.cost]]));ch=true}
+  if(!YOC.it||!Object.values(YOC.it).some(v=>v.length>2)){const I=await odGet('constants/items');YOC.it=Object.fromEntries(Object.entries(I).filter(([k,v])=>v&&v.dname&&v.cost>0).map(([k,v])=>[k,[v.dname,v.cost,+v.cd||0]]));ch=true}
   if(ch)LS.set('dota-odc',YOC)}
 function hName(id){const x=YOC.h?.[id];if(!x)return'Héroe '+id;const n=x[0];return HN[n]?n:(HS.find(h=>norm(h.n)===norm(n))?.n||n)}
 function npcName(k){const e=Object.entries(YOC.h||{}).find(([i,v])=>v[1]===k);return e?hName(e[0]):''}
@@ -1080,6 +1080,8 @@ function yoAnalyze(){
     const C=BD.flatMap(b=>b.cnt||[]);
     if(C.includes('midas'))T.push({id:'midas',lvl:1,m:11,txt:'Si tu Hand of Midas no va a llegar antes del minuto 12, o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.',why:`Compraste Hand of Midas tarde y con tu equipo abajo en oro${un}.`});
     if(C.includes('heal'))T.push({id:'heal',lvl:1,m:18,txt:'Si el rival se cura mucho en las peleas, alguien de tu equipo necesita Spirit Vessel o Shiva\'s Guard.',why:`El rival se curaba en las peleas y tu equipo no compró nada para cortarlo${un}.`});
+    const IUL={};BD.forEach(b=>(b.iu||[]).forEach(k=>IUL[k]=(IUL[k]||0)+1));Object.entries(IUL).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k,c])=>T.push({id:'iu'+k,lvl:c>=2?2:1,m:k==='hand_of_midas'?null:20,txt:k==='hand_of_midas'?'':`Si tienes ${itN(k)}, úsalo en cada pelea: no lo guardes.`,why:k==='hand_of_midas'?`Desaprovechas la Hand of Midas: no la usas cada vez que está lista${un}.`:`Compras ${itN(k)} y casi no lo activas en las peleas (${c} ${c===1?'partida':'partidas'})${un}.`}));
+    const TPs=BD.map(b=>b.tp).filter(x=>x!=null);if(TPs.length&&avg(TPs)<1)T.push({id:'tp',lvl:1,m:12,txt:'Lleva siempre un TP: úsalo para defender torres y llegar a las peleas.',why:`Usas ${f1(avg(TPs))} TP cada 10 minutos${un}.`});
     if(C.includes('inv'))T.push({id:'inv',lvl:1,m:16,txt:'Si un rival se vuelve invisible, lleva Dust of Appearance y pide sentries.',why:`El rival tenía invisibilidad y tu equipo casi no llevó detección${un}.`})}
   const rep=nb?[]:Pm.flatMap(m=>Object.entries(m.kb||{}).filter(([k,c])=>c>=4).map(([k,c])=>({h:npcName(k)||k,c})));
   if(rep.length)T.push({id:'kill',lvl:2,m:16,txt:'Si un mismo rival ya te mató tres veces, deja de ir a pelearle solo: compra algo contra su daño y muévete con tu equipo.',why:`Un mismo rival te mata una y otra vez: ${rep.slice(0,3).map(x=>`${x.h} te mató ${x.c} veces en una partida`).join('; ')}.`});
@@ -1181,6 +1183,20 @@ function bdCore(m,acc,slot){
   if(fInv){const g=firstOf(mine,DETECT.filter(k=>k!=='ward_sentry')),sen=mine.reduce((x,p)=>x+(p.sen_placed||0),0);if(!g&&sen<6)F.cnt.push({id:'inv',ok:false,txt:`${fInv.h} compró ${itN(fInv.k)} (${mm(fInv.t)}) y tu equipo casi no llevó detección (${sen} sentries, sin Dust ni Gem).`,fix:'Si un rival se vuelve invisible, lleva Dust of Appearance en tu inventario y pide sentries.'})}
   if(fHeal){const g=firstOf(mine,ANTIHEAL);F.cnt.push({id:'heal',ok:!!g&&g.t<=fHeal.t+420,txt:`${fHeal.h} compró ${itN(fHeal.k)} (${mm(fHeal.t)}): el rival se curaba en las peleas. ${g?`${g.h} compró ${itN(g.k)} al ${mm(g.t)}.`:'Nadie en tu equipo compró algo para cortar curación.'}`,fix:'Contra curación en peleas: Spirit Vessel (support) o Shiva\'s Guard (core).'})}
   const mid=fb(me,'hand_of_midas');if(mid!=null){const a=adv[Math.floor(mid/60)]??0;if(mid>=13*60&&a<=-1500)F.cnt.push({id:'midas',ok:false,txt:`Compraste Hand of Midas al ${mm(mid)} con tu equipo ${Math.round(-a/100)/10}k de oro abajo: a esa altura ya casi no se paga.`,fix:'Si la Midas no llega antes del minuto 12 o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.'})}
+  // Uso de ítems: activaciones frente a lo posible, daño recibido y daño hecho con ítems
+  const IU=me.item_uses||{},buyT=k=>fb(me,k),cdOf=k=>YOC.it?.[k]?.[2]||0;
+  const abN=k=>{const e=Object.entries(YOC.h||{}).map(([i,v])=>[i,(v[1]||'').replace('npc_dota_hero_','')]).filter(([i,sh])=>sh&&k.startsWith(sh+'_')).sort((x,y)=>y[1].length-x[1].length)[0];if(!e)return k.replace(/_/g,' ');const r=k.slice(e[1].length+1).replace(/_/g,' ');return `${hName(e[0])}: ${r}`};
+  F.iu=[];
+  ['hand_of_midas','mekansm','guardian_greaves','arcane_boots'].forEach(k=>{const t=buyT(k),cd=cdOf(k);if(t==null||!cd)return;const pos=Math.max(1,Math.floor((dur-t)/cd)),u=IU[k]||0,r=u/pos;
+    F.iu.push({k,u,pos,ok:r>=.7,txt:`${itN(k)}: la usaste ${u} ${u===1?'vez':'veces'} de unas ${pos} posibles (${Math.round(Math.min(1,r)*100)}%)${r>=.7?'. Bien aprovechada.':k==='hand_of_midas'?'. Úsala apenas esté lista, sobre un creep grande.':'. Úsala en cada pelea, apenas tu equipo reciba daño.'}`})});
+  const FIGHT=['blink','black_king_bar','ghost','glimmer_cape','force_staff','blade_mail','lotus_orb','shivas_guard','satanic','manta','sheepstick','orchid','bloodthorn','abyssal_blade','refresher','heavens_halberd','pipe','crimson_guard','solar_crest','spirit_vessel','urn_of_shadows','rod_of_atos','cyclone','wind_waker','nullifier','ethereal_blade','meteor_hammer','harpoon','overwhelming_blink','swift_blink','arcane_blink','gungir','mjollnir','silver_edge','invis_sword','medallion_of_courage'];
+  FIGHT.forEach(k=>{const t=buyT(k);if(t==null)return;const u=IU[k]||0,nf=(m.teamfights||[]).filter(f=>f.start>t).length,lo=nf>=2&&u<Math.max(1,nf*.5);
+    F.iu.push({k,u,nf,ok:!lo,txt:`${itN(k)} (desde el ${mm(t)}): ${u} ${u===1?'activación':'activaciones'} en ${nf} ${nf===1?'pelea':'peleas'}${lo?'. Casi no la usaste: si la compras, úsala en cada pelea.':'.'}`})});
+  const tp=IU.tpscroll||0,tpr=tp/Math.max(1,dur/600);F.tp={u:tp,r:tpr};
+  const DR=me.damage_inflictor_received||{},tot=Object.values(DR).reduce((x,y)=>x+y,0);
+  if(tot){F.dr=Object.entries(DR).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>({n:k==='null'?'Golpes normales (físico)':YOC.it?.[k]?itN(k)+' (ítem)':abN(k),p:v/tot}));F.phys=(DR.null||0)/tot}
+  const DI=me.damage_inflictor||{};F.di=Object.entries(DI).filter(([k])=>YOC.it?.[k]).map(([k,v])=>({n:itN(k),v,c:itC(k)}));
+  if(F.kt&&F.phys!=null&&F.kt.c>=3){const g=F.cnt.find(c=>c.id==='def');if(g)g.txt+=` Del daño que recibiste, el ${Math.round(F.phys*100)}% fue de golpes normales (físico).`}
   F.obs=me.obs_placed||0;F.stk=me.camps_stacked||0;F.sen=me.sen_placed||0;
   // Por qué ganaste o perdiste: causas (peleas, objetivos, farm, ítems), no resultados
   const kd=p=>`${p.kills}/${p.deaths}/${p.assists}`,k1=x=>`${Math.round(Math.abs(x)/100)/10}k`,idx=p=>ps.indexOf(p);
@@ -1225,9 +1241,11 @@ function bdCore(m,acc,slot){
   F.val.filter(v=>v.b-v.a>=3).slice(0,2).forEach(v=>D.push(`Del minuto ${v.a} al ${v.b} casi no farmeaste (${v.n} últimos golpes)${v.f?`: hubo ${v.f} ${v.f>1?'peleas':'pelea'}`:''}${v.d?` y moriste ${v.d} ${v.d>1?'veces':'vez'}`:''}. Entre peleas, vuelve a la oleada o al campamento más cercano en lugar de quedarte con el grupo.`));
   F.cnt.filter(c=>!c.ok&&c.id!=='def').forEach(c=>D.push(c.fix));
   F.late.slice(0,2).forEach(x=>D.push(`${x.n} llegó al ${mm(x.t*60)}; en rango alto llega cerca del minuto ${Math.round(x.r)}.`));
+  F.iu.filter(x=>!x.ok).slice(0,2).forEach(x=>D.push(x.txt));
+  if(dur>=1200&&F.tp.r<1)D.push(`Usaste ${F.tp.u} TP en ${Math.round(dur/60)} minutos. Lleva siempre un TP y úsalo para defender torres y llegar a las peleas.`);
   F.todo=D.filter(Boolean);
   return F}
-function bdCompact(F){if(!F||!F.parsed)return null;return{sd:F.sd,fd:F.fd,ed:F.ed,kt:F.kt?{h:F.kt.h,c:F.kt.c,phys:F.kt.phys}:null,val:F.val.map(v=>[v.a,v.b,v.n]),cnt:F.cnt.filter(c=>!c.ok).map(c=>c.id)}}
+function bdCompact(F){if(!F||!F.parsed)return null;return{sd:F.sd,fd:F.fd,ed:F.ed,kt:F.kt?{h:F.kt.h,c:F.kt.c,phys:F.kt.phys}:null,val:F.val.map(v=>[v.a,v.b,v.n]),cnt:F.cnt.filter(c=>!c.ok).map(c=>c.id),iu:F.iu.filter(x=>!x.ok).map(x=>x.k),tp:F.tp?Math.round(F.tp.r*10)/10:null}}
 function bdChart(vals,fmtv,cls,marks){const mx=Math.max(1,...vals.map(v=>Math.abs(v))),neg=vals.some(v=>v<0);
   return`<div class="bdc${neg?' neg':''}">${vals.map((v,i)=>`<span title="min ${i}: ${fmtv(v)}" class="${v<0?'n':''}${marks&&marks.has(i)?' mk':''}" style="--h:${Math.round(Math.abs(v)/mx*100)}%"></span>`).join('')}</div><div class="bdx">${vals.map((v,i)=>`<span>${i%5===0?i:''}</span>`).join('')}</div>`}
 function bdHTML(F,id){if(!F)return'<p class="err">No encontré tu jugador en esa partida.</p>';
@@ -1242,6 +1260,7 @@ function bdHTML(F,id){if(!F)return'<p class="err">No encontré tu jugador en esa
   o+=`<p class="note" style="color:var(--ink)">Campamentos apilados: ${F.stk} · Observers: ${F.obs} · Sentries: ${F.sen}.</p>`;
   o+=`<h3>Tus muertes (${F.deaths.length})</h3><div class="bdd">${F.deaths.map(d=>`<span class="${d.fight?'':'solo'}">${mm(d.t)} · ${esc(d.k||'?')}${d.fight?(d.early?' · al inicio de una pelea':' · en pelea'):' · solo'}</span>`).join('')}</div>`;
   if(F.cnt.length)o+=`<h3>Compras frente al rival</h3><ul>${F.cnt.map(c=>`<li class="${c.ok?'':'wn'}">${esc(c.txt)}</li>`).join('')}</ul>`;
+  if(F.iu.length||F.dr||F.di.length)o+=`<h3>Uso de tus ítems</h3><ul>${F.iu.map(x=>`<li class="${x.ok?'':'wn'}">${esc(x.txt)}</li>`).join('')}<li>TP: ${F.tp.u} en ${Math.round(F.dur/60)} minutos.</li>${F.di.map(x=>`<li>${esc(x.n)} hizo ${Math.round(x.v/100)/10}k de daño (costó ${x.c}).</li>`).join('')}</ul>${F.dr?`<p class="note" style="margin:6px 0 2px;color:var(--ink)">Lo que más daño te hizo:</p><div class="ybins ypct">${F.dr.map(d=>`<div><span>${esc(d.n)}</span><i class="lo" style="--w:${Math.round(d.p*100)}%"></i><b>${Math.round(d.p*100)}%</b></div>`).join('')}</div>`:''}`;
   o+=`<h3>Tus compras</h3><p class="bdb">${F.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p>`;
   o+=`<div class="teams bdt"><div><h3>Tu equipo</h3>${F.teams.mine.map(p=>`<p${p.me?' class="me"':''}>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div><div><h3>Rival</h3>${F.teams.foe.map(p=>`<p>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div></div>`;
   return o}
