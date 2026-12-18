@@ -131,6 +131,7 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .bdd{display:flex;flex-wrap:wrap;gap:6px}.bdd span{background:var(--bg);border-radius:99px;padding:3px 10px;font-size:13.5px}.bdd span.solo{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red);font-weight:600}
 .bdb{display:flex;flex-wrap:wrap;gap:6px;margin:0}.bdb span{background:var(--bg);border-radius:8px;padding:2px 8px;font-size:13.5px}
 .bdt{margin-top:10px}.bdt p{margin:2px 0}.bdt p.me{font-weight:700;color:var(--teal)}.bdt small{color:var(--mut)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.subnav button{border:1px solid var(--ln);background:var(--pan);color:var(--ink);border-radius:99px;padding:6px 14px;min-height:38px;font:600 15px/1 inherit;font-family:inherit}.subnav button small{margin-left:6px;color:var(--mut);font-weight:500}.subnav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.subnav button[aria-pressed=true] small{color:inherit;opacity:.7}
 .rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
 .vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
 .vc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end}.vcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.vbars{display:flex;gap:2px;align-items:flex-end;height:90px;width:100%;justify-content:center}
@@ -1169,17 +1170,40 @@ function bdCore(m,acc,slot){
   if(fHeal){const g=firstOf(mine,ANTIHEAL);F.cnt.push({id:'heal',ok:!!g&&g.t<=fHeal.t+420,txt:`${fHeal.h} compró ${itN(fHeal.k)} (${mm(fHeal.t)}): el rival se curaba en las peleas. ${g?`${g.h} compró ${itN(g.k)} al ${mm(g.t)}.`:'Nadie en tu equipo compró algo para cortar curación.'}`,fix:'Contra curación en peleas: Spirit Vessel (support) o Shiva\'s Guard (core).'})}
   const mid=fb(me,'hand_of_midas');if(mid!=null){const a=adv[Math.floor(mid/60)]??0;if(mid>=13*60&&a<=-1500)F.cnt.push({id:'midas',ok:false,txt:`Compraste Hand of Midas al ${mm(mid)} con tu equipo ${Math.round(-a/100)/10}k de oro abajo: a esa altura ya casi no se paga.`,fix:'Si la Midas no llega antes del minuto 12 o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.'})}
   F.obs=me.obs_placed||0;F.stk=me.camps_stacked||0;F.sen=me.sen_placed||0;
-  // Por qué ganaste o perdiste: equipo + tu parte
-  const kd=p=>`${p.kills}/${p.deaths}/${p.assists}`,star=[...foe].sort((a,b)=>(b.net_worth||0)-(a.net_worth||0))[0],mstar=[...mine].sort((a,b)=>(b.net_worth||0)-(a.net_worth||0))[0];
-  const swing=[];for(let i=5;i<adv.length;i+=5){const d=adv[i]-adv[i-5];swing.push({a:i-5,b:i,d})}const worst=[...swing].sort((x,y)=>x.d-y.d)[0],best=[...swing].sort((x,y)=>y.d-x.d)[0];
-  F.why=[];const P=[],teamD=mine.reduce((x,p)=>x+p.deaths,0);
-  if(!win){if(star)P.push(`${hn(star)} del rival terminó ${kd(star)} con ${Math.round((star.net_worth||0)/1000)}k de oro: el rival jugó alrededor de él.`);
-    if(worst&&worst.d<-2500)P.push(`La partida se fue entre el minuto ${worst.a} y ${worst.b}: tu equipo perdió ${Math.round(-worst.d/100)/10}k de ventaja de oro${(()=>{const n=F.deaths.filter(d=>d.t>=worst.a*60&&d.t<worst.b*60).length;return n?` y ahí moriste ${n} ${n>1?'veces':'vez'}`:''})()}.`);
-    if(m.throw&&m.throw>=5000)P.push(`Tu equipo llegó a ir ${Math.round(m.throw/1000)}k arriba y la perdió: faltó cerrar la partida.`)}
-  else{if(mstar)P.push(`${hn(mstar)} de tu equipo terminó ${kd(mstar)} con ${Math.round((mstar.net_worth||0)/1000)}k de oro.`);
-    if(best&&best.d>2500)P.push(`La partida se ganó entre el minuto ${best.a} y ${best.b}: tu equipo sumó ${Math.round(best.d/100)/10}k de ventaja de oro.`);
-    if(m.comeback&&m.comeback>=5000)P.push(`Tu equipo remontó ${Math.round(m.comeback/1000)}k de desventaja.`)}
-  if(teamD&&me.deaths/teamD>=.28)P.push(`Tú tuviste ${me.deaths} de las ${teamD} muertes de tu equipo (${Math.round(me.deaths/teamD*100)}%).`);
+  // Por qué ganaste o perdiste: causas (peleas, objetivos, farm, ítems), no resultados
+  const kd=p=>`${p.kills}/${p.deaths}/${p.assists}`,k1=x=>`${Math.round(Math.abs(x)/100)/10}k`,idx=p=>ps.indexOf(p);
+  const fights=(m.teamfights||[]).map(t=>{const md=mine.reduce((x,p)=>x+(t.players?.[idx(p)]?.deaths||0),0),fd=foe.reduce((x,p)=>x+(t.players?.[idx(p)]?.deaths||0),0);return{a:t.start,b:t.end,md,fd,won:fd>md,lost:md>fd}});
+  const objs=(m.objectives||[]).map(o=>{if(o.type==='building_kill'&&o.key){const radB=/goodguys/.test(o.key);return{t:o.time,mine:radB!==rad,n:/rax/.test(o.key)?'barracas':/fort/.test(o.key)?'el Ancient':'una torre'}}
+    if(o.type==='CHAT_MESSAGE_ROSHAN_KILL')return{t:o.time,mine:(o.team===2)===rad,n:'Roshan'};return null}).filter(Boolean);
+  const spikes=P0=>P0.flatMap(p=>(p.purchase_log||[]).filter(x=>itC(x.key)>=3500).map(x=>({t:x.time,h:hn(p),n:itN(x.key)})));
+  const lhIn=(P0,a,b)=>P0.reduce((x,p)=>{const l=p.lh_t||[];return x+((l[Math.min(b,l.length-1)]||0)-(l[Math.min(a,l.length-1)]||0))},0);
+  const cnt=(L,w)=>L.filter(w).length,plural=(n,s1,s2)=>n+' '+(n===1?s1:s2);
+  function explain(a,b,gain){const A=a*60,B=b*60,FW=fights.filter(f=>f.a>=A-30&&f.a<B),won=cnt(FW,f=>f.won),lost=cnt(FW,f=>f.lost),dMe=FW.reduce((x,f)=>x+f.md,0),dFo=FW.reduce((x,f)=>x+f.fd,0);
+    const OW=objs.filter(o=>o.t>=A&&o.t<B+60),oMe=OW.filter(o=>o.mine===gain),lhD=lhIn(gain?mine:foe,a,b)-lhIn(gain?foe:mine,a,b);
+    const sp=spikes(gain?mine:foe).filter(x=>x.t>=A-180&&x.t<B).sort((x,y)=>x.t-y.t).slice(0,2);
+    const W=gain?'de tu equipo':'del rival',L2=gain?'del rival':'de tu equipo',parts=[];
+    const fightCause=(gain?dFo-dMe:dMe-dFo)>=3,farmCause=lhD>=40;
+    if(FW.length)parts.push(`${gain?'Tu equipo':'El rival'} ganó ${plural(gain?won:lost,'pelea','peleas')} de ${FW.length} (murieron ${plural(gain?dFo:dMe,'héroe','héroes')} ${L2} y ${gain?dMe:dFo} ${W})`);
+    if(oMe.length){const c={};oMe.forEach(o=>c[o.n]=(c[o.n]||0)+1);parts.push(`con eso ${gain?'tomaron':'el rival tomó'} ${Object.entries(c).map(([n,v])=>n==='Roshan'?'Roshan':v>1?`${v} ${n==='una torre'?'torres':n}`:n).join(', ')}`)}
+    let txt=`Entre el minuto ${a} y ${b} ${gain?'tu equipo ganó':'tu equipo perdió'} ${k1(gain?adv[b]-adv[a]:adv[a]-adv[b])} de oro. `;
+    txt+=fightCause?'Vino de las peleas: ':farmCause?'Vino del farm: ':'';
+    if(parts.length)txt+=parts.join(', ')+'. ';
+    if(farmCause)txt+=`${gain?'Tu equipo':'El rival'} hizo ${lhD} últimos golpes más en ese tramo. `;
+    if(sp.length)txt+=`${gain?'Justo antes, ':'Justo antes, del lado rival: '}${sp.map(x=>`${x.h} completó ${x.n} (${mm(x.t)})`).join(' y ')}.`;
+    return txt.trim()}
+  const swing=[];for(let i=5;i<adv.length;i+=5){swing.push({a:i-5,b:i,d:adv[i]-adv[i-5]})}if(adv.length-1>swing.length*5)swing.push({a:swing.length*5,b:adv.length-1,d:adv[adv.length-1]-adv[swing.length*5]});
+  const SW=swing.filter(x=>x.b<=adv.length-4).length?swing.filter(x=>x.b<=adv.length-4):swing,worst=[...SW].sort((x,y)=>x.d-y.d)[0],best=[...SW].sort((x,y)=>y.d-x.d)[0];
+  const P=[],teamK=mine.reduce((x,p)=>x+p.kills,0),teamD=mine.reduce((x,p)=>x+p.deaths,0),a10=adv[10];
+  if(a10!=null)P.push(`Fase de línea: al minuto 10 tu equipo iba ${Math.abs(a10)<800?'parejo':(a10>0?k1(a10)+' arriba':k1(a10)+' abajo')} en oro.`);
+  const key=win?best:worst;if(key&&Math.abs(key.d)>=2000)P.push(explain(key.a,key.b,win));
+  if(!win&&m.throw&&m.throw>=5000)P.push(`Tu equipo llegó a ir ${Math.round(m.throw/1000)}k arriba y no cerró la partida: con ventaja, agrúpense y tiren torres en vez de seguir farmeando por separado.`);
+  if(win&&m.comeback&&m.comeback>=5000)P.push(`Tu equipo remontó ${Math.round(m.comeback/1000)}k de desventaja.`);
+  const fw=cnt(fights,f=>f.won),fl=cnt(fights,f=>f.lost);if(fights.length>=3)P.push(`En toda la partida tu equipo ganó ${fw} de ${fights.length} peleas${fl?` y perdió ${fl}`:''}.`);
+  if(!win){const foeK=foe.map(p=>({h:hn(p),k:p.kills})).sort((x,y)=>y.k-x.k)[0];if(foeK&&teamD&&foeK.k/teamD>=.3)P.push(`${foeK.h} hizo ${foeK.k} de las ${teamD} muertes de tu equipo: era el rival a frenar (con control encima o defensa contra su daño).`)}
+  // Tu parte: comparada con tu equipo, y qué significa
+  const avgD=teamD/mine.length,part=teamK?(me.kills+me.assists)/teamK:0;
+  P.push(`Tu parte: estuviste en el ${Math.round(part*100)}% de las kills de tu equipo (${part>=.6?'presente en las peleas':part>=.4?'normal':'poco presente: tu equipo peleó varias veces sin ti'}) y moriste ${me.deaths} veces contra un promedio de ${f1(avgD)} en tu equipo${me.deaths>avgD+1.5?'; esas muertes de más le costaron oro y peleas a tu equipo: abajo ves cuáles se podían evitar':me.deaths<avgD-1?'; moriste menos que tus compañeros':''}.`);
+  F.fights={n:fights.length,w:fw,l:fl};
   F.why=P;F.kda=kd(me);F.nw=me.net_worth;F.teams={mine:mine.map(p=>({h:hn(p),kda:kd(p),nw:p.net_worth,me:p===me})),foe:foe.map(p=>({h:hn(p),kda:kd(p),nw:p.net_worth}))};
   // Qué hacer distinto (concreto)
   const D=[];
@@ -1221,7 +1245,8 @@ function render(){
   if(!roles().includes(st.rol))st.rol=roles()[0]||'';
   if(st.heroe&&!heroes().includes(st.heroe))st.heroe='';
   const cnt={draft:[...D.me,...D.en].filter(x=>HN[x]).length,heroes:heroes().length,general:db.consejos.filter(c=>c.alcance==='general').length,rol:roles().length,guias:AG().length,yo:YO.A?YO.A.n:''};
-  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}<small>${cnt[k]}</small></button>`).join('');
+  const HG=['heroes','general','rol','guias'].includes(st.tab);
+  $('#tabs').innerHTML=[['draft','Draft'],['yo','Yo'],['heroes','Héroes']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k==='heroes'?HG:st.tab===k}">${l}<small>${cnt[k]}</small></button>`).join('');
   const DR=st.tab==='draft',YT=st.tab==='yo',g=st.tab==='guias'||DR||YT,P=st.tab==='heroes'&&!st.heroe,H=st.tab==='heroes'&&!!st.heroe;
   $('#nav').style.display=g||P?'none':'';
   $('#jump').innerHTML=FK.map(f=>`<button data-jump="${f}" class="${H&&st.min!=null&&faseDe(st.min)===f?'on':''}">${FASES[f].s}</button>`).join('');
@@ -1239,6 +1264,8 @@ function render(){
   $('#bar').innerHTML=bar;$('#bar').style.display=bar?'':'none';
   const b=H?curBuild():null;
   $('#hero').innerHTML=st.tab==='general'?`<div class="hp" style="border-left-color:var(--gold)"><h2>Partida general</h2><span class="rol">${esc(PLAY.type==='gen'?playLabel(PLAY):'General')}</span><p class="idea">Avisa ${PLAY.type==='gen'&&PLAY.pos?(PLAY.pos===2?'las runas del centro (min 2, 4, 6, 8)':'los lotos (min 3, 6, 9)'):'todo lo que se recoge: runas del centro (min 2, 4, 6, 8), lotos (min 3, 6, 9)'} y las runas de sabiduría cada 7 minutos, 15 segundos antes. También los consejos generales en su momento.</p></div>`:H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
+  let SB=document.getElementById('sub');if(!SB){SB=document.createElement('div');SB.id='sub';$('#bar').before(SB)}SB.innerHTML='';
+  if(HG&&!st.heroe)SB.insertAdjacentHTML('afterbegin',`<div class="subnav" role="tablist" aria-label="Sección de Héroes">${[['heroes','Héroes',heroes().length],['general','Consejos generales',cnt.general],['rol','Por rol',cnt.rol],['guias','Guías',cnt.guias]].map(([k,l,n])=>`<button data-tab="${k}" aria-pressed="${st.tab===k}">${l}<small>${n}</small></button>`).join('')}</div>`);
   let out='';
   if(DR)out=draftHTML();
   else if(YT)out=yoHTML();
