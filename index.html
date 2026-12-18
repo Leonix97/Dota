@@ -123,6 +123,14 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .ypct div{grid-template-columns:150px 1fr 34px}.ypct i::after{background:var(--teal)}.ypct i.mid::after{background:var(--gold)}.ypct i.lo::after{background:var(--red)}.yot{font-weight:600;color:var(--gold)}
 @media(max-width:600px){.ypct div{grid-template-columns:118px 1fr 28px}}
 .buy small.rf{color:var(--gold);font-weight:600}
+.btn.sm{min-height:30px;padding:2px 10px;font-size:13px;margin-left:6px}
+.bd{border-left:6px solid var(--gold)}.bd h3{font-size:17px;color:var(--mut);margin:14px 0 4px}.bdh{font-size:16px}.bdh a{margin-left:6px}
+.bdc{display:flex;align-items:flex-end;gap:1px;height:70px;background:var(--bg);border-radius:8px;padding:4px}.bdc span{flex:1;min-width:2px;height:var(--h);background:var(--teal);border-radius:2px 2px 0 0}.bdc span.mk{background:var(--red)}
+.bdc.neg{align-items:center;position:relative}.bdc.neg span{height:calc(var(--h)/2);align-self:flex-end;margin-bottom:31px}.bdc.neg span.n{align-self:flex-start;margin-top:31px;margin-bottom:0;background:var(--red);border-radius:0 0 2px 2px}
+.bdx{display:flex;gap:1px;padding:0 4px;font-size:11px;color:var(--mut)}.bdx span{flex:1;min-width:2px;overflow:visible;white-space:nowrap}
+.bdd{display:flex;flex-wrap:wrap;gap:6px}.bdd span{background:var(--bg);border-radius:99px;padding:3px 10px;font-size:13.5px}.bdd span.solo{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red);font-weight:600}
+.bdb{display:flex;flex-wrap:wrap;gap:6px;margin:0}.bdb span{background:var(--bg);border-radius:8px;padding:2px 8px;font-size:13.5px}
+.bdt{margin-top:10px}.bdt p{margin:2px 0}.bdt p.me{font-weight:700;color:var(--teal)}.bdt small{color:var(--mut)}
 .rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
 .vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
 .vc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end}.vcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.vbars{display:flex;gap:2px;align-items:flex-end;height:90px;width:100%;justify-content:center}
@@ -972,7 +980,7 @@ function exMatch(m,acc,slot){const p=m.players.find(x=>String(x.account_id)===ac
   const kb={};(dl||[]).forEach(x=>{if(/^npc_dota_hero_/.test(x.key))kb[x.key]=(kb[x.key]||0)+1});
   return{id:m.match_id,h:p.hero_id,win:p.win!=null?!!p.win:((p.player_slot<128)===m.radiant_win),d:m.duration,de:p.deaths,bm,parsed,
     lh10:parsed&&p.lh_t?p.lh_t[10]??null:null,le:parsed?p.lane_efficiency_pct??null:null,dt:parsed?(dl||[]).map(x=>x.time):null,kb:parsed?kb:null,buy:parsed?buy:null,
-    obs:parsed?p.obs_placed??null:null,stk:parsed?p.camps_stacked??null:null,tf:parsed?p.teamfight_participation??null:null,dead:parsed?p.life_state_dead??null:null}}
+    obs:parsed?p.obs_placed??null:null,stk:parsed?p.camps_stacked??null:null,tf:parsed?p.teamfight_participation??null:null,dead:parsed?p.life_state_dead??null:null,bd:parsed?(()=>{try{return bdCompact(bdCore(m,acc,slot))}catch(e){return null}})():null}}
 function yoErr(e){const m=e&&e.message;
   if(m==='priv')return'No encontré ese perfil o sus partidas son privadas. Revisa el número y activa «Exponer datos públicos de partidas» en la configuración de Dota (sección Social).';
   if(m==='none')return'Esa cuenta no tiene partidas recientes en OpenDota.';
@@ -988,7 +996,7 @@ async function yoLoad(id){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg
     const R=await odGet('players/'+id+'/recentMatches');if(!Array.isArray(R)||!R.length)throw new Error('none');
     if(id!==YO.id)YO.M={};
     YO.R=R.map(r=>({id:r.match_id,h:r.hero_id,slot:r.player_slot,win:(r.player_slot<128)===r.radiant_win,d:r.duration,st:r.start_time,k:r.kills,de:r.deaths,a:r.assists,gpm:r.gold_per_min,lh:r.last_hits,lr:r.lane_role,gm:r.game_mode,ver:r.version||null}));
-    const need=yoList().filter(r=>!YO.M[r.id]||!YO.M[r.id].bm||(!YO.M[r.id].parsed&&r.ver));let tries=0;
+    const need=yoList().filter(r=>!YO.M[r.id]||!YO.M[r.id].bm||(!YO.M[r.id].parsed&&r.ver)||(YO.M[r.id].parsed&&!YO.M[r.id].bd));let tries=0;
     for(let i=0;i<need.length;i++){YB.msg=`Leyendo partida ${i+1} de ${need.length}…`;rerYo();
       try{const m=await odGet('matches/'+need[i].id),x=exMatch(m,id,need[i].slot);if(x)YO.M[x.id]=x}
       catch(e){if(e.message==='lim'&&tries++<3){await sleep(6000);i--;continue}}
@@ -1039,7 +1047,7 @@ function yoAnalyze(){
   // 2) Qué cambia entre tus victorias y tus derrotas
   const Wn=R.filter(r=>r.win),Ls=R.filter(r=>!r.win);
   if(Wn.length>=3&&Ls.length>=3){const dw=avg(Wn.map(r=>r.de)),dl=avg(Ls.map(r=>r.de)),gw=avg(Wn.map(r=>r.gpm)),gl=avg(Ls.map(r=>r.gpm));A.wl={dw,dl,gw,gl};
-    if(dl-dw>=2.5)T.push({id:'wld',lvl:2,m:20,txt:`Tus derrotas se notan en las muertes: en ellas mueres ${f1(dl)} veces y en tus victorias ${f1(dw)}. Si ya moriste varias veces, juega más seguro y compra algo defensivo antes que más daño.`,why:`Muertes por partida: ${f1(dl)} cuando pierdes y ${f1(dw)} cuando ganas.`});
+    if(dl-dw>=2.5)T.push({id:'wld',lvl:2,m:null,txt:'',why:`Muertes por partida: ${f1(dl)} cuando pierdes y ${f1(dw)} cuando ganas.`});
     if(gw-gl>=90)T.push({id:'wlg',lvl:1,m:14,txt:`Cuando pierdes, tu oro por minuto cae a ${Math.round(gl)}; cuando ganas, sube a ${Math.round(gw)}. Si la partida va mal, no dejes de farmear las oleadas que llegan a tu lado del mapa.`,why:`Oro por minuto: ${Math.round(gl)} cuando pierdes y ${Math.round(gw)} cuando ganas.`})}
   const lg=R.filter(r=>r.d>=2400),sh=R.filter(r=>r.d<2400);
   if(lg.length>=3&&sh.length>=3){const a=lg.filter(r=>r.win).length/lg.length,b=sh.filter(r=>r.win).length/sh.length;
@@ -1050,7 +1058,17 @@ function yoAnalyze(){
   const b0=A.bins[0];if(b0.ex>=2&&b0.r>=1.3)T.push({id:'d0',lvl:2,m:2,txt:`Ojo en la línea: sueles morir ${f1(b0.r)} veces antes del minuto 10. Si el rival tiene más vida o control, juega detrás de tus creeps y pide ayuda antes de pelear.`,why:`${f1(b0.r)} muertes por partida entre el minuto 0 y 10.`});
   const wb=A.bins.slice(1).filter(x=>x.ex>=2&&x.r>=1.5).sort((x,y)=>y.r-x.r)[0];
   if(wb)T.push({id:'d'+wb.a,lvl:2,m:wb.a-1,txt:`Se acerca el tramo donde más mueres, del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}. Antes de farmear lejos, mira el minimapa y juega cerca de tu equipo o con visión.`,why:`${f1(wb.r)} muertes por partida del minuto ${wb.a}${wb.b<999?' al '+wb.b:' en adelante'}.`});
-  const rep=Pm.flatMap(m=>Object.entries(m.kb||{}).filter(([k,c])=>c>=4).map(([k,c])=>({h:npcName(k)||k,c})));
+  const BD=Pm.map(m=>m.bd).filter(Boolean),nb=BD.length,un=nb===1?' (1 partida analizada)':` (${nb} partidas analizadas)`;
+  if(nb){const SD=BD.reduce((x,b)=>x+b.sd,0),FD=BD.reduce((x,b)=>x+b.fd,0),ED=BD.reduce((x,b)=>x+b.ed,0),tot=SD+FD;A.bdx={SD,FD,ED,nb};
+    if(SD>=2&&SD/Math.max(1,tot)>=.25)T.push({id:'solo',lvl:2,m:15,txt:'Te cazan cuando farmeas solo. Antes de ir a una zona lejana, cuenta a los rivales en el minimapa: si faltan dos o más, farmea del lado de tus torres o junto a un compañero.',why:`${SD} de tus ${tot} muertes fueron sin una pelea cerca: te encontraron solo${un}.`});
+    if(ED>=2)T.push({id:'early',lvl:1,m:14,txt:'En las peleas, no entres primero: espera a que entre tu iniciador y quédate a la distancia de tus habilidades.',why:`${ED} veces caíste al inicio de una pelea${un}.`});
+    const V=BD.flatMap(b=>b.val||[]);if(V.length){const a=Math.min(...V.map(v=>v[0]));T.push({id:'val',lvl:1,m:a,txt:'Entre peleas no te quedes con el grupo: vuelve a la oleada o al campamento más cercano y sigue farmeando.',why:`Dejas de farmear en estos tramos: ${V.slice(0,3).map(v=>`minuto ${v[0]} al ${v[1]} (${v[2]} últimos golpes)`).join('; ')}${un}.`})}
+    const KF=BD.filter(b=>b.kt&&b.kt.c>=3);if(KF.length){const ph=KF.filter(b=>b.kt.phys).length>=KF.length/2;T.push({id:'defs',lvl:2,m:15,txt:ph?'Si un rival que pega físico ya te mató dos o tres veces, cambia tu siguiente compra: Ghost Scepter o Heaven\'s Halberd, y más tarde armadura.':'Si un rival que pega con magia ya te mató dos o tres veces, cambia tu siguiente compra: BKB o Pipe.',why:`Un mismo rival te mató 3 o más veces: ${KF.slice(0,3).map(b=>`${b.kt.h} (${b.kt.c})`).join(', ')}${un}.`})}
+    const C=BD.flatMap(b=>b.cnt||[]);
+    if(C.includes('midas'))T.push({id:'midas',lvl:1,m:11,txt:'Si tu Hand of Midas no va a llegar antes del minuto 12, o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.',why:`Compraste Hand of Midas tarde y con tu equipo abajo en oro${un}.`});
+    if(C.includes('heal'))T.push({id:'heal',lvl:1,m:18,txt:'Si el rival se cura mucho en las peleas, alguien de tu equipo necesita Spirit Vessel o Shiva\'s Guard.',why:`El rival se curaba en las peleas y tu equipo no compró nada para cortarlo${un}.`});
+    if(C.includes('inv'))T.push({id:'inv',lvl:1,m:16,txt:'Si un rival se vuelve invisible, lleva Dust of Appearance y pide sentries.',why:`El rival tenía invisibilidad y tu equipo casi no llevó detección${un}.`})}
+  const rep=nb?[]:Pm.flatMap(m=>Object.entries(m.kb||{}).filter(([k,c])=>c>=4).map(([k,c])=>({h:npcName(k)||k,c})));
   if(rep.length)T.push({id:'kill',lvl:2,m:16,txt:'Si un mismo rival ya te mató tres veces, deja de ir a pelearle solo: compra algo contra su daño y muévete con tu equipo.',why:`Un mismo rival te mata una y otra vez: ${rep.slice(0,3).map(x=>`${x.h} te mató ${x.c} veces en una partida`).join('; ')}.`});
   if(core&&A.lh10!=null&&A.lh10<LHT[A.pos]*.8&&!seen.has('lhpm'))T.push({id:'lh',lvl:1,m:4,txt:`Tus últimos golpes al minuto 10 suelen ser ${Math.round(A.lh10)} y la meta es ${LHT[A.pos]}. Prioriza el último golpe a cada creep antes que pegarle al héroe rival.`,why:`${Math.round(A.lh10)} últimos golpes al minuto 10 (meta ${LHT[A.pos]}).`});
   if(core&&A.le!=null&&A.le<60)T.push({id:'lane',lvl:1,m:6,txt:`Tu fase de línea rinde poco: sacas el ${Math.round(A.le)}% del oro posible. Si la línea está perdida, pide rotación o cambia a farmear la jungla cercana.`,why:`Eficiencia de línea del ${Math.round(A.le)}% al minuto 10.`});
@@ -1079,6 +1097,7 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre la libreta en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
   <details${id?'':' open'}><summary>¿Dónde encuentro mi ID?</summary><ol><li>En Dota 2 abre tu perfil: el número que aparece como <b>ID de amigo</b> es el que va aquí.</li><li>En la configuración de Dota (Opciones → Social) activa <b>Exponer datos públicos de partidas</b>. Sin eso, OpenDota no ve tus partidas.</li><li>También sirve pegar el enlace de tu perfil de Dotabuff, OpenDota o Steam.</li></ol></details></section>`;
+  if(YB.bd)o+=`<section class="tn yo bd" id="bdBox"><div class="rh2" style="margin-bottom:4px"><h2 style="margin:0">Desglose de partida</h2><button class="btn ghost" data-bdx="1">Cerrar</button></div>${YB.bd.html}</section>`;
   if(!A)return o;
   const P=A.pos,sup=P>=4,wr=Math.round(A.w/A.n*100);
   const card=(l,v,t,bad)=>`<div class="yc${bad?' bad':''}"><small>${l}</small><b>${v}</b>${t?`<em>${t}</em>`:''}</div>`;
@@ -1102,8 +1121,101 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   const IT=Object.entries(A.items);
   if(IT.length)o+=`<section class="tn yo"><h2>Tus tiempos de ítems frente a rango alto</h2><p class="note" style="margin:0 0 6px">Referencia: ${REFTXT}. No es la guía: la guía dice desde cuándo juntar oro.</p>${IT.map(([h,L])=>`<h3>${esc(h)}</h3><ul>${L.map(x=>`<li class="${x.act-x.t>=2?'wn':''}">${esc(x.i)}: rango alto minuto ${fm(x.t)}, tú minuto ${Math.round(x.act)}${x.n>1?` (${x.n} partidas)`:''}.</li>`).join('')}</ul>`).join('')}</section>`;
   o+=`<section class="tn yo"><h2>Tus héroes</h2><div class="ytab">${A.heroes.slice(0,10).map(x=>{const lo=Object.entries(x.pct||{}).sort((a,b)=>a[1]-b[1])[0];return`<div><b>${esc(x.h)}</b><span>${x.n} ${x.n>1?'partidas':'partida'}</span><span class="${x.w/x.n>=.5?'ok':'r0'}">${Math.round(x.w/x.n*100)}% victorias</span><span>${f1(x.k/x.n)} / ${f1(x.d/x.n)} / ${f1(x.a/x.n)}${lo&&x.n>=2?`<small class="ym">más bajo: ${esc(BM.find(y=>y[0]===lo[0])[2].toLowerCase())} (${Math.round(lo[1]*100)})</small>`:''}</span></div>`}).join('')}</div>
-  <h3>Partidas recientes</h3><div class="ytab">${(YO.R||[]).slice(0,20).map(r=>`<div><b class="${r.win?'ok':'r0'}">${r.win?'Victoria':'Derrota'}</b><span>${esc(hName(r.h))}${NOTURBO.has(r.gm)?' · Turbo/evento':''}</span><span>${r.k} / ${r.de} / ${r.a}</span><span>${Math.round(r.d/60)} min · <a href="https://www.opendota.com/matches/${r.id}" target="_blank" rel="noopener">ver</a></span></div>`).join('')}</div></section>`;
+  <h3>Partidas recientes</h3><p class="note" style="margin:0 0 4px">Toca «Desglose» para ver por qué ganaste o perdiste esa partida y qué hacer distinto.</p><div class="ytab">${(YO.R||[]).slice(0,20).map(r=>`<div><b class="${r.win?'ok':'r0'}">${r.win?'Victoria':'Derrota'}</b><span>${esc(hName(r.h))}${NOTURBO.has(r.gm)?' · Turbo/evento':''}</span><span>${r.k} / ${r.de} / ${r.a}</span><span>${Math.round(r.d/60)} min${YO.M[r.id]?.parsed?' · <b class="ok">detalle</b>':''} <button class="btn ghost sm" data-bd="${r.id}">Desglose</button></span></div>`).join('')}</div></section>`;
   return o}
+
+// ===== Desglose de una partida (todo en la página, con las reglas de abajo)
+const itN=k=>YOC.it?.[k]?.[0]||k.replace(/_/g,' ');
+const itC=k=>YOC.it?.[k]?.[1]||0;
+const mm=t=>{const s=Math.max(0,Math.round(t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const physH=n=>{const h=HN[n];return h?h.t.fis>=h.t.mag:true};
+const DEF_FIS=['ghost','heavens_halberd','blade_mail','shivas_guard','assault','crimson_guard','solar_crest','platemail','butterfly','manta'];
+const DEF_MAG=['black_king_bar','pipe','hood_of_defiance','eternal_shroud','glimmer_cape','mage_slayer','lotus_orb','cloak'];
+const HEALIT=['guardian_greaves','mekansm','holy_locket'];
+const ANTIHEAL=['spirit_vessel','shivas_guard','eye_of_skadi','urn_of_shadows'];
+const INVIT=['silver_edge','invis_sword','shadow_amulet','glimmer_cape'];
+const DETECT=['dust','ward_sentry','gem'];
+function bdCore(m,acc,slot){
+  const ps=m.players||[],me=ps.find(x=>String(x.account_id)===String(acc))||ps.find(x=>x.player_slot===slot);if(!me)return null;
+  const rad=me.player_slot<128,mine=ps.filter(x=>(x.player_slot<128)===rad),foe=ps.filter(x=>(x.player_slot<128)!==rad),hn=p=>hName(p.hero_id);
+  const win=me.win!=null?!!me.win:(rad===m.radiant_win),parsed=!!(m.version||m.od_data?.has_parsed),dur=m.duration||0,F={win,parsed,dur,hero:hn(me),rad};
+  if(!parsed)return F;
+  const adv=(m.radiant_gold_adv||[]).map(v=>rad?v:-v);F.adv=adv;
+  const TF=(m.teamfights||[]).map(t=>({a:t.start,b:t.end,dd:t.deaths}));
+  // Muertes: quién, si fue en pelea o solo, y si caíste al inicio de la pelea
+  const npc=YOC.h?.[me.hero_id]?.[1];
+  let dl=Array.isArray(me.deaths_log)?me.deaths_log:ps.flatMap(o=>(o.kills_log||[]).filter(k=>k.key===npc).map(k=>({time:k.time,key:YOC.h?.[o.hero_id]?.[1]||''})));
+  F.deaths=dl.map(d=>{const f=TF.find(t=>d.time>=t.a-10&&d.time<=t.b+10),k=/^npc_dota_hero_/.test(d.key)?npcName(d.key):(/creep|neutral/.test(d.key)?'creeps':/tower|fort|rax/.test(d.key)?'una torre':'otro');
+    return{t:d.time,k,fight:!!f,early:!!f&&(d.time-f.a)<=Math.max(12,(f.b-f.a)*.35)}});
+  const kc={};F.deaths.forEach(d=>{if(d.k&&d.k!=='creeps'&&d.k!=='otro'&&d.k!=='una torre')kc[d.k]=(kc[d.k]||0)+1});
+  const top=Object.entries(kc).sort((a,b)=>b[1]-a[1])[0];F.kt=top?{h:top[0],c:top[1],phys:physH(top[0]),t3:(F.deaths.filter(d=>d.k===top[0])[2]||{}).t}:null;
+  F.sd=F.deaths.filter(d=>!d.fight&&d.k!=='creeps').length;F.fd=F.deaths.filter(d=>d.fight).length;F.ed=F.deaths.filter(d=>d.early).length;
+  // Farm por minuto y "valles" (3+ minutos casi sin farmear después del minuto 8)
+  const lh=me.lh_t||[],dl1=lh.map((v,i)=>i?v-lh[i-1]:0);F.lhm=dl1;
+  const med=(a=>{a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0})(dl1.slice(5));
+  F.val=[];let s0=null;for(let i=9;i<=dl1.length;i++){const low=i<dl1.length&&dl1[i]<=Math.max(1,med*.35);if(low&&s0==null)s0=i;if(!low&&s0!=null){if(i-s0>=3)F.val.push({a:s0-1,b:i-1,n:lh[i-1]-lh[s0-1],f:TF.filter(t=>t.a>=(s0-1)*60&&t.a<(i-1)*60).length,d:F.deaths.filter(d=>d.t>=(s0-1)*60&&d.t<(i-1)*60).length});s0=null}}
+  F.lh10=lh[10]??null;F.g10=(me.gold_t||[])[10]??null;
+  const opp=foe.filter(o=>o.lane===me.lane&&me.lane&&me.lane<4);F.lane=opp.map(o=>({h:hn(o),lh10:(o.lh_t||[])[10]??null,g10:(o.gold_t||[])[10]??null})).filter(l=>l.lh10||l.g10);
+  // Compras
+  const fb=(p,k)=>{const e=(p.purchase_log||[]).find(x=>x.key===k);return e?e.time:null};
+  F.buys=(me.purchase_log||[]).filter(x=>itC(x.key)>=1000&&!/^recipe_/.test(x.key)).filter((x,i,a)=>a.findIndex(y=>y.key===x.key)===i).map(x=>({k:x.key,t:x.time}));
+  const ref=(REF[F.hero]||{});F.late=F.buys.map(b=>{const r=Object.keys(ref).find(n=>norm(n)===norm(itN(b.k)));return r?{n:itN(b.k),t:b.t/60,r:ref[r][0]}:null}).filter(x=>x&&x.t-x.r>=3);
+  const firstOf=(P,L)=>{let best=null;P.forEach(p=>L.forEach(k=>{const t=fb(p,k);if(t!=null&&(best==null||t<best.t))best={t,k,h:hn(p)}}));return best};
+  F.cnt=[];
+  if(F.kt&&F.kt.c>=3){const L=F.kt.phys?DEF_FIS:DEF_MAG,g=firstOf([me],L),due=F.kt.t3||0,ki=foe.find(o=>hn(o)===F.kt.h),kit=ki?(ki.purchase_log||[]).filter(x=>itC(x.key)>=2000&&x.time<=due+120).map(x=>itN(x.key)):[];
+    F.cnt.push({id:'def',ok:g&&g.t<=due+240,txt:`${F.kt.h} te mató ${F.kt.c} veces y pega sobre todo ${F.kt.phys?'físico':'con magia'}${kit.length?` (ya tenía ${yl([...new Set(kit)].slice(0,3))})`:''}. ${g?`Compraste ${itN(g.k)} al ${mm(g.t)}${g.t>due+240?`, tarde: la tercera muerte fue al ${mm(due)}`:', a tiempo'}.`:`No compraste defensa ${F.kt.phys?'física (Ghost Scepter, Heaven\'s Halberd, Blade Mail o armadura)':'mágica (BKB, Pipe, Eternal Shroud o Glimmer Cape)'}; desde la tercera muerte (${mm(due)}) era el momento.`}`,fix:F.kt.phys?`Contra ${F.kt.h}: Ghost Scepter o Heaven's Halberd apenas te mate 2 o 3 veces; más tarde, armadura (Shiva's Guard o Assault Cuirass).`:`Contra ${F.kt.h}: BKB o Pipe apenas te mate 2 o 3 veces.`})}
+  const fInv=firstOf(foe,INVIT),fHeal=firstOf(foe,HEALIT);
+  if(fInv){const g=firstOf(mine,DETECT.filter(k=>k!=='ward_sentry')),sen=mine.reduce((x,p)=>x+(p.sen_placed||0),0);if(!g&&sen<6)F.cnt.push({id:'inv',ok:false,txt:`${fInv.h} compró ${itN(fInv.k)} (${mm(fInv.t)}) y tu equipo casi no llevó detección (${sen} sentries, sin Dust ni Gem).`,fix:'Si un rival se vuelve invisible, lleva Dust of Appearance en tu inventario y pide sentries.'})}
+  if(fHeal){const g=firstOf(mine,ANTIHEAL);F.cnt.push({id:'heal',ok:!!g&&g.t<=fHeal.t+420,txt:`${fHeal.h} compró ${itN(fHeal.k)} (${mm(fHeal.t)}): el rival se curaba en las peleas. ${g?`${g.h} compró ${itN(g.k)} al ${mm(g.t)}.`:'Nadie en tu equipo compró algo para cortar curación.'}`,fix:'Contra curación en peleas: Spirit Vessel (support) o Shiva\'s Guard (core).'})}
+  const mid=fb(me,'hand_of_midas');if(mid!=null){const a=adv[Math.floor(mid/60)]??0;if(mid>=13*60&&a<=-1500)F.cnt.push({id:'midas',ok:false,txt:`Compraste Hand of Midas al ${mm(mid)} con tu equipo ${Math.round(-a/100)/10}k de oro abajo: a esa altura ya casi no se paga.`,fix:'Si la Midas no llega antes del minuto 12 o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.'})}
+  F.obs=me.obs_placed||0;F.stk=me.camps_stacked||0;F.sen=me.sen_placed||0;
+  // Por qué ganaste o perdiste: equipo + tu parte
+  const kd=p=>`${p.kills}/${p.deaths}/${p.assists}`,star=[...foe].sort((a,b)=>(b.net_worth||0)-(a.net_worth||0))[0],mstar=[...mine].sort((a,b)=>(b.net_worth||0)-(a.net_worth||0))[0];
+  const swing=[];for(let i=5;i<adv.length;i+=5){const d=adv[i]-adv[i-5];swing.push({a:i-5,b:i,d})}const worst=[...swing].sort((x,y)=>x.d-y.d)[0],best=[...swing].sort((x,y)=>y.d-x.d)[0];
+  F.why=[];const P=[],teamD=mine.reduce((x,p)=>x+p.deaths,0);
+  if(!win){if(star)P.push(`${hn(star)} del rival terminó ${kd(star)} con ${Math.round((star.net_worth||0)/1000)}k de oro: el rival jugó alrededor de él.`);
+    if(worst&&worst.d<-2500)P.push(`La partida se fue entre el minuto ${worst.a} y ${worst.b}: tu equipo perdió ${Math.round(-worst.d/100)/10}k de ventaja de oro${(()=>{const n=F.deaths.filter(d=>d.t>=worst.a*60&&d.t<worst.b*60).length;return n?` y ahí moriste ${n} ${n>1?'veces':'vez'}`:''})()}.`);
+    if(m.throw&&m.throw>=5000)P.push(`Tu equipo llegó a ir ${Math.round(m.throw/1000)}k arriba y la perdió: faltó cerrar la partida.`)}
+  else{if(mstar)P.push(`${hn(mstar)} de tu equipo terminó ${kd(mstar)} con ${Math.round((mstar.net_worth||0)/1000)}k de oro.`);
+    if(best&&best.d>2500)P.push(`La partida se ganó entre el minuto ${best.a} y ${best.b}: tu equipo sumó ${Math.round(best.d/100)/10}k de ventaja de oro.`);
+    if(m.comeback&&m.comeback>=5000)P.push(`Tu equipo remontó ${Math.round(m.comeback/1000)}k de desventaja.`)}
+  if(teamD&&me.deaths/teamD>=.28)P.push(`Tú tuviste ${me.deaths} de las ${teamD} muertes de tu equipo (${Math.round(me.deaths/teamD*100)}%).`);
+  F.why=P;F.kda=kd(me);F.nw=me.net_worth;F.teams={mine:mine.map(p=>({h:hn(p),kda:kd(p),nw:p.net_worth,me:p===me})),foe:foe.map(p=>({h:hn(p),kda:kd(p),nw:p.net_worth}))};
+  // Qué hacer distinto (concreto)
+  const D=[];
+  if(F.kt&&F.kt.c>=3)D.push(F.cnt.find(c=>c.id==='def')?.fix);
+  if(F.sd>=2)D.push(`Moriste ${F.sd} ${F.sd>1?'veces':'vez'} sin pelea cerca (te cazaron solo${F.deaths.filter(d=>!d.fight&&d.k!=='creeps').map(d=>' al '+mm(d.t)).slice(0,3).join(',')}). Antes de farmear lejos, cuenta a los rivales en el minimapa: si faltan 2 o más, farmea del lado de tus torres o junto a un compañero.`);
+  if(F.ed>=2)D.push(`En ${F.ed} peleas caíste al inicio. Entra después de que entre tu iniciador y quédate a la distancia de tus habilidades, no delante.`);
+  F.val.filter(v=>v.b-v.a>=3).slice(0,2).forEach(v=>D.push(`Del minuto ${v.a} al ${v.b} casi no farmeaste (${v.n} últimos golpes)${v.f?`: hubo ${v.f} ${v.f>1?'peleas':'pelea'}`:''}${v.d?` y moriste ${v.d} ${v.d>1?'veces':'vez'}`:''}. Entre peleas, vuelve a la oleada o al campamento más cercano en lugar de quedarte con el grupo.`));
+  F.cnt.filter(c=>!c.ok&&c.id!=='def').forEach(c=>D.push(c.fix));
+  F.late.slice(0,2).forEach(x=>D.push(`${x.n} llegó al ${mm(x.t*60)}; en rango alto llega cerca del minuto ${Math.round(x.r)}.`));
+  F.todo=D.filter(Boolean);
+  return F}
+function bdCompact(F){if(!F||!F.parsed)return null;return{sd:F.sd,fd:F.fd,ed:F.ed,kt:F.kt?{h:F.kt.h,c:F.kt.c,phys:F.kt.phys}:null,val:F.val.map(v=>[v.a,v.b,v.n]),cnt:F.cnt.filter(c=>!c.ok).map(c=>c.id)}}
+function bdChart(vals,fmtv,cls,marks){const mx=Math.max(1,...vals.map(v=>Math.abs(v))),neg=vals.some(v=>v<0);
+  return`<div class="bdc${neg?' neg':''}">${vals.map((v,i)=>`<span title="min ${i}: ${fmtv(v)}" class="${v<0?'n':''}${marks&&marks.has(i)?' mk':''}" style="--h:${Math.round(Math.abs(v)/mx*100)}%"></span>`).join('')}</div><div class="bdx">${vals.map((v,i)=>`<span>${i%5===0?i:''}</span>`).join('')}</div>`}
+function bdHTML(F,id){if(!F)return'<p class="err">No encontré tu jugador en esa partida.</p>';
+  let o=`<div class="bdh"><b class="${F.win?'ok':'r0'}">${F.win?'Victoria':'Derrota'}</b> con ${esc(F.hero)} · ${Math.round(F.dur/60)} min${F.kda?` · ${F.kda}`:''} <a href="https://www.opendota.com/matches/${id}" target="_blank" rel="noopener">ver en OpenDota</a></div>`;
+  if(!F.parsed)return o+`<p class="note">Esta partida todavía no tiene análisis detallado en OpenDota, así que no hay minuto de muertes, compras ni farm. Ya lo pedí: vuelve a abrirla en unos minutos.</p>`;
+  if(F.why.length)o+=`<h3>${F.win?'Por qué ganaste':'Por qué perdiste'}</h3><ul>${F.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(F.todo.length)o+=`<h3>Qué hacer distinto</h3><ul class="wk">${F.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  o+=`<h3>Ventaja de oro de tu equipo</h3>${bdChart(F.adv,v=>(v>0?'+':'')+Math.round(v/100)/10+'k','',null)}`;
+  const dm=new Set(F.deaths.map(d=>Math.floor(d.t/60)+1));
+  o+=`<h3>Tu farm por minuto</h3><p class="note" style="margin:0 0 4px">Últimos golpes en cada minuto; en rojo, los minutos en que moriste.</p>${bdChart(F.lhm,v=>v+' últimos golpes','',dm)}`;
+  if(F.lh10!=null)o+=`<p class="note" style="color:var(--ink)">Al minuto 10: ${F.lh10} últimos golpes y ${F.g10!=null?Math.round(F.g10/100)/10+'k de oro':''}.${F.lane.length?' En tu línea: '+F.lane.map(l=>`${esc(l.h)} ${l.lh10??'–'} golpes${l.g10!=null?' y '+Math.round(l.g10/100)/10+'k':''}`).join('; ')+'.':''}</p>`;
+  o+=`<p class="note" style="color:var(--ink)">Campamentos apilados: ${F.stk} · Observers: ${F.obs} · Sentries: ${F.sen}.</p>`;
+  o+=`<h3>Tus muertes (${F.deaths.length})</h3><div class="bdd">${F.deaths.map(d=>`<span class="${d.fight?'':'solo'}">${mm(d.t)} · ${esc(d.k||'?')}${d.fight?(d.early?' · al inicio de una pelea':' · en pelea'):' · solo'}</span>`).join('')}</div>`;
+  if(F.cnt.length)o+=`<h3>Compras frente al rival</h3><ul>${F.cnt.map(c=>`<li class="${c.ok?'':'wn'}">${esc(c.txt)}</li>`).join('')}</ul>`;
+  o+=`<h3>Tus compras</h3><p class="bdb">${F.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p>`;
+  o+=`<div class="teams bdt"><div><h3>Tu equipo</h3>${F.teams.mine.map(p=>`<p${p.me?' class="me"':''}>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div><div><h3>Rival</h3>${F.teams.foe.map(p=>`<p>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div></div>`;
+  return o}
+async function bdOpen(id){const r=(YO.R||[]).find(x=>String(x.id)===String(id));YB.bd={id,html:'<p class="ymsg">Leyendo la partida…</p>'};rerYo();
+  setTimeout(()=>document.getElementById('bdBox')?.scrollIntoView({behavior:'smooth',block:'start'}),50);
+  try{await odConst();const m=await odGet('matches/'+id),F=bdCore(m,YO.id,r?.slot);YB.bd={id,html:bdHTML(F,id)};
+    if(F&&!F.parsed)fetch(OD_API+'request/'+id,{method:'POST'}).catch(()=>{});
+    if(F&&F.parsed&&YO.M[id]){YO.M[id].bd=bdCompact(F);YO.A=yoAnalyze();yoSave()}}
+  catch(e){YB.bd={id,html:`<p class="err">${esc(yoErr(e))}</p>`}}
+  rerYo();setTimeout(()=>document.getElementById('bdBox')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
 
 function render(){
   if(!roles().includes(st.rol))st.rol=roles()[0]||'';
@@ -1221,6 +1333,8 @@ document.addEventListener('click',e=>{
   else if(t.dataset.pick){if(D.rp){D[t.dataset.side==='en'?'en':'me'][D.rp-1]=t.dataset.pick;dSave();render()}}
   else if(t.id==='yoGo'){const id=parseId($('#yoId')?.value);if(!id){toast('Escribe tu ID de amigo (solo números) o el enlace de tu perfil');return}YB.inp='';yoLoad(id)}
   else if(t.id==='yoParse')yoParse();
+  else if(t.dataset.bd)bdOpen(t.dataset.bd);
+  else if(t.dataset.bdx){YB.bd=null;render()}
   else if(t.id==='yoLink')copy(APP_URL+'?id='+YO.id+'#yo','Enlace copiado: al abrirlo carga tus partidas');
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
   else if(t.id==='yoDel')dialog(`<h2>¿Olvidar tu ID?</h2><p>Se borran tu ID y el análisis de tus partidas de este dispositivo.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Olvidar</button></div>`,()=>{Object.assign(YO,{id:'',P:null,R:[],M:{},at:0,A:null});YB.inp='';YB.err='';yoSave();render()});
