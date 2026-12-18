@@ -1,0 +1,59 @@
+# Construye el lector de repeticiones (.dem) para el navegador y guarda
+# dem/demparse.js y dem/demparse_bg.wasm en el repositorio.
+name: Lector de repeticiones
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wasm/**"
+      - ".github/workflows/demparse.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demparse
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Rust para WebAssembly
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+
+      - name: Cache de Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/registry
+            wasm/target
+          key: demparse-${{ hashFiles('wasm/Cargo.toml', 'wasm/Cargo.lock') }}
+
+      - name: Instalar wasm-bindgen
+        run: |
+          if ! wasm-bindgen --version 2>/dev/null | grep -q "0.2.130"; then
+            cargo install wasm-bindgen-cli --version 0.2.130 --locked --force
+          fi
+
+      - name: Compilar
+        working-directory: wasm
+        run: |
+          cargo build --release --lib --target wasm32-unknown-unknown
+          wasm-bindgen --target web --no-typescript --out-dir ../dem --out-name demparse target/wasm32-unknown-unknown/release/demparse.wasm
+          ls -la ../dem
+
+      - name: Guardar el lector en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dem/demparse.js dem/demparse_bg.wasm
+          if git diff --cached --quiet; then echo "Sin cambios"; else git commit -m "Lector de repeticiones: compilado automático" && git push; fi
