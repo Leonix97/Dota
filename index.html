@@ -469,7 +469,7 @@ const CND={
   x9:x=>x.badTF||x.lc.length>=2?true:null,
   x10:x=>x.fr.length&&x.ST.slice(0,2).some(s=>s.k==='pick'||s.k==='split')?`Caza a ${TNM(x.fr)} e ignora al resto: separar al rival y matarlo de a uno gana esta partida.`:null,
   x11:x=>x.mg>=.6?`El rival pega el ${Math.round(x.mg*100)}% con magia: BKB o Consecrated Wraps.`:x.mg<=.4?`El rival pega el ${Math.round((1-x.mg)*100)}% físico: armadura, como Shiva's Guard o Assault Cuirass.`:null,
-  x26:x=>!x.myPos?true:x.har.length?null:x.LO.length?`En tu línea, contra ${TNM(x.LO)}, no hay mucho desgaste: el Magic Stick puede esperar al mid game.`:true,
+  x26:x=>{if(!x.myPos)return true;const sp=x.LO.filter(h=>SPAM.has(h.n));return sp.length?`En tu línea ${TNM(sp)} ${TPLR(sp,'lanza','lanzan')} muchas habilidades: el Magic Stick sí conviene. Cómpralo temprano y pásalo a Magic Wand.`:x.LO.length?`En tu línea, contra ${TNM(x.LO)}, no hay mucho spam de habilidades: el Magic Stick puede esperar al mid game.`:true},
   c33:x=>!x.myPos?true:x.har.length?`${TPLR(x.har,'Tu rival de línea','Tus rivales de línea')} ${TNM(x.har)} ${TPLR(x.har,'desgasta','desgastan')} mucho: sal con puños de fuerza para doble Bracer y juega pasivo al inicio.`:null,
   c37:x=>x.fr.length?`La Blink vale en esta partida: hay objetivos para saltar (${TNM(x.fr)}).`:`La Blink no es prioridad: el rival no tiene héroes frágiles a los que saltar. Aghanim directo da más daño y vida.`,
   c38:x=>x.lc.length?`${TNM(x.lc)} ${TPLR(x.lc,'pega','pegan')} fuerte con golpes: suma armadura; mucha fuerza sin armadura te deja frágil.`:null,
@@ -1036,8 +1036,8 @@ function draftVoice(IK){
   const myPos=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,myH=myPos?HN[D.me[D.mine]]:null,core=myPos&&myPos<=3,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   const tag={inv:'inv',evd:'evd',ilu:'ilu',reg:'reg',pas:'pas'};
   if(myPos){const IP=itemPhases(en,D.en,myH,myPos,D.me),vz=t=>t.replace(/\*\*/g,'').replace(/\s*\([^)]*\)/g,'').replace(/\s+\./g,'.').trim();
-    if(IP.linea[0])E.push({id:'dv-il',due:-50,end:20,pri:0,txt:'Ítems para tu línea. '+vz(IP.linea[0])});
-    {const ex=IP.linea.slice(1).filter(t=>!/Midas/.test(t)).slice(0,2);if(ex.length)E.push({id:'dv-il2',due:75,end:300,pri:1,txt:vz(ex.join(' '))})}
+    {const st=IP.linea.find(t=>/^\*\*Magic Stick/.test(t)),f=IP.linea[0]===st?null:IP.linea[0];if(f||st)E.push({id:'dv-il',due:-50,end:20,pri:0,txt:'Ítems para tu línea. '+vz([f,st].filter(Boolean).join(' ')).replace(/, así que se carga rápido y te devuelve vida y maná en la línea y en las peleas/,': se carga rápido')})}
+    {const ex=IP.linea.slice(1).filter(t=>!/Midas|^\*\*Magic Stick/.test(t)).slice(0,2);if(ex.length)E.push({id:'dv-il2',due:75,end:300,pri:1,txt:vz(ex.join(' '))})}
     {const mdl=IP.linea.find(t=>/Midas/.test(t));if(mdl)E.push({id:'dv-midas',due:450,end:660,pri:1,txt:vz(mdl)})}
     if(IP.mid[0])E.push({id:'dv-im',due:540,end:840,pri:1,txt:'Ítems para el medio juego. '+vz(IP.mid[0])});
     if(IP.late[0])E.push({id:'dv-ifin',due:1380,end:1740,pri:1,txt:'Ítems para el final. '+vz(IP.late.slice(0,2).join(' '))});
@@ -1159,6 +1159,7 @@ function laneHit(h,Aa,Ba){if(h.when!=='linea')return{ph:h.when||'all',r:h.r};con
 function phList(items,cls){const G={};items.forEach(x=>(G[x.ph]=G[x.ph]||[]).push(x));
   return['linea','mid','late','all'].filter(k=>G[k]).map(k=>`<div class="phg"><span class="phl ${k}">${PHN[k][0]}${PHN[k][1]?` <small>${PHN[k][1]}</small>`:''}</span><ul class="${cls}">${G[k].map(x=>`<li${x.c?` class="${x.c}"`:''}>${x.h}</li>`).join('')}</ul></div>`).join('')}
 // Ítems por etapa, según tu héroe, tu posición y tu línea
+const SPAM=new Set(['Kez','Oracle','Ogre Magi','Bristleback','Zeus','Skywrath Mage','Silencer','Leshrac','Queen of Pain','Lina','Puck','Timbersaw','Huskar','Death Prophet','Jakiro','Dazzle','Venomancer','Windranger','Batrider','Ember Spirit','Void Spirit','Storm Spirit','Invoker','Tinker','Pugna','Disruptor','Hoodwink','Snapfire','Shadow Demon','Witch Doctor','Lich','Necrophos','Grimstroke','Crystal Maiden','Muerta','Earth Spirit','Weaver','Nature\'s Prophet']);
 const RAD=new Set(['Spectre','Phantom Lancer','Naga Siren','Wraith King','Razor','Underlord','Medusa','Arc Warden','Night Stalker','Lifestealer']);
 const STAT={str:'Bracer',agi:'Wraith Band',int:'Null Talisman',uni:'Bracer o Wraith Band'};
 function itemPhases(O,Oa,myH,myPos,Fa){
@@ -1168,8 +1169,9 @@ function itemPhases(O,Oa,myH,myPos,Fa){
   // Línea
   const lp={1:[3,4],5:[3,4],3:[1,5],4:[1,5],2:[2]}[myPos]||[],LO=myPos?lp.map(p=>HN[Oa[p-1]]).filter(Boolean):O.filter(h=>h.t.ear>=3);
   const har=LO.filter(h=>h.t.ear>=2),st=myH?(STAT[ATTR[myH.n]]||'Bracer'):'ítem de atributo (Bracer, Wraith Band o Null Talisman)',sts=myH?st.replace(/(Bracer|Wraith Band|Null Talisman)/g,'$1s'):'ítems de atributo (Bracer, Wraith Band o Null Talisman)';
-  if(har.length)P.linea.push(`${myPos?'En tu línea vas contra':'Fuertes en línea:'} **${N(har)}**, que ${pl(har.length,'desgasta','desgastan')} mucho. `+both(`${har.length>=2?'**2 '+sts+'**':'**'+(myH?'1 ':'un ')+st+'**'} y **Magic Stick** (luego Magic Wand) para aguantar`,`**Magic Stick**, Tango y Healing Salve extra; quédate detrás de tu core`));
+  if(har.length)P.linea.push(`${myPos?'En tu línea vas contra':'Fuertes en línea:'} **${N(har)}**, que ${pl(har.length,'desgasta','desgastan')} mucho. `+both(`${har.length>=2?'**2 '+sts+'**':'**'+(myH?'1 ':'un ')+st+'**'} para aguantar`,`Tango y Healing Salve extra; quédate detrás de tu core`));
   else if(myPos&&LO.length)P.linea.push(`Tu línea contra **${N(LO)}** es tranquila: sal con tu inicial normal y prioriza farmear.`);
+  {const sp=LO.filter(h=>SPAM.has(h.n));if(sp.length||har.length)P.linea.push(sp.length?`**Magic Stick** temprano (luego Magic Wand): ${N(sp)} ${pl(sp.length,'lanza','lanzan')} muchas habilidades, así que se carga rápido y te devuelve vida y maná en la línea y en las peleas.`:`**Magic Stick** (luego Magic Wand) te devuelve vida y maná contra el desgaste.`)}
   const mh=har.filter(h=>h.t.mag>=2&&h.t.mag>=h.t.fis);if(mh.length)P.linea.push(`**Infused Raindrops**: bloquea parte del daño mágico de ${N(mh)} en la línea.`);
   const fh=har.filter(h=>h.t.fis>=2&&h.t.fis>h.t.mag&&h.r);if(fh.length&&core!==false)P.linea.push(`**Ring of Protection** o **Orb of Corrosion**: ${N(fh)} ${pl(fh.length,'pega','pegan')} con golpes desde lejos.`);
   const lh=LO.filter(h=>Fh(h,'reg')||h.t.sav>=3);if(lh.length)P.linea.push(`**Urn of Shadows** (luego Spirit Vessel): corta la curación de ${N(lh)}.`);
