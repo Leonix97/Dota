@@ -287,6 +287,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #camM{flex:1 1 260px;margin:0;font-size:14px;line-height:1.3;text-shadow:0 1px 2px #000}.cama{display:flex;gap:6px}.cama .btn{min-height:40px;padding:0 14px}.cama .btn.ghost{color:#fff;border-color:#888}
 .camL{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}.camL:empty{display:none}.camL .cl{border:0;border-radius:99px;padding:4px 10px;font:600 13px Barlow,sans-serif;color:#fff;background:#555}.camL .cl.me{background:#1f8f7a}.camL .cl.en{background:#b8392d}
 .camg{display:inline-flex;align-items:center;gap:6px}
+.tip .dft{margin:6px 0 0;font-size:14px;color:var(--teal);font-weight:600}.tip .dft.no{color:var(--mut);font-weight:500}.tip.na>p:first-child{opacity:.55}
 .hb{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ln);background:var(--bg);color:var(--mut);font-weight:600;text-align:left;padding:0 12px}
 .hb.on{border:0;color:#fff}
 </style>
@@ -443,8 +444,45 @@ function buildFor(P){if(P.type!=='hero')return null;const bs=hb(P.heroe);return 
 function poolFor(P,b){const L=ALLC().filter(live);
   if(P.type==='hero'){const rs=b?[b.rol]:info(P.heroe).rs;return L.filter(c=>(c.alcance==='heroe'&&c.heroe===P.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
   return L.filter(c=>c.alcance==='general'||(P.pos&&c.alcance==='rol'&&posOf(c.rol)===P.pos)||(c.yo&&c.alcance==='heroe'&&c.heroe&&c.heroe===P.nm))}
+// ===== Consejos según el draft =====
+// Cada consejo que depende de los héroes tiene una condición. Con un draft reciente (3 o más rivales):
+// null = no aplica (no se dice), true = aplica tal cual, texto = aplica, dicho con los héroes de este draft.
+const TNM=L=>yl(L.map(h=>h.n)),TPLR=(L,a,b)=>L.length>1?b:a;
+let TCK='',TCX=null;
+function tipCtx(){if(!D.ts||Date.now()-D.ts>3*3600e3)return null;const k=JSON.stringify([D.me,D.en,D.mine]);if(k===TCK)return TCX;TCK=k;
+  const me=teamOf('me'),en=teamOf('en');if(en.length<3){TCX=null;return null}
+  const myPos=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,myH=myPos?HN[D.me[D.mine]]:null,LO=myPos?(LOPP[myPos]||[]).map(p=>HN[D.en[p-1]]).filter(Boolean):[];
+  const pp={1:5,5:1,3:4,4:3}[myPos],partner=pp?HN[D.me[pp-1]]:null,sO=tsum(en),mg=sO.mag/((sO.fis+sO.mag)||1),tsm=L=>L.reduce((x,h)=>x+h.t.tf+h.t.sav*.6,0)/Math.max(1,L.length);
+  const lane=myPos?laneMatch(D.me,D.en).find(m=>m.A.includes(myH.n)):null;
+  TCX={me,en,myPos,myH,LO,partner,mg,lane,har:LO.filter(h=>h.t.ear>=2),fr:en.filter(fragil),tank:en.filter(h=>h.t.tan>=3),heal:en.filter(h=>Fh(h,'reg')||h.t.sav>=3),evd:en.filter(h=>Fh(h,'evd')),ctl:en.filter(h=>h.t.ctl>=3),lc:en.filter(h=>h.t.fis>=3&&h.t.lat>=2),badTF:tsm(en)-tsm(me)>=.5,ST:stratOf(me,en)};return TCX}
+const CND={
+  c4:x=>x.har.length?`Contra ${TNM(x.har)}, que ${TPLR(x.har,'desgasta','desgastan')} mucho en tu línea: prioriza regeneración de vida y no juegues agresivo al inicio.`:x.myPos?null:(()=>{const e=x.en.filter(h=>h.t.ear>=3);return e.length?`Contra héroes que desgastan mucho en línea (${TNM(e)}), prioriza regeneración de vida y no juegues agresivo al inicio.`:null})(),
+  c5:x=>!x.myPos?true:![1,3].includes(x.myPos)?null:!x.partner?true:x.partner.t.ear<=1?`Tu soporte de línea (${x.partner.n}) no genera mucho al inicio: céntrate en farmear y denegar en vez de forzar peleas.`:null,
+  c6:x=>x.myPos===2?null:true,
+  c12:x=>x.fr.length||x.tank.length?`Peleas breves con objetivos claros, decididos antes: ${x.fr.length?`ve por ${TNM(x.fr)}, ${TPLR(x.fr,'que es frágil','que son frágiles')}`:'ve por los héroes débiles'}${x.tank.length?`; iniciar sobre ${TNM(x.tank)}, ${TPLR(x.tank,'que es tanque','que son tanques')}, no tiene sentido`:''}.`:true,
+  c18:x=>x.evd.length&&!(x.myPos>=4)?`Monkey King Bar: ${TNM(x.evd)} ${TPLR(x.evd,'tiene','tienen')} evasión.`:null,
+  c19:x=>x.myPos>=4?null:(x.ctl.length>=2||x.mg>=.55)?`BKB en esta partida: ${x.ctl.length>=2?`${TNM(x.ctl.slice(0,3))} ${TPLR(x.ctl,'tiene','tienen')} mucho control`:''}${x.ctl.length>=2&&x.mg>=.55?' y ':''}${x.mg>=.55?`el rival pega el ${Math.round(x.mg*100)}% con magia`:''}.`:null,
+  c26:x=>x.mg>=.5?`Para resistencia mágica (el rival pega el ${Math.round(x.mg*100)}% con magia), en vez de Pipe considera las envolturas consagradas (Consecrated Wraps).`:null,
+  x5:x=>x.lane&&x.lane.w==='a'?`Tu línea contra ${yl(x.lane.B)} es favorable: si la ganas, empuja la torre para liberar espacio a tu equipo.`:true,
+  x7:x=>{const t=[...new Set([...x.heal,...x.tank])];return t.length&&x.fr.length?`Si en la pelea ${TNM(t)} se ${TPLR(t,'cura y tanquea','curan y tanquean')} mucho, ve por ${TNM(x.fr)}, ${TPLR(x.fr,'que es frágil','que son frágiles')}, o farmea.`:null},
+  x8:x=>x.badTF?`El rival pelea mejor cinco contra cinco (${TNM(x.en.filter(h=>h.t.tf>=3).slice(0,3))}): si además va mejor en ítems, deja de pelear, abre el mapa, farmea y sepáralos.`:x.lc.length>=2?`Al final ${TNM(x.lc)} se hacen muy fuertes: si el rival te supera en ítems, deja de pelear cinco contra cinco, abre el mapa, farmea y sepáralos.`:null,
+  x9:x=>x.badTF||x.lc.length>=2?true:null,
+  x10:x=>x.fr.length&&x.ST.slice(0,2).some(s=>s.k==='pick'||s.k==='split')?`Caza a ${TNM(x.fr)} e ignora al resto: separar al rival y matarlo de a uno gana esta partida.`:null,
+  x11:x=>x.mg>=.6?`El rival pega el ${Math.round(x.mg*100)}% con magia: BKB o Consecrated Wraps.`:x.mg<=.4?`El rival pega el ${Math.round((1-x.mg)*100)}% físico: armadura, como Shiva's Guard o Assault Cuirass.`:null,
+  x26:x=>!x.myPos?true:x.har.length?null:x.LO.length?`En tu línea, contra ${TNM(x.LO)}, no hay mucho desgaste: el Magic Stick puede esperar al mid game.`:true,
+  c33:x=>!x.myPos?true:x.har.length?`${TPLR(x.har,'Tu rival de línea','Tus rivales de línea')} ${TNM(x.har)} ${TPLR(x.har,'desgasta','desgastan')} mucho: sal con puños de fuerza para doble Bracer y juega pasivo al inicio.`:null,
+  c37:x=>x.fr.length?`La Blink vale en esta partida: hay objetivos para saltar (${TNM(x.fr)}).`:`La Blink no es prioridad: el rival no tiene héroes frágiles a los que saltar. Aghanim directo da más daño y vida.`,
+  c38:x=>x.lc.length?`${TNM(x.lc)} ${TPLR(x.lc,'pega','pegan')} fuerte con golpes: suma armadura; mucha fuerza sin armadura te deja frágil.`:null,
+  c41:x=>{const c=x.me.filter(h=>h!==x.myH&&h.t.fis>=2).sort((a,b)=>b.t.fis-a.t.fis)[0];return c?`Bloodlust para ${c.n}, el aliado que más daño físico hace.`:true},
+  x15:x=>x.tank.length>=2?`Contra ${TNM(x.tank)}, muy tanques: primero sé más tanque; la Blink no es prioridad.`:null,
+  x16:x=>x.mg>=.55?`Cuidado: el rival pega el ${Math.round(x.mg*100)}% con magia, que es el counter del Axe.`:true,
+  x17:x=>x.en.some(h=>h.n==='Phantom Assassin')?'Midas y después Blink: contra Phantom Assassin, Midas es lo tradicional.':x.mg>=.55?'Predomina la magia en el rival: Consecrated Wraps antes que Midas o Blink.':true,
+  x19:x=>x.mg>=.5?true:null,
+  x23:x=>x.tank.length&&x.mg>=.5?`BKB antes que Kaya and Sange: ${TNM(x.tank)} aguanta mucho y el rival pega con magia.`:true};
+function tipEval(c){const f=CND[c.id];if(!f)return true;const x=tipCtx();if(!x)return true;try{return f(x)}catch(e){return true}}
+function tipApply(L){return L.flatMap(c=>{const r=tipEval(c);return r===null?[]:typeof r==='string'?[{...c,texto:r}]:[c]})}
 function evs(){
-  const b=buildFor(PLAY),P=poolFor(PLAY,b),E=[],R=b?.ruta||[],IK=itemKeys(R);
+  const b=buildFor(PLAY),P=tipApply(poolFor(PLAY,b)),E=[],R=b?.ruta||[],IK=itemKeys(R);
   let proj=false;const sI=x=>String(x).replace(/^(.*?)\s*×\s*(\d+)$/,'$2 $1');
   R.forEach((s,i)=>{
     if(s.ini){E.push({id:'i'+i,due:-1e9+i,end:1e9,pri:0,txt:`Compra ${sI(s.i)}. ${s.n}.`});return}
@@ -565,7 +603,8 @@ function filt(list){const q=norm(st.q);return list.filter(c=>(!st.clave||c.k)&&(
 
 function tip(c){
   const sc=c.alcance==='rol'?c.rol:c.alcance==='heroe'?c.heroe:'General';
-  return `<li class="tip ${esc(c.alcance)}${c.k?' k':''}"><p>${c.k?'<span class="star" title="Clave">★ </span>':''}${esc(c.texto)}</p>
+  const ev=CND[c.id]&&tipCtx()?tipEval(c):undefined;
+  return `<li class="tip ${esc(c.alcance)}${c.k?' k':''}${ev===null?' na':''}"><p>${c.k?'<span class="star" title="Clave">★ </span>':''}${esc(c.texto)}</p>${ev===null?'<p class="dft no">No aplica a tu draft actual: la voz no lo dirá.</p>':typeof ev==='string'?`<p class="dft">En tu draft: ${esc(ev)}</p>`:ev===true?'<p class="dft">Aplica a tu draft actual.</p>':''}
   <div class="meta">${c.yo?`<span class="tag">${esc(sc)}</span><span class="yot">Tus partidas</span></div></li>`:`<span class="tag">${esc(sc)}</span>${c.t?`<span>video ${esc(c.t)}</span>`:''}${c.g.length>1?`<span class="rep">se repite en ${c.g.length} guías</span>`:`<span>${esc(gname(c.g[0]))}</span>`}<button class="x" data-del="${esc(c.id)}" aria-label="Borrar consejo">borrar</button></div></li>`}`;
 }
 function sideHTML(b,f){
