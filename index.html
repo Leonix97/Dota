@@ -987,13 +987,14 @@ function dmgChart(rows,nn){return`<div class="dmgc">${rows.map(([n,L])=>{const f
 const ITR=[
   {k:['black_king_bar'],t:'compró BKB',c:'la magia y el control no lo afectan mientras dure: guarda tu control para cuando se acabe, o pega con golpes',s:'guarda tu control para cuando se acabe la BKB'},
   {k:['butterfly','talisman_of_evasion','heavens_halberd'],t:'tiene evasión',c:'Monkey King Bar',s:'control y daño mágico, que la evasión no esquiva'},
-  {k:['greater_crit','lesser_crit','monkey_king_bar','desolator','silver_edge'],t:'pega mucho con golpes',c:'armadura (Assault Cuirass, Shiva\'s Guard) o Heaven\'s Halberd para desarmarlo',s:'Ghost Scepter o Force Staff para salir de su alcance'},
-  {k:['guardian_greaves','mekansm','holy_locket','pipe','spirit_vessel'],t:'se cura o se protege en las peleas',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
+  {k:['greater_crit','lesser_crit','monkey_king_bar','desolator','silver_edge'],t:'pega mucho con golpes',c:'armadura (Assault Cuirass, Shiva\'s Guard) o Heaven\'s Halberd para desarmar{lo}',s:'Ghost Scepter o Force Staff para salir de su alcance'},
+  {k:['spirit_vessel'],t:'tiene Spirit Vessel (corta la curación)',c:'tu regeneración y tus curas rinden menos: entra a las peleas con la vida llena y no cuentes con recuperarte en medio de ellas',s:'no cuentes con tus curas sobre el objetivo de su Vessel: sácalo de la pelea con Force Staff o Glimmer Cape'},
+  {k:['guardian_greaves','mekansm','holy_locket','pipe'],t:'se cura o se protege en las peleas',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
   {k:['radiance','manta','mjollnir'],t:'pega en área o con ilusiones',c:'daño en área o más vida',s:'mantente atrás en la pelea'},
-  {k:['blink','overwhelming_blink','swift_blink','arcane_blink'],t:'tiene Blink para iniciar',c:'quédate lejos de él al inicio de la pelea',s:'Force Staff o Glimmer Cape para salvar a quien atrape'},
+  {k:['blink','overwhelming_blink','swift_blink','arcane_blink'],t:'tiene Blink para iniciar',c:'quédate lejos de {el} al inicio de la pelea',s:'Force Staff o Glimmer Cape para salvar a quien atrape'},
   {k:['invis_sword','silver_edge','shadow_amulet','glimmer_cape'],t:'se vuelve invisible',c:'Dust of Appearance',s:'Dust y sentries'},
   {k:['sheepstick','orchid','bloodthorn','abyssal_blade','rod_of_atos','gungir'],t:'tiene control con ítems',c:'BKB o Linken\'s Sphere',s:'Lotus Orb o Glimmer Cape'}];
-function itemReacts(buys,core){const R=[];ITR.forEach(r=>{const hs=[...new Set(buys.filter(b=>r.k.includes(b.k)).map(b=>b.n))];if(hs.length){const tf=Math.min(...buys.filter(b=>r.k.includes(b.k)).map(b=>b.t));R.push({hs,t:hs.length>1?r.t.replace(/^compró/,'compraron').replace(/^tiene/,'tienen').replace(/^pega/,'pegan').replace('se cura o se protege','se curan o se protegen').replace(/^se vuelve/,'se vuelven'):r.t,txt:core?r.c:r.s,at:tf})}});return R.sort((a,b)=>a.at-b.at)}
+function itemReacts(buys,core){const R=[];ITR.forEach(r=>{const hs=[...new Set(buys.filter(b=>r.k.includes(b.k)).map(b=>b.n))];if(hs.length){const tf=Math.min(...buys.filter(b=>r.k.includes(b.k)).map(b=>b.t));const pl=hs.length>1,fx=x=>x.replace('{el}',pl?'ellos':'él').replace('{lo}',pl?'los':'lo');R.push({hs,t:hs.length>1?r.t.replace(/^compró/,'compraron').replace(/^tiene/,'tienen').replace(/^pega/,'pegan').replace('se cura o se protege','se curan o se protegen').replace(/^se vuelve invisible/,'se vuelven invisibles').replace(/^se vuelve(?!n)/,'se vuelven'):r.t,txt:fx(core?r.c:r.s),at:tf})}});return R.sort((a,b)=>a.at-b.at)}
 function counterItems(O,myPos,myH){const R=[];CI.forEach(r=>{const hs=O.filter(r.w).map(h=>h.n);if(hs.length)R.push({hs,t:r.t,c:r.c,s:r.s,phys:r.phys})});
   const core=myPos&&myPos<=3,sup=myPos&&myPos>=4,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   return R.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${core&&(!x.phys||hit)?esc(x.c):(sup||core)?esc(x.s):`si eres core, ${esc(x.c)}; si eres support, ${esc(x.s)}`}.</li>`).join('')}
@@ -1671,7 +1672,13 @@ function rpAnalyze(D,mi){
     A.dmg=FT2.length&&MT2.length?{me:dmgPct(MT2),foe:dmgPct(FT2),FT2,MT2}:null;
     const pos=/pos (\d)/.exec(A.role);A.ci=FT2.length?CI.map(r=>{const hs=FT2.filter(r.w).map(h=>h.n);if(!hs.length)return null;const hit=!myHo||(pos&&pos[1]==='1')||(myHo.t.fis>=2&&myHo.t.fis>myHo.t.mag);return{hs,t:r.t,txt:cr&&(!r.phys||hit)?r.c:r.s}}).filter(Boolean):[];
     const fb2=D.buys.map(b=>{const h=H.find(x=>isH(b[1],x));return h&&h.tm!==T?{t:b[0],k:b[2].replace(/^item_/,''),n:h.n}:null}).filter(Boolean);
-    A.react=itemReacts(fb2,cr)}
+    A.react=itemReacts(fb2,cr);
+    const mp=+((/pos (\d)/.exec(A.role)||[])[1]||0);
+    if(FT2.length&&mp){const Oa=['','','','',''];(LOPP[mp]||[]).forEach((p,j)=>{if(A.laneFoes[j])Oa[p-1]=A.laneFoes[j]});A.foes.filter(n=>!Oa.includes(n)).forEach(n=>{const k=Oa.indexOf('');if(k>=0)Oa[k]=n});
+      A.ip=itemPhases(FT2,Oa,myHo,mp)}
+    const AL={'BKB':'Black King Bar'},bt=n=>{const q=norm(AL[n]||n);const b=A.allBuys.find(x=>norm(itN(x.k))===q||norm(itN(x.k)).startsWith(q));return b?mm(b.t):null};
+    A.ipBuy=t=>{const its=[...t.matchAll(/\*\*(.+?)\*\*/g)].map(m=>m[1]).filter(x=>!/^(Core|Support):?$/.test(x)).map(x=>/^\d+ /.test(x)?x.replace(/^\d+ /,'').replace(/(Bracer|Wraith Band|Null Talisman)s/g,'$1'):x).flatMap(x=>x.split(/ o | y |, /)).map(x=>x.replace(/ en el inventario| \(.*\)/g,'').trim()).filter(Boolean);
+      const got=its.map(x=>[x,bt(x)]).filter(([,v])=>v);return its.length?(got.length?'Compraste: '+got.map(([x,v])=>x+' al '+v).join(', ')+'.':'No compraste ninguno.'):''}}
   A.W=W;A.dead=Math.round(D.pos.filter(r=>r[mi+1]&&r[mi+1][2]!==0).length/Math.max(1,D.pos.length)*100);
   // Reglas: qué hacer distinto
   const mmT=t=>mm(t),L=[],Dd=A.deaths;
@@ -1683,6 +1690,19 @@ function rpAnalyze(D,mi){
   const kt=A.killers[0];if(kt&&kt[1]>=3){const ph=physH(kt[0]);L.push(`${kt[0]} te mató ${kt[1]} veces. ${ph?'Pega sobre todo físico: Ghost Scepter, Heaven\'s Halberd o armadura apenas te mate 2 o 3 veces.':'Pega sobre todo con magia: BKB, Pipe o Eternal Shroud apenas te mate 2 o 3 veces.'}`)}
   const wm=A.wards[1];if(wm.foe>=wm.mine*1.5&&wm.foe-wm.mine>=3)L.push(`Del minuto 10 al 25 el rival puso ${wm.foe} observers y tu equipo ${wm.mine}: jugaban sin ver. Compra un observer cuando vuelvas a la tienda aunque no seas support.`);
   const z3=A.zones[2];const base=(z3.top.find(x=>x[0]==='tu base')||[0,0])[1];if(z3.tot>300&&base>=25)L.push(`Desde el minuto 25 pasaste el ${base}% del tiempo en tu base: el rival ya tenía el control del mapa. Para evitarlo, la ventaja se cuida antes, con peleas juntos y visión.`);
+  // Muerto mucho tiempo al final
+  {const dz=(z3.top.find(x=>x[0]==='muerto')||[0,0])[1];if(z3.tot>300&&dz>=20)L.push(`Desde el minuto 25 pasaste muerto el ${dz}% del tiempo: cada muerte en esa etapa es un minuto sin tu héroe en las peleas y en los objetivos. Desde ese momento, muévete con al menos dos aliados.`)}
+  // El asesino que te mata desde lejos
+  if(kt&&kt[1]>=3){const far=Dd.filter(d=>d.k===kt[0]&&!d.en.includes(kt[0])&&!d.en8.includes(kt[0]));if(far.length>=2)L.push(`En ${far.length} de esas muertes ${kt[0]} no estaba cerca de ti (${far.map(d=>mmT(d.t)).join(', ')}): te mató desde lejos. Contra él no camines por zonas sin ward del lado rival, y usa la Blink o el iniciador solo cuando sepas dónde está.`)}
+  // Ítem defensivo tarde contra quien más te mata
+  if(kt&&kt[1]>=3){const ph=physH(kt[0]),DEF=ph?['heavens_halberd','assault','shivas_guard','ghost','blade_mail','crimson_guard','solar_crest','pavise','butterfly','ethereal_blade']:['black_king_bar','pipe','eternal_shroud','glimmer_cape','hood_of_defiance','mage_slayer','lotus_orb'],
+     kd=Dd.filter(d=>d.k===kt[0]),t2=kd[1]?kd[1].t:null,f=A.allBuys.find(b=>DEF.includes(b.k));
+     if(t2!=null&&(!f||f.t-t2>=480))L.push(f?`Tu primer ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]} (${itN(f.k)}) llegó al ${mmT(f.t)}, ${Math.round((f.t-t2)/60)} minutos después de su segunda kill sobre ti (${mmT(t2)}). Adelántalo: ${ph?"Heaven's Halberd o armadura":'BKB, Pipe o Eternal Shroud'} apenas veas el patrón.`:`No compraste ningún ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]}, que te mató ${kt[1]} veces. ${ph?"Heaven's Halberd, Assault Cuirass o Ghost Scepter":'BKB, Pipe o Eternal Shroud'} habría ayudado desde su segunda kill (${mmT(t2)}).`)}
+  // Midas con la línea ganada
+  {const r=A.farm&&A.farm.rows,i10=A.farm?A.farm.pts.indexOf(10):-1,md0=A.allBuys.find(b=>b.k==='hand_of_midas');
+   if(r&&r[1]&&i10>=0&&r[0].v[i10]&&r[1].v[i10]&&md0&&md0.t>=720){const dif=r[0].v[i10][0]-r[1].v[i10][0];if(dif>=1500){const nx=A.allBuys.find(b=>b.t>md0.t&&itC(b.k)>=2000);L.push(`Ganaste la línea (${Math.round(dif/100)/10}k de patrimonio más que ${r[1].n.replace(/ \(.*\)/,'')} al minuto 10), pero compraste Hand of Midas al ${mmT(md0.t)}${nx?` y tu siguiente ítem grande (${itN(nx.k)}) llegó al ${mmT(nx.t)}`:''}. Midas es para cuando no puedes presionar; con la línea ganada, ve directo a tu ítem para pelear y presiona con tu equipo.`)}}}
+  // Ventaja que no se cerró
+  if(A.adv&&A.adv.length>=36){const a15=A.adv[15],n=A.adv.length,e=Math.min(40,n-3),ae=A.adv[e];if(a15>=5000&&ae-a15<3000)L.push(`Al minuto 15 tu equipo iba +${Math.round(a15/100)/10}k y al minuto ${e} seguía en +${Math.round(ae/100)/10}k: la ventaja se estancó ${A.win?`y la partida se alargó hasta el minuto ${Math.round(A.dur/60)}`:'y se perdió'}. Con ventaja, júntense para tirar torres y hacer Roshan en vez de farmear separados en la jungla rival.`)}
   A.todo=L;return A}
 function rpMap(A){const M=8000,S=1000,p=(x,y)=>[((x+M)/(2*M)*S).toFixed(1),((M-y)/(2*M)*S).toFixed(1)];
   const ln=(a,b)=>{const[x1,y1]=p(...a),[x2,y2]=p(...b);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`};
@@ -1711,9 +1731,12 @@ function rpSummary(A){const L=[],mz=x=>String(x).replace(/\btu lado\b/g,'mi lado
   L.push(`\nMIS COMPRAS: ${A.allBuys.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`);
   L.push(`USO DE ÍTEMS (activaciones): ${A.iu.map(([k,v])=>`${itN(k)} ${v}`).join(', ')}`);
   if(A.dmg)L.push(`\nDAÑO (estimado por héroes): mi equipo ${A.dmg.me}% físico / ${100-A.dmg.me}% mágico; rival ${A.dmg.foe}% físico / ${100-A.dmg.foe}% mágico.`);
-  if(A.ci.length||A.react.length){L.push(`ÍTEMS QUE MI APP RECOMIENDA CONTRA ESTE RIVAL:`);A.ci.forEach(x=>L.push(`- Contra ${yl(x.hs)} (${x.t}): ${x.txt}.`));A.react.forEach(x=>L.push(`- ${yl(x.hs)} ${x.t} desde el ${mm(x.at)}: ${x.txt}.`))}
+  if(A.ip&&['linea','mid','late'].some(k=>A.ip[k].length)){L.push(`ÍTEMS QUE MI APP RECOMIENDA CONTRA ESTE RIVAL, POR ETAPA (para mi héroe y posición):`);[['linea','Línea (0-10 min)'],['mid','Medio juego (10-25 min)'],['late','Final (25+ min)']].forEach(([k,n])=>A.ip[k].forEach(t=>{const g=A.ipBuy(t);L.push(`- ${n}: ${t.replace(/\*\*/g,'')}${g?' → '+g:''}`)}))}
+  else if(A.ci.length){L.push(`ÍTEMS QUE MI APP RECOMIENDA CONTRA ESTE RIVAL:`);A.ci.forEach(x=>L.push(`- Contra ${yl(x.hs)} (${x.t}): ${x.txt}.`))}
+  if(A.react.length){L.push(`QUÉ CAMBIÓ CON LAS COMPRAS DEL RIVAL:`);A.react.forEach(x=>L.push(`- ${yl(x.hs)} ${x.t} desde el ${mm(x.at)}: ${x.txt}.`))}
   if(A.foeItems.length){L.push(`\nCOMPRAS CLAVE DEL RIVAL (1800 de oro o más)`);A.foeItems.forEach(x=>L.push(`${x.n}: ${x.it.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`))}
   if(A.strat){L.push(`\nESTRATEGIA SEGÚN EL DRAFT (cálculo de mi app, tómalo como referencia)`);L.push(`Mi equipo: ${A.strat[0].t}${A.strat[0].hs.length?` (gracias a ${A.strat[0].hs.join(', ')})`:''}. Plan B: ${A.strat[1]?A.strat[1].t:'–'}. El rival buscaba: ${A.strF?A.strF.t:'–'}.${A.wp!=null?` Probabilidad estimada por draft para mi equipo: ${A.wp}%.`:''}`)}
+  if(A.todo.length){L.push(`\nLO QUE MI APP YA DETECTÓ (confírmalo o corrígelo)`);A.todo.forEach(x=>L.push('- '+x))}
   L.push(`\nQUÉ NECESITO`);
   L.push(`Con estos datos, como coach de Dota 2${rk?` para un jugador de rango ${rk}`:''}, explícame:`);
   L.push(`1. Qué enfoque o estrategia de juego debíamos tomar mi equipo y yo con este draft (pelea en equipo, split push, cazar, jugar a late, empujar temprano, etc.), en qué momentos de la partida y por qué.`);
@@ -1743,7 +1766,9 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
     o+=`<h3>Visión (observers tu equipo / rival)</h3><p class="note" style="color:var(--ink)">${A.wards.map(w=>`min ${w.n}: ${w.mine} / ${w.foe}`).join(' · ')}</p>`;
     if(A.killers.length)o+=`<h3>Quién te mató</h3><p class="note" style="color:var(--ink)">${A.killers.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`;
     if(A.dmg)o+=`<h3>Daño físico y mágico</h3>${dmgChart([['Tu equipo',A.dmg.MT2],['Rival',A.dmg.FT2]])}`;
-    if(A.ci.length||A.react.length)o+=`<h3>Ítems recomendados para esta partida</h3><ul>${A.ci.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${esc(x.txt)}.</li>`).join('')}${A.react.map(x=>`<li><b>${esc(yl(x.hs))} ${esc(x.t)}</b> (desde el ${mm(x.at)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
+    if(A.ip&&['linea','mid','late'].some(k=>A.ip[k].length))o+=`<h3>Ítems recomendados para esta partida</h3>${phList(['linea','mid','late'].flatMap(k=>A.ip[k].map(t=>{const g=A.ipBuy(t);return{ph:k,h:md(t)+(g?` <span class="note">${esc(g)}</span>`:'')}})),'')}`;
+    else if(A.ci.length)o+=`<h3>Ítems recomendados para esta partida</h3><ul>${A.ci.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
+    if(A.react.length)o+=`<h3>Qué cambió con las compras del rival</h3><ul>${A.react.map(x=>`<li><b>${esc(yl(x.hs))} ${esc(x.t)}</b> (desde el ${mm(x.at)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
     if(A.foeItems.length)o+=`<h3>Compras clave del rival</h3><ul>${A.foeItems.map(x=>`<li><b>${esc(x.n)}:</b> ${x.it.map(b=>`${mm(b.t)} ${esc(itN(b.k))}`).join(' · ')}</li>`).join('')}</ul>`;
     o+=`<h3>Tus compras y uso de ítems</h3>${A.start.length?`<p class="note" style="color:var(--ink);margin:0 0 4px">Ítems iniciales: ${esc(A.start.map(itN).join(', '))}</p>`:''}<p class="bdb">${A.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p><p class="note" style="color:var(--ink)">Activaciones: ${A.iu.map(([k,v])=>`${esc(itN(k))} ${v}`).join(' · ')||'–'}</p>`;
     o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Cambiar héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
