@@ -151,6 +151,7 @@ main.wrap{padding-top:18px;padding-bottom:60px}
 .rpd{display:grid;gap:6px}.rpd div{background:var(--bg);border-radius:10px;padding:7px 12px;border-left:4px solid var(--ln)}.rpd div.solo{border-left-color:var(--red)}.rpd small{display:block;color:var(--mut);margin-top:2px}
 .rpf div{grid-template-columns:minmax(0,1.6fr) repeat(var(--n,8),minmax(0,1fr))!important}.rpf span small{display:block;color:var(--mut);font-size:11.5px}
 @media(max-width:600px){.rpf div{grid-template-columns:repeat(var(--n,8),minmax(0,1fr))!important;row-gap:2px}.rpf div>b{grid-column:1/-1}.rpf span{font-size:13px}}
+.dmgc{max-width:520px}.dmgc .dr{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin:4px 0}.dmgc .dr span{font-weight:600;font-size:14px}.dmgc .db{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--bg)}.dmgc .db i{font-style:normal;font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;white-space:nowrap}.dmgc .f{background:#c8683a}.dmgc .m{background:#4f74d0}
 .rpw{display:flex;flex-wrap:wrap;gap:6px}.rpw .btn small{display:block;font-size:12px;color:var(--mut);font-weight:500}
 .rec.min{padding-bottom:10px}.rec.min .rh2{margin-bottom:0}
 .vch{background:var(--pan);border-radius:14px;padding:12px 16px;margin:16px 0}.vch h2{font-size:22px;margin:0 0 4px}.vlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}.vlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.vlg i.me{background:var(--teal)}.vlg i.en{background:var(--red)}
@@ -811,6 +812,19 @@ const CI=[
   {w:h=>h.t.fis>=3&&h.t.lat>=2,t:'pega con golpes y se hace fuerte al final',c:'armadura como Assault Cuirass, Shiva\'s Guard o Heaven\'s Halberd (lo desarma)',s:'Ghost Scepter, Glimmer Cape o Force Staff para salir de su alcance'},
   {w:h=>h.t.mag>=3,t:'pega con magia',c:'BKB, Pipe of Insight o Eternal Shroud',s:'Glimmer Cape o Pipe of Insight'},
   {w:h=>fragil(h)&&h.t.lat>=2,t:'es frágil y poco móvil',c:'Blink Dagger para llegar a él en la pelea',s:'Smoke y gankeos para atraparlo solo'}];
+function dmgPct(L){const s=tsum(L),t=s.fis+s.mag;return t?Math.round(s.fis/t*100):50}
+function dmgChart(rows){return`<div class="dmgc">${rows.map(([n,L])=>{const f=dmgPct(L),m=100-f;return`<div class="dr"><span>${esc(n)}</span><div class="db"><i class="f" style="width:${f}%">${f>=14?`Físico ${f}%`:''}</i><i class="m" style="width:${m}%">${m>=14?`Mágico ${m}%`:''}</i></div></div>`}).join('')}<p class="note" style="margin:4px 0 0">Estimado según los héroes de cada equipo.</p></div>`}
+// Reacciones a ítems que el rival compró en la partida
+const ITR=[
+  {k:['black_king_bar'],t:'compró BKB',c:'la magia y el control no lo afectan mientras dure: guarda tu control para cuando se acabe, o pega con golpes',s:'guarda tu control para cuando se acabe la BKB'},
+  {k:['butterfly','talisman_of_evasion','heavens_halberd'],t:'tiene evasión',c:'Monkey King Bar',s:'control y daño mágico, que la evasión no esquiva'},
+  {k:['greater_crit','lesser_crit','monkey_king_bar','desolator','silver_edge'],t:'pega mucho con golpes',c:'armadura (Assault Cuirass, Shiva\'s Guard) o Heaven\'s Halberd para desarmarlo',s:'Ghost Scepter o Force Staff para salir de su alcance'},
+  {k:['guardian_greaves','mekansm','holy_locket','pipe','spirit_vessel'],t:'se cura o se protege en las peleas',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
+  {k:['radiance','manta','mjollnir'],t:'pega en área o con ilusiones',c:'daño en área o más vida',s:'mantente atrás en la pelea'},
+  {k:['blink','overwhelming_blink','swift_blink','arcane_blink'],t:'tiene Blink para iniciar',c:'quédate lejos de él al inicio de la pelea',s:'Force Staff o Glimmer Cape para salvar a quien atrape'},
+  {k:['invis_sword','silver_edge','shadow_amulet','glimmer_cape'],t:'se vuelve invisible',c:'Dust of Appearance',s:'Dust y sentries'},
+  {k:['sheepstick','orchid','bloodthorn','abyssal_blade','rod_of_atos','gungir'],t:'tiene control con ítems',c:'BKB o Linken\'s Sphere',s:'Lotus Orb o Glimmer Cape'}];
+function itemReacts(buys,core){const R=[];ITR.forEach(r=>{const hs=[...new Set(buys.filter(b=>r.k.includes(b.k)).map(b=>b.n))];if(hs.length){const tf=Math.min(...buys.filter(b=>r.k.includes(b.k)).map(b=>b.t));R.push({hs,t:hs.length>1?r.t.replace(/^compró/,'compraron').replace(/^tiene/,'tienen').replace(/^pega/,'pegan').replace('se cura o se protege','se curan o se protegen').replace(/^se vuelve/,'se vuelven'):r.t,txt:core?r.c:r.s,at:tf})}});return R.sort((a,b)=>a.at-b.at)}
 function counterItems(O,myPos,myH){const R=[];CI.forEach(r=>{const hs=O.filter(r.w).map(h=>h.n);if(hs.length)R.push({hs,t:r.t,c:r.c,s:r.s,phys:r.phys})});
   const core=myPos&&myPos<=3,sup=myPos&&myPos>=4,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   return R.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${core&&(!x.phys||hit)?esc(x.c):(sup||core)?esc(x.s):`si eres core, ${esc(x.c)}; si eres support, ${esc(x.s)}`}.</li>`).join('')}
@@ -993,8 +1007,8 @@ function draftHTML(){
       ${con.length?`<h3>§C§</h3><ul class="wk">${con.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
       ${V.why.length?`<ul class="note2">${V.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${ST.length?`<h3>§F§</h3><div class="stg"><div class="stc main"><b>${esc(ST[0].t)}</b>${ST[0].hs.length?`<small>Gracias a ${esc(yl(ST[0].hs))}</small>`:''}<p>${esc(ST[0].how)}</p></div>${ST[1]?`<div class="stc"><b>Plan B: ${esc(ST[1].t)}</b>${ST[1].hs.length?`<small>Gracias a ${esc(yl(ST[1].hs))}</small>`:''}<p>${esc(ST[1].how)}</p></div>`:''}${SE.length&&O.length>=3?`<div class="stc riv"><b>El rival querrá: ${esc(SE[0].t.split(':')[0])}</b><p>${esc(COUNTER_TIP[SE[0].k])}</p></div>`:''}</div>`:''}
-      ${(()=>{const mp=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,ci=counterItems(O,pov?0:mp,pov?null:HN[D.me[D.mine]]);return ci?`<h3>§I§</h3><ul>${ci}</ul>`:''})()}${V.plan.length?`<h3>§P§</h3><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`;
-      if(pov)vs=swT(vs);o+=vs.replace('§C§',pov?'En su contra':'Cuidado').replace('§F§',pov?'Filosofía de juego del rival':'Filosofía de juego').replace('§P§',pov?'Cómo lo jugará el rival':'Cómo jugarlo').replace('§I§',pov?'Ítems que le convienen al rival':(D.mine!=null&&HN[D.me[D.mine]]?`Ítems para ti (${esc(D.me[D.mine])}, pos ${D.mine+1}) contra este rival`:'Ítems contra este rival')).replace('§A§',pov?'Rival':'Tu equipo').replace('§B§',pov?'Tu equipo':'Rival')}
+      ${(()=>{const mp=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,ci=counterItems(O,pov?0:mp,pov?null:HN[D.me[D.mine]]);return`<h3>§D§</h3>${dmgChart([[pov?'Rival':'Tu equipo',F],[pov?'Tu equipo':'Rival',O]])}`+(ci?`<h3>§I§</h3><ul>${ci}</ul>`:'')})()}${V.plan.length?`<h3>§P§</h3><ul>${V.plan.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</section>`;
+      if(pov)vs=swT(vs);o+=vs.replace('§C§',pov?'En su contra':'Cuidado').replace('§F§',pov?'Filosofía de juego del rival':'Filosofía de juego').replace('§P§',pov?'Cómo lo jugará el rival':'Cómo jugarlo').replace('§D§','Daño físico y mágico').replace('§I§',pov?'Ítems que le convienen al rival':(D.mine!=null&&HN[D.me[D.mine]]?`Ítems para ti (${esc(D.me[D.mine])}, pos ${D.mine+1}) contra este rival`:'Ítems contra este rival')).replace('§A§',pov?'Rival':'Tu equipo').replace('§B§',pov?'Tu equipo':'Rival')}
     if(me.length&&en.length){
       const ph=[['Línea (0–10)',h=>h.t.ear,'ear'],['Mid game (10–25)',h=>(h.t.tf+h.t.ini+h.t.pick)/3,'mid'],['Late (25+)',h=>h.t.lat,'lat']].map(([l,f,k])=>{
         const A=me.reduce((x,h)=>x+f(h),0)/me.length,B=en.reduce((x,h)=>x+f(h),0)/en.length,best=L=>L.filter(h=>f(h)>=2.5).sort((x,y)=>f(y)-f(x)).map(h=>h.n);
@@ -1408,6 +1422,11 @@ function rpAnalyze(D,mi){
   A.allBuys=D.buys.filter(b=>isMe(b[1])&&!/recipe|ward_|tpscroll|tango|flask|clarity|mango|faerie|smoke|dust|branches|blood_grenade/.test(b[2])).map(b=>({t:b[0],k:b[2].replace(/^item_/,'')}));
   const hob=n=>HN[n];const MT=[me.n,...A.mine].map(hob).filter(Boolean),FT=A.foes.map(hob).filter(Boolean);
   if(MT.length>=3&&FT.length>=3&&typeof stratOf==='function'){A.strat=stratOf(MT,FT).slice(0,2);A.strF=stratOf(FT,MT)[0];const wp=winProb(MT,FT);A.wp=wp?Math.round(wp.p*100):null}
+  {const FT2=A.foes.map(n=>HN[n]).filter(Boolean),MT2=[me.n,...A.mine].map(n=>HN[n]).filter(Boolean),myHo=HN[me.n],cr=/pos [123]|core|carry|mid|offlane \(pos 3\)/.test(A.role)&&!/support/.test(A.role);
+    A.dmg=FT2.length&&MT2.length?{me:dmgPct(MT2),foe:dmgPct(FT2),FT2,MT2}:null;
+    const pos=/pos (\d)/.exec(A.role);A.ci=FT2.length?CI.map(r=>{const hs=FT2.filter(r.w).map(h=>h.n);if(!hs.length)return null;const hit=!myHo||(pos&&pos[1]==='1')||(myHo.t.fis>=2&&myHo.t.fis>myHo.t.mag);return{hs,t:r.t,txt:cr&&(!r.phys||hit)?r.c:r.s}}).filter(Boolean):[];
+    const fb2=D.buys.map(b=>{const h=H.find(x=>isH(b[1],x));return h&&h.tm!==T?{t:b[0],k:b[2].replace(/^item_/,''),n:h.n}:null}).filter(Boolean);
+    A.react=itemReacts(fb2,cr)}
   A.W=W;A.dead=Math.round(D.pos.filter(r=>r[mi+1]&&r[mi+1][2]!==0).length/Math.max(1,D.pos.length)*100);
   // Reglas: qué hacer distinto
   const mmT=t=>mm(t),L=[],Dd=A.deaths;
@@ -1446,6 +1465,8 @@ function rpSummary(A){const L=[],mz=x=>String(x).replace(/\btu lado\b/g,'mi lado
   L.push(`\nVISIÓN: observers colocados (mi equipo / rival): ${A.wards.map(w=>`min ${w.n}: ${w.mine} / ${w.foe}`).join('; ')}`);
   L.push(`\nMIS COMPRAS: ${A.allBuys.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`);
   L.push(`USO DE ÍTEMS (activaciones): ${A.iu.map(([k,v])=>`${itN(k)} ${v}`).join(', ')}`);
+  if(A.dmg)L.push(`\nDAÑO (estimado por héroes): mi equipo ${A.dmg.me}% físico / ${100-A.dmg.me}% mágico; rival ${A.dmg.foe}% físico / ${100-A.dmg.foe}% mágico.`);
+  if(A.ci.length||A.react.length){L.push(`ÍTEMS QUE MI APP RECOMIENDA CONTRA ESTE RIVAL:`);A.ci.forEach(x=>L.push(`- Contra ${yl(x.hs)} (${x.t}): ${x.txt}.`));A.react.forEach(x=>L.push(`- ${yl(x.hs)} ${x.t} desde el ${mm(x.at)}: ${x.txt}.`))}
   if(A.foeItems.length){L.push(`\nCOMPRAS CLAVE DEL RIVAL (1800 de oro o más)`);A.foeItems.forEach(x=>L.push(`${x.n}: ${x.it.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`))}
   if(A.strat){L.push(`\nESTRATEGIA SEGÚN EL DRAFT (cálculo de mi app, tómalo como referencia)`);L.push(`Mi equipo: ${A.strat[0].t}${A.strat[0].hs.length?` (gracias a ${A.strat[0].hs.join(', ')})`:''}. Plan B: ${A.strat[1]?A.strat[1].t:'–'}. El rival buscaba: ${A.strF?A.strF.t:'–'}.${A.wp!=null?` Probabilidad estimada por draft para mi equipo: ${A.wp}%.`:''}`)}
   L.push(`\nQUÉ NECESITO`);
@@ -1476,6 +1497,8 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
     o+=`<h3>Dónde pasaste el tiempo</h3><ul>${A.zones.map(z=>`<li><b>Min ${z.n}:</b> ${z.top.map(([k,v])=>`${esc(k)} ${v}%`).join(' · ')}</li>`).join('')}</ul>`;
     o+=`<h3>Visión (observers tu equipo / rival)</h3><p class="note" style="color:var(--ink)">${A.wards.map(w=>`min ${w.n}: ${w.mine} / ${w.foe}`).join(' · ')}</p>`;
     if(A.killers.length)o+=`<h3>Quién te mató</h3><p class="note" style="color:var(--ink)">${A.killers.map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`;
+    if(A.dmg)o+=`<h3>Daño físico y mágico</h3>${dmgChart([['Tu equipo',A.dmg.MT2],['Rival',A.dmg.FT2]])}`;
+    if(A.ci.length||A.react.length)o+=`<h3>Ítems recomendados para esta partida</h3><ul>${A.ci.map(x=>`<li><b>Contra ${esc(yl(x.hs))}</b> (${esc(x.t)}): ${esc(x.txt)}.</li>`).join('')}${A.react.map(x=>`<li><b>${esc(yl(x.hs))} ${esc(x.t)}</b> (desde el ${mm(x.at)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
     if(A.foeItems.length)o+=`<h3>Compras clave del rival</h3><ul>${A.foeItems.map(x=>`<li><b>${esc(x.n)}:</b> ${x.it.map(b=>`${mm(b.t)} ${esc(itN(b.k))}`).join(' · ')}</li>`).join('')}</ul>`;
     o+=`<h3>Tus compras y uso de ítems</h3>${A.start.length?`<p class="note" style="color:var(--ink);margin:0 0 4px">Ítems iniciales: ${esc(A.start.map(itN).join(', '))}</p>`:''}<p class="bdb">${A.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p><p class="note" style="color:var(--ink)">Activaciones: ${A.iu.map(([k,v])=>`${esc(itN(k))} ${v}`).join(' · ')||'–'}</p>`;
     o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Cambiar héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
