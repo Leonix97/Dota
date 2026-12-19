@@ -281,6 +281,12 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #pkK .kc{display:flex;gap:5px;margin-top:5px}#pkK .kc button{min-height:40px;padding:0 14px;font-size:15px}#pkK .kc .fx{background:#3a2f1c;color:#e5b54a}#pkK .kc .hide{background:transparent;color:#a4aaad;border:1px solid #3a4247}
 #pkK .qv{flex:1;display:flex;align-items:center;padding-left:8px;font:700 17px/1 Barlow,sans-serif;color:#e5b54a;letter-spacing:.04em;text-transform:uppercase;overflow:hidden}#pkK .qv:not(:has(+button.fx)){color:#a4aaad;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0}
 #pkK.min .kc{display:none}
+#cam{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;color:#fff}#cam::backdrop{background:#000}
+.camw{position:relative;width:100%;height:100%;overflow:hidden}#camV,#camO{position:absolute;inset:0;width:100%;height:100%}#camV{object-fit:contain}#camO{touch-action:none}
+.camb{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgb(0 0 0 / .85) 35%)}
+#camM{flex:1 1 260px;margin:0;font-size:14px;line-height:1.3;text-shadow:0 1px 2px #000}.cama{display:flex;gap:6px}.cama .btn{min-height:40px;padding:0 14px}.cama .btn.ghost{color:#fff;border-color:#888}
+.camL{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}.camL:empty{display:none}.camL .cl{border:0;border-radius:99px;padding:4px 10px;font:600 13px Barlow,sans-serif;color:#fff;background:#555}.camL .cl.me{background:#1f8f7a}.camL .cl.en{background:#b8392d}
+.camg{display:inline-flex;align-items:center;gap:6px}
 .hb{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ln);background:var(--bg);color:var(--mut);font-weight:600;text-align:left;padding:0 12px}
 .hb.on{border:0;color:#fff}
 </style>
@@ -289,6 +295,8 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div id="pkG"></div>
 <div id="pkK" aria-label="Teclado de letras"></div>
 </dialog>
+<dialog data-k id="cam" aria-label="Leer draft con la cámara"><div class="camw"><video id="camV" playsinline muted autoplay></video><canvas id="camO"></canvas>
+<div class="camb"><p id="camM"></p><div class="camL" id="camL"></div><div class="cama"><button class="btn" id="camGo">Empezar</button><button class="btn ghost" id="camX">Cerrar</button></div></div></div></dialog>
 <div data-k id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw;z-index:9"></div>
 
 <script data-k type="application/json" id="db">
@@ -632,6 +640,89 @@ function pkPad(){requestAnimationFrame(()=>{const k=$('#pkK');if(k)$('#pk').styl
 function pkKey(t){if(t.dataset.kl)PK.q=norm(PK.q).replace(/[^a-z]/g,'')+t.dataset.kl;else if(t.dataset.kb)PK.q=norm(PK.q).replace(/[^a-z]/g,'').slice(0,-1);else if(t.dataset.kc)PK.q='';
   else if(t.dataset.kt){SET.kb=t.dataset.kt==='1';LS.set('dota-voz',SET)}
   $('#pkQ').value=PK.q;pkDraw()}
+// ===== Cámara: lee el draft apuntando el celular a la pantalla =====
+// No reconoce caras: la grilla de Dota (orden "Attributes") siempre tiene a cada héroe en la misma casilla.
+// Cuando una casilla se oscurece, ese héroe fue tomado; el lado de la barra de arriba que se llena dice de qué equipo es.
+// Sin espacio en la barra = ban.
+const CL={cw:55,ch:95,px:64,py:108,bx:[0,404,822,1243],bc:[6,6,6,4],fr:[[-12,-268],[2015,-268],[2015,647],[-12,647]]};
+const CSL=[...[0,1,2,3,4].map(i=>[109+i*157.75,-253,138,73]),...[0,1,2,3,4].map(i=>[1235+i*158.75,-253,134,73])];
+const CAM={st:'off',c:null,mySlot:null,cells:[],slots:[],log:[],drag:-1,tm:0,bn:0,acc:null};window.CAM=CAM;
+function camLayout(){return['str','agi','int','uni'].flatMap((k,b)=>HS.filter(h=>ATTR[h.n]===k).map(h=>h.n).sort((a,c)=>a.localeCompare(c,'en')).map((n,i)=>({n,x:CL.bx[b]+i%CL.bc[b]*CL.px,y:Math.floor(i/CL.bc[b])*CL.py,w:CL.cw,h:CL.ch})))}
+function homog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  for(let i=0;i<8;i++){let p=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let j=i+1;j<8;j++){const f=A[j][i]/A[i][i];for(let k=i;k<8;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}
+  const h=Array(8);for(let i=7;i>=0;i--){let s=b[i];for(let k=i+1;k<8;k++)s-=A[i][k]*h[k];h[i]=s/A[i][i]}return[...h,1]}
+const hap=(h,x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+function camDefC(){const v=$('#camV'),ar=v&&v.videoWidth?v.videoWidth/v.videoHeight:16/9,fa=2027/915,w=.92,h=w*ar/fa;return[[.04,.5-h/2],[.96,.5-h/2],[.96,.5+h/2],[.04,.5+h/2]]}
+function camH(){return homog(CL.fr,CAM.c)}
+function camRect(){const v=$('#camV'),W=v.clientWidth,H=v.clientHeight,ar=(v.videoWidth||16)/(v.videoHeight||9);let w=W,h=W/ar;if(h>H){h=H;w=H*ar}return{x:(W-w)/2,y:(H-h)/2,w,h}}
+function camSample(img,W,Hh,H,r,nu,nv,u0,u1,v0,v1){const L=[];let sl=0,ss=0,n=0;
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const[nx,ny]=hap(H,r.x+r.w*(u0+(u1-u0)*(i+.5)/nu),r.y+r.h*(v0+(v1-v0)*(j+.5)/nv)),px=Math.round(nx*W),py=Math.round(ny*Hh);
+    if(px<1||py<1||px>=W-1||py>=Hh-1){L.push(-1);continue}let R=0,G=0,B=0;for(const[dx,dy]of[[0,0],[1,0],[0,1],[-1,0],[0,-1]]){const o=((py+dy)*W+px+dx)*4;R+=img[o];G+=img[o+1];B+=img[o+2]}
+    R/=5;G/=5;B/=5;const l=.299*R+.587*G+.114*B;L.push(l);sl+=l;ss+=Math.max(R,G,B)-Math.min(R,G,B);n++}
+  return{L,l:n?sl/n:0,s:n?ss/n:0,ok:n>=L.length*.6}}
+const camDiff=(a,b)=>{let s=0,n=0;for(let i=0;i<a.length;i++)if(a[i]>=0&&b[i]>=0){s+=Math.abs(a[i]-b[i]);n++}return n?s/n:0};
+const cSmp=(img,W,Hh,H,c)=>camSample(img,W,Hh,H,c,4,5,.24,.9,.1,.74),sSmp=(img,W,Hh,H,s)=>camSample(img,W,Hh,H,s,7,4,.08,.92,.1,.9);
+function camMsg(t){const m=$('#camM');if(m)m.textContent=t}
+async function camOpen(){const d=$('#cam');CAM.st='align';CAM.mySlot=null;CAM.log=[];CAM.cells=camLayout().map(x=>({...x}));CAM.slots=CSL.map(([x,y,w,h],i)=>({x,y,w,h,i}));
+  const sv=LS.get('dota-cam');CAM.c=sv&&sv.c&&sv.c.length===4?sv.c:null;d.showModal();camUI();
+  try{await d.requestFullscreen?.()}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
+  camMsg('Abriendo la cámara…');
+  try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){camMsg('No pude abrir la cámara. Revisa que la libreta tenga permiso de cámara en el navegador.');return}
+  const v=$('#camV');v.srcObject=CAM.stream;try{await v.play()}catch(e){}
+  await new Promise(r=>v.videoWidth?r():v.addEventListener('loadedmetadata',r,{once:true}));
+  if(!CAM.c)CAM.c=camDefC();camUI();clearInterval(CAM.tm);CAM.tm=setInterval(camTick,400);camTick()}
+function camClose(){clearInterval(CAM.tm);CAM.st='off';if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation?.unlock?.()}catch(e){}const d=$('#cam');if(d.open)d.close();render()}
+function camStart(){if(!CAM.c)return;CAM.st='base';CAM.acc=null;CAM.bn=0;CAM.cells.forEach(c=>{Object.assign(c,{b:null,k:0,q:0,done:0,ign:0})});CAM.slots.forEach(s=>Object.assign(s,{b:null,k:0,f:0,t:0,done:0,last:null}));LS.set('dota-cam',{c:CAM.c});camUI()}
+function camUI(){const g=$('#camGo'),l=$('#camL');if(!g)return;
+  g.textContent=CAM.st==='align'?'Empezar':CAM.st==='pause'?'Seguir':'Ajustar marco';
+  if(CAM.st==='align')camMsg(innerHeight>innerWidth?'Gira el celular a horizontal.':CAM.mySlot==null?'Encuadra la barra de arriba y la grilla dentro del marco blanco (arrastra las esquinas). Luego toca el espacio de arriba donde está tu nombre.':'Listo. Con la grilla de héroes en pantalla, toca Empezar.');
+  l.innerHTML=CAM.log.map((x,i)=>`<button class="cl ${x.side||'ban'}" data-camu="${i}">${x.side==='me'?'Tu equipo':x.side==='en'?'Rival':'Ban'}: ${esc(x.n)} ✕</button>`).join('');
+  camDraw()}
+function camTick(){const v=$('#camV');if(!v||v.readyState<2||!CAM.c){camDraw();return}
+  if(CAM.st==='align'||CAM.st==='pause'){camDraw();return}
+  const W=640,Hh=Math.round(W*v.videoHeight/v.videoWidth),cv=CAM.cv||(CAM.cv=document.createElement('canvas'));cv.width=W;cv.height=Hh;
+  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,W,Hh);const img=x.getImageData(0,0,W,Hh).data,H=camH(),now=Date.now();
+  const CS=CAM.cells.map(c=>cSmp(img,W,Hh,H,c)),SS=CAM.slots.map(s=>sSmp(img,W,Hh,H,s));
+  if(CAM.st==='base'){CAM.bn++;if(!CAM.acc)CAM.acc={c:CS.map(m=>({L:m.L.slice(),l:m.l,s:m.s})),s:SS.map(m=>({L:m.L.slice(),l:m.l}))};
+    else{const mix=(a,b)=>{a.L=a.L.map((v,i)=>(v*(CAM.bn-1)+b.L[i])/CAM.bn);a.l=(a.l*(CAM.bn-1)+b.l)/CAM.bn;if(b.s!=null)a.s=(a.s*(CAM.bn-1)+b.s)/CAM.bn};CS.forEach((m,i)=>mix(CAM.acc.c[i],m));SS.forEach((m,i)=>mix(CAM.acc.s[i],m))}
+    if(CAM.bn>=3){CAM.cells.forEach((c,i)=>c.b=CAM.acc.c[i]);CAM.slots.forEach((s,i)=>{s.b=CAM.acc.s[i];s.last=SS[i].L});CAM.st='run';camMsg('Leyendo el draft… deja el celular quieto.')}camDraw();return}
+  // ¿Se movió todo? (celular movido o terminó la fase de selección)
+  let ch=0;CS.forEach((m,i)=>{if(camDiff(m.L,CAM.cells[i].b.L)>32)ch++});
+  if(ch>CAM.cells.length*.45){CAM.lost=(CAM.lost||0)+1;if(CAM.lost>=4){CAM.st='pause';camUI();camMsg('Ya no veo la grilla: terminó el draft o se movió el celular. Si se movió, toca «Seguir» y vuelve a encuadrar.')}camDraw();return}
+  CAM.lost=0;const calm=ch<=14;
+  CAM.cells.forEach((c,i)=>{if(c.done)return;const m=CS[i],b=c.b,dim=m.ok&&((m.l<b.l*.72&&b.l-m.l>14)||(m.l<b.l*.88&&b.s>18&&m.s<b.s*.55));c.k=dim&&calm?c.k+1:dim?c.k:0;if(c.k>=2&&!c.q)c.q=now;if(!dim&&c.q&&!c.done){c.q=0}});
+  CAM.slots.forEach((s,i)=>{if(s.done)return;const m=SS[i],d=camDiff(m.L,s.b.L),f=m.ok&&d>22,mv=camDiff(m.L,s.last||m.L);s.last=m.L;s.k=f?s.k+1:0;
+    if(s.k>=2&&!s.f){s.f=1;s.t=now}else if(f&&mv>14)s.t=now;if(!f&&s.k===0){s.f=0}});
+  CAM.cells.filter(c=>c.q&&!c.done).sort((a,b)=>a.q-b.q).forEach(c=>{const fr=CAM.slots.filter(s=>s.f&&!s.done&&Math.abs(s.t-c.q)<6000).sort((a,b)=>Math.abs(a.t-c.q)-Math.abs(b.t-c.q));
+    if(fr.length&&now-c.q>=400)camAssign(c,fr[0]);else if(now-c.q>5500)camAssign(c,null)});
+  camDraw()}
+function camPlace(side,n){if(D[side].includes(n))return D[side].indexOf(n);const h=HN[n],fr=[0,1,2,3,4].filter(i=>!D[side][i]);if(!fr.length)return -1;const i=(h&&h.p.map(p=>p-1).find(p=>fr.includes(p)))??fr[0];D[side][i]=n;return i}
+function camAssign(c,s){c.done=1;let e;
+  if(!s){if(!D.bans.includes(c.n)&&!D.me.includes(c.n)&&!D.en.includes(c.n))D.bans.push(c.n);e={n:c.n,c}}
+  else{s.done=1;const myLeft=CAM.mySlot==null?true:CAM.mySlot<5,side=(s.i<5)===myLeft?'me':'en',i=camPlace(side,c.n);if(side==='me'&&s.i===CAM.mySlot&&i>=0){D.mine=i;D.rp=D.rp||1}e={n:c.n,side,c,s}}
+  CAM.log.push(e);dSave();render();camUI()}
+function camUndo(k){const e=CAM.log[k];if(!e)return;if(e.side){const i=D[e.side].indexOf(e.n);if(i>=0){D[e.side][i]='';if(e.side==='me'&&D.mine===i)D.mine=null}if(e.s)e.s.done=0,e.s.f=0,e.s.k=0}else D.bans=D.bans.filter(b=>b!==e.n);e.c.ign=1;CAM.log.splice(k,1);dSave();render();camUI()}
+function camDraw(){const o=$('#camO'),v=$('#camV');if(!o||!v)return;const W=o.clientWidth,Hc=o.clientHeight,dpr=devicePixelRatio||1;if(o.width!==Math.round(W*dpr)){o.width=Math.round(W*dpr);o.height=Math.round(Hc*dpr)}
+  const x=o.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,Hc);if(!CAM.c)return;const R=camRect(),H=camH(),P=(a,b)=>{const[nx,ny]=hap(H,a,b);return[R.x+nx*R.w,R.y+ny*R.h]};
+  const quad=(r,st,lw,fill)=>{x.beginPath();[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].forEach(([a,b],i)=>{const[p,q]=P(a,b);i?x.lineTo(p,q):x.moveTo(p,q)});x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(st){x.strokeStyle=st;x.lineWidth=lw;x.stroke()}};
+  const run=CAM.st==='run'||CAM.st==='base';
+  // silueta: casillas de la grilla y espacios de la barra
+  CAM.cells.forEach(c=>{if(c.done&&!c.ign){const e=CAM.log.find(l=>l.c===c);quad(c,e&&e.side==='me'?'#2fd0b0':e&&e.side==='en'?'#ff5a4a':'#c9c9c9',2.5,e&&e.side?(e.side==='me'?'rgba(47,208,176,.35)':'rgba(255,90,74,.35)'):'rgba(0,0,0,.55)')}else if(c.q&&!c.done)quad(c,'#ffd34d',2);else quad(c,run?'rgba(255,255,255,.18)':'rgba(255,255,255,.55)',1)});
+  if(!run)[0,1,2,3].forEach(b=>{const nc=CL.bc[b],n=CAM.cells.filter(c=>c.x>=CL.bx[b]&&(b===3||c.x<CL.bx[b+1])).length,rows=Math.ceil(n/nc);quad({x:CL.bx[b]-4,y:-4,w:(nc-1)*CL.px+CL.cw+8,h:(rows-1)*CL.py+CL.ch+8},'rgba(255,255,255,.9)',2)});
+  CAM.slots.forEach(s=>{const me=s.i===CAM.mySlot;quad(s,me?'#ffd34d':s.done?'#2fd0b0':s.f?'#ffd34d':'rgba(255,255,255,.8)',me?3:1.5,me?'rgba(255,211,77,.25)':null)});
+  // marco blanco
+  x.beginPath();CL.fr.forEach(([a,b],i)=>{const[p,q]=P(a,b);i?x.lineTo(p,q):x.moveTo(p,q)});x.closePath();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  if(!run)CAM.c.forEach(([nx,ny])=>{x.beginPath();x.arc(R.x+nx*R.w,R.y+ny*R.h,13,0,7);x.fillStyle='rgba(255,255,255,.85)';x.fill();x.strokeStyle='#15191c';x.lineWidth=2;x.stroke()});
+  if(CAM.mySlot!=null){const s=CAM.slots[CAM.mySlot],[p,q]=P(s.x+s.w/2,s.y+s.h+30);x.font='bold 13px Barlow,sans-serif';x.fillStyle='#ffd34d';x.textAlign='center';x.fillText('Tú',p,q)}}
+function camPt(e){const o=$('#camO').getBoundingClientRect(),R=camRect();return[(e.clientX-o.left-R.x)/R.w,(e.clientY-o.top-R.y)/R.h,e.clientX-o.left,e.clientY-o.top]}
+document.addEventListener('pointerdown',e=>{if(e.target.id!=='camO'||!CAM.c||CAM.st==='run'||CAM.st==='base')return;const[nx,ny,sx,sy]=camPt(e),R=camRect();
+  const k=CAM.c.findIndex(([a,b])=>Math.hypot(R.x+a*R.w-sx,R.y+b*R.h-sy)<34);if(k>=0){CAM.drag=k;e.target.setPointerCapture(e.pointerId);return}
+  const Hi=homog(CAM.c,CL.fr),[lx,ly]=hap(Hi,nx,ny),s=CAM.slots.find(s=>lx>=s.x-15&&lx<=s.x+s.w+15&&ly>=s.y-25&&ly<=s.y+s.h+45);if(s){CAM.mySlot=CAM.mySlot===s.i?null:s.i;camUI()}});
+document.addEventListener('pointermove',e=>{if(CAM.drag<0)return;const[nx,ny]=camPt(e);CAM.c[CAM.drag]=[Math.max(-.2,Math.min(1.2,nx)),Math.max(-.2,Math.min(1.2,ny))];camDraw()});
+document.addEventListener('pointerup',()=>{if(CAM.drag>=0){CAM.drag=-1;LS.set('dota-cam',{c:CAM.c})}});
+addEventListener('resize',()=>{if(CAM.st!=='off'){camUI()}});
+document.getElementById('cam')?.addEventListener('close',()=>{if(CAM.st!=='off'){clearInterval(CAM.tm);CAM.st='off';if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;render()}});
 let SEL=null;
 function swapSlot(side,i,j){if(i===j)return;const A=D[side];[A[i],A[j]]=[A[j],A[i]];if(side==='me'&&D.mine!=null){if(D.mine===i)D.mine=j;else if(D.mine===j)D.mine=i}dSave()}
 function pkPick(name){if(!name)return;let msg='';
@@ -1076,7 +1167,7 @@ function draftHTML(){
   <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
   <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
   ${me.length?`<div class="mine"><b>Yo juego:</b>${D.me.map((n,i)=>HN[n]?`<button class="pill2${D.mine===i?' on':''}" data-mine="${i}">${D.mine===i?'★ ':''}${esc(n)}</button>`:'').join('')}${D.mine==null?'<span class="note" style="margin:0">Toca tu héroe y luego ▶ arriba.</span>':''}</div>`:''}
-  <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
+  <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="camOpen">📷 Leer con cámara</button><button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
   {const pov=D.pov==='en',fs=pov?'en':'me',emF=[1,2,3,4,5].filter(p=>!HN[D[fs][p-1]]),full=!emF.length,rk=pov?'recMinE':'recMin';
     const rPs=full?[1,2,3,4,5]:emF;if(!rPs.includes(D.rp))D.rp=rPs[0];const rmn=D[rk]!=null?D[rk]:full,T=pov?swT:(x=>x);
     o+=`<div class="pov" role="group" aria-label="Analizar para"><span>Analizar para</span><button data-pov="me" aria-pressed="${!pov}">Mi equipo</button><button data-pov="en" aria-pressed="${pov}">Rival</button></div>`;
@@ -1746,6 +1837,10 @@ document.addEventListener('click',e=>{
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
   else if(t.id==='yoDel')dialog(`<h2>¿Olvidar tu ID?</h2><p>Se borran tu ID y el análisis de tus partidas de este dispositivo.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Olvidar</button></div>`,()=>{Object.assign(YO,{id:'',P:null,R:[],M:{},at:0,A:null});YB.inp='';YB.err='';yoSave();render()});
   else if(t.dataset.pov){D.pov=t.dataset.pov;dSave();render()}
+  else if(t.id==='camOpen')camOpen();
+  else if(t.id==='camX')camClose();
+  else if(t.id==='camGo'){if(CAM.st==='align')camStart();else if(CAM.st==='pause'){CAM.st='align';camUI()}else{CAM.st='align';camUI()}}
+  else if(t.dataset.camu)camUndo(+t.dataset.camu);
   else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null,recMinE:null});dSave();render()});
   else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
   else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
