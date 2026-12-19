@@ -1035,9 +1035,10 @@ function draftVoice(IK){
   // Ítems contra el rival, según tu héroe y posición si marcaste «Yo juego»
   const myPos=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,myH=myPos?HN[D.me[D.mine]]:null,core=myPos&&myPos<=3,hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   const tag={inv:'inv',evd:'evd',ilu:'ilu',reg:'reg',pas:'pas'};
-  if(myPos){const IP=itemPhases(en,D.en,myH,myPos),vz=t=>t.replace(/\*\*/g,'').replace(/\s*\([^)]*\)/g,'').replace(/\s+\./g,'.').trim();
+  if(myPos){const IP=itemPhases(en,D.en,myH,myPos,D.me),vz=t=>t.replace(/\*\*/g,'').replace(/\s*\([^)]*\)/g,'').replace(/\s+\./g,'.').trim();
     if(IP.linea[0])E.push({id:'dv-il',due:-50,end:20,pri:0,txt:'Ítems para tu línea. '+vz(IP.linea[0])});
-    if(IP.linea[1])E.push({id:'dv-il2',due:75,end:300,pri:1,txt:vz(IP.linea.slice(1,3).join(' '))});
+    {const ex=IP.linea.slice(1).filter(t=>!/Midas/.test(t)).slice(0,2);if(ex.length)E.push({id:'dv-il2',due:75,end:300,pri:1,txt:vz(ex.join(' '))})}
+    {const mdl=IP.linea.find(t=>/Midas/.test(t));if(mdl)E.push({id:'dv-midas',due:450,end:660,pri:1,txt:vz(mdl)})}
     if(IP.mid[0])E.push({id:'dv-im',due:540,end:840,pri:1,txt:'Ítems para el medio juego. '+vz(IP.mid[0])});
     if(IP.late[0])E.push({id:'dv-ifin',due:1380,end:1740,pri:1,txt:'Ítems para el final. '+vz(IP.late.slice(0,2).join(' '))});
   }else CI.forEach((r,i)=>{const hs=en.filter(r.w).map(h=>h.n);if(!hs.length)return;const k=['inv','evd','ilu','reg','pas','fis','mag','fra'][i];
@@ -1160,7 +1161,7 @@ function phList(items,cls){const G={};items.forEach(x=>(G[x.ph]=G[x.ph]||[]).pus
 // Ítems por etapa, según tu héroe, tu posición y tu línea
 const RAD=new Set(['Spectre','Phantom Lancer','Naga Siren','Wraith King','Razor','Underlord','Medusa','Arc Warden','Night Stalker','Lifestealer']);
 const STAT={str:'Bracer',agi:'Wraith Band',int:'Null Talisman',uni:'Bracer o Wraith Band'};
-function itemPhases(O,Oa,myH,myPos){
+function itemPhases(O,Oa,myH,myPos,Fa){
   const core=myPos?myPos<=3:null,P={linea:[],mid:[],late:[]},N=L=>yl(L.map(h=>h.n)),hit=!myH||myPos===1||(myH.t.fis>=2&&myH.t.fis>myH.t.mag);
   const both=(c,sp)=>core===null?`**Core:** ${c}. **Support:** ${sp}.`:`${core?c:sp}.`;
   const pl=(n,w1,w2)=>n>1?w2:w1;
@@ -1173,6 +1174,8 @@ function itemPhases(O,Oa,myH,myPos){
   const fh=har.filter(h=>h.t.fis>=2&&h.t.fis>h.t.mag&&h.r);if(fh.length&&core!==false)P.linea.push(`**Ring of Protection** o **Orb of Corrosion**: ${N(fh)} ${pl(fh.length,'pega','pegan')} con golpes desde lejos.`);
   const lh=LO.filter(h=>Fh(h,'reg')||h.t.sav>=3);if(lh.length)P.linea.push(`**Urn of Shadows** (luego Spirit Vessel): corta la curación de ${N(lh)}.`);
   const ig=O.filter(h=>Fh(h,'inv')&&h.t.ear>=2);if(ig.length)P.linea.push(both(`lleva **Dust of Appearance** si ${N(ig)} te ${pl(ig.length,'busca','buscan')}`,`**Dust y Sentry** desde el minuto 4: ${N(ig)} ${pl(ig.length,'rota','rotan')} invisible temprano`));
+  if(myH&&db.builds.some(b=>b.heroe===myH.n&&(b.ruta||[]).some(r=>/Midas/.test(r.i)))){const lm=Fa?laneMatch(Fa,Oa).find(m=>m.A.includes(myH.n)):null;
+    P.linea.push(lm&&lm.w==='a'?`Al cerrar la línea: tu línea contra ${yl(lm.B)} es favorable, así que **Power Treads** y presiona. **Hand of Midas** no conviene: retrasa tu ítem para pelear.`:lm&&lm.w==='b'?`Al cerrar la línea: tu línea contra ${yl(lm.B)} es difícil. Si no puedes presionar, **Hand of Midas** para escalar; si la terminas ganando, mejor Power Treads.`:`Al cerrar la línea (minuto 8–10): si la vas ganando, **Power Treads** y presiona, sin **Hand of Midas**; Midas solo si no puedes presionar.`)}
   // Medio juego: prioridades en orden
   const sO=tsum(O),mg=sO.mag/((sO.fis+sO.mag)||1),ctlH=O.filter(h=>h.t.ctl>=3),ilH=O.filter(h=>Fh(h,'ilu')||Fh(h,'sum')),heal=O.filter(h=>Fh(h,'reg')||h.t.sav>=3),evd=O.filter(h=>Fh(h,'evd')),hunt=O.filter(h=>h.t.pick>=3),inv=O.filter(h=>Fh(h,'inv'));
   const Q=[];
@@ -1183,9 +1186,13 @@ function itemPhases(O,Oa,myH,myPos){
   if(heal.length&&!(myPos&&myPos<=2))Q.push({p:2.2+heal.length*.3,c:'Spirit Vessel',s:'Spirit Vessel',y:`corta la curación de ${N(heal)}`});
   if(evd.length&&hit)Q.push({p:2.4,c:'Monkey King Bar',s:null,y:`${N(evd)} ${pl(evd.length,'esquiva','esquivan')} golpes`});
   if(hunt.length&&(!myH||fragil(myH)||core===false))Q.push({p:2.9,c:'Force Staff o Ghost Scepter',s:'Force Staff o Glimmer Cape',y:`${N(hunt)} te ${pl(hunt.length,'va','van')} a buscar`});
+  const pf=O.filter(h=>h.t.fis>=3&&(h.t.lat>=2||h.t.ear>=2));
+  if(pf.length){const tk=myH&&(ATTR[myH.n]==='str'||myH.t.tan>=2);
+    Q.push({p:2.75+pf.length*.25,c:tk||core===null?"Heaven's Halberd":'Ghost Scepter o Heaven\'s Halberd',s:'Ghost Scepter',y:`desarma a ${N(pf)}, que ${pl(pf.length,'pega','pegan')} con golpes`,ys:`te vuelve inmune a los golpes de ${N(pf)}`});
+    Q.push({p:2.35+pf.length*.15,c:'Assault Cuirass',s:null,y:`armadura contra los golpes de ${N(pf)}`})}
   if(inv.length)Q.push({p:1.6,c:'Dust of Appearance en el inventario',s:'Dust y Sentries',y:`${N(inv)} se ${pl(inv.length,'vuelve','vuelven')} invisible${inv.length>1?'s':''}`});
-  const seq=role=>{const seen=new Set(),L=Q.slice().sort((a,b)=>b.p-a.p).map(q=>({it:q[role],y:q.y})).filter(q=>q.it&&!seen.has(q.it)&&seen.add(q.it)).slice(0,3);
-    if(!L.length)return'';return`Primero **${L[0].it}** (${L[0].y})${L[1]?`, luego **${L[1].it}** (${L[1].y})`:''}${L[2]?`. Si la partida lo pide: **${L[2].it}** (${L[2].y})`:''}.`};
+  const seq=role=>{const seen=new Set(),L=Q.slice().sort((a,b)=>b.p-a.p).map(q=>({it:q[role],y:role==='s'&&q.ys?q.ys:q.y})).filter(q=>q.it&&!seen.has(q.it)&&seen.add(q.it)).slice(0,4);
+    if(!L.length)return'';return`Primero **${L[0].it}** (${L[0].y})${L[1]?`, luego **${L[1].it}** (${L[1].y})`:''}${L[2]?`, después **${L[2].it}** (${L[2].y})`:''}${L[3]?`. Si la partida lo pide: **${L[3].it}** (${L[3].y})`:''}.`};
   if(core===null){const a=seq('c'),b=seq('s');if(a)P.mid.push('**Core:** '+a);if(b)P.mid.push('**Support:** '+b)}else{const a=seq(core?'c':'s');if(a)P.mid.push(a)}
   // Final
   const lc=O.filter(h=>h.t.fis>=3&&h.t.lat>=2);
@@ -1244,7 +1251,7 @@ function draftHTML(){
       (V.whyK||[]).forEach(o=>(o.d>0?pro:con).push({ph:PHK[o.k]||'mid',c:'n2',h:esc(o.txt)}));
       const ST=stratOf(F,O),SE=stratOf(O,F),up=pov?pc<=47:pc>=53,dn=pov?pc>=53:pc<=47;
       const stp=S=>S.ph?`<ul class="stp">${['linea','mid','late'].map((k,i)=>`<li><i>${PHN[k][0]}:</i> ${esc(S.ph[i])}</li>`).join('')}</ul>`:'';
-      const mp=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,IP=itemPhases(O,Oa,pov?null:HN[D.me[D.mine]]||null,pov?0:mp);
+      const mp=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,IP=itemPhases(O,Oa,pov?null:HN[D.me[D.mine]]||null,pov?0:mp,Fa);
       let vs=`<section class="vd ${up?'up':dn?'down':''}"><h2>${lbl}</h2>
       <div class="bal${pov?' rev':''}"><div class="wpb${pov?' rev':''}"><span class="a" style="width:${pc}%">§A§ ${pc}%</span><span class="b" style="width:${100-pc}%">${100-pc}% §B§</span></div>
       <div class="phs">${PS.map(x=>`<div class="ph ${x.w==='='?'eq':x.w}"><small>${PHN[x.k][0]} · ${PHN[x.k][1]}</small><b>${x.w==='a'?'Más fuerte §A§':x.w==='b'?'Más fuerte §B§':'Parejo'}</b></div>`).join('')}</div>
@@ -1634,7 +1641,7 @@ function rpAnalyze(D,mi){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),npc='npc_dota_hero_'+me.c.toLowerCase(),isMe=n=>n&&n.replace(/_/g,'')===npc.replace(/_/g,'');
   const W=D.wards.map(w=>({t:w[0],tm:w[1],obs:w[2],x:w[3],y:w[4]})),vis=(t,p,tm)=>W.filter(w=>w.obs&&w.tm===tm&&w.t<=t&&t<=w.t+360&&Math.hypot(w.x-p.x,w.y-p.y)<1700).length;
   const byPid=p=>H.find(h=>h.pid===p*2)||H.find(h=>h.pid===p);
-  const A={hero:me.n,team:T,dur:D.dur,win:D.winner?D.winner===T:null,mid:RP.mid,mine:al.map(i=>H[i].n),foes:fo.map(i=>H[i].n)};
+  const A={own:!YO.id||me.acc===String(YO.id),hero:me.n,team:T,dur:D.dur,win:D.winner?D.winner===T:null,mid:RP.mid,mine:al.map(i=>H[i].n),foes:fo.map(i=>H[i].n)};
   A.deaths=D.deaths.filter(d=>isMe(d[2])).map(d=>{const t=d[0],p=at(t-1,mi)||at(t,mi)||{x:0,y:0},p3=at(t-3,mi)||p;
     const near=(L,r,dt)=>L.filter(i=>{const q=at(t-dt,i);return q&&q.l===0&&dist(q,at(t-dt,mi)||p)<r}).map(i=>H[i].n);
     const k=rpUnit(d[1],H),z=rpZone(p.x,p.y,T);
@@ -1718,7 +1725,7 @@ function rpMap(A){const M=8000,S=1000,p=(x,y)=>[((x+M)/(2*M)*S).toFixed(1),((M-y
 function rpSummary(A){const L=[],mz=x=>String(x).replace(/\btu lado\b/g,'mi lado').replace(/\btu base\b/g,'mi base'),k1=v=>v==null?'–':(Math.round(v/100)/10)+'k',rk=YO.P?.rank?rankTxt(YO.P.rank):'';
   const fv=v=>v?`${v[1]} últimos golpes, ${k1(v[0])} de patrimonio, nivel ${v[3]}, ${v[4]}/${v[5]}/${v[6]}`:'–';
   L.push('CONTEXTO');
-  L.push(`Partida de Dota 2${A.mid?' (ID '+A.mid+')':''}${rk?`, rango ${rk}`:''}. Jugué ${A.hero} en el equipo ${A.side}, posición probable: ${A.role}${A.lane&&A.lane.startsWith('línea')?`, en la ${A.lane}`:''}. Resultado: ${A.win==null?'?':A.win?'victoria':'derrota'} en ${Math.round(A.dur/60)} minutos.`);
+  L.push(`Partida de Dota 2${A.mid?' (ID '+A.mid+')':''}${rk?`, rango ${rk}`:''}. ${A.own?'Jugué':`Analizo la partida desde la perspectiva de ${A.hero}, que jugó otro jugador (en este resumen «yo» y «mi» = ${A.hero}). Lo jugó`} ${A.own?A.hero+' ':''}en el equipo ${A.side}, posición probable: ${A.role}${A.lane&&A.lane.startsWith('línea')?`, en la ${A.lane}`:''}. Resultado: ${A.win==null?'?':A.win?'victoria':'derrota'} en ${Math.round(A.dur/60)} minutos.`);
   if(A.board){L.push(`\nMARCADOR FINAL (KDA · patrimonio · últimos golpes · nivel)`);['Mi equipo','Rival'].forEach((g,j)=>L.push(`${g} (${j?A.side==='Radiant'?'Dire':'Radiant':A.side}): `+A.board.filter(b=>(b.tm===A.team)===(j===0)).map(b=>`${b.n}${b.me?' (yo)':''} ${b.v?`${b.v[4]}/${b.v[5]}/${b.v[6]} · ${k1(b.v[0])} · ${b.v[1]} · nv ${b.v[3]}`:''}`).join('; ')))}
   else{L.push(`Mi equipo: ${A.mine.join(', ')}. Rival: ${A.foes.join(', ')}.`)}
   L.push(`\nFASE DE LÍNEA (min 1-9)`);L.push(`Compañero(s) de línea: ${A.lanePartners.join(', ')||'ninguno'}. Rivales en mi línea: ${A.laneFoes.join(', ')||'ninguno fijo'}.`);
@@ -1741,7 +1748,7 @@ function rpSummary(A){const L=[],mz=x=>String(x).replace(/\btu lado\b/g,'mi lado
   L.push(`Con estos datos, como coach de Dota 2${rk?` para un jugador de rango ${rk}`:''}, explícame:`);
   L.push(`1. Qué enfoque o estrategia de juego debíamos tomar mi equipo y yo con este draft (pelea en equipo, split push, cazar, jugar a late, empujar temprano, etc.), en qué momentos de la partida y por qué.`);
   L.push(`2. Por qué morí en cada caso importante y qué decisión de posición o de mapa cambiaría.`);
-  L.push(`3. Si mi farm y mi fase de línea fueron buenos para mi rol, comparados con mi rival de línea, y cómo mejorarlos.`);
+  L.push(/support/.test(A.role)?`3. Si mi fase de línea, mis rotaciones, mi visión y mi aporte a las peleas fueron buenos para un support de mi posición, y cómo mejorarlos.`:`3. Si mi farm y mi fase de línea fueron buenos para mi rol, comparados con mi rival de línea, y cómo mejorarlos.`);
   L.push(`4. Qué ítems debía comprar contra este rival, en qué orden y cerca de qué minuto, y qué compra mía no convenía.`);
   L.push(`5. Las 3 cosas más importantes que debo hacer distinto la próxima vez que juegue ${A.hero} en una partida parecida.`);
   L.push(`Sé concreto y usa los minutos de los datos.`);
@@ -1752,7 +1759,7 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
   ${RP.err?`<p class="err">${esc(RP.err)}</p>`:''}${!gh?`<p class="note">Esta función solo está en la libreta de GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
   <details><summary>¿Dónde está el archivo?</summary><ol><li>En Dota 2 abre la partida en tu historial y toca <b>Descargar repetición</b> (Valve las guarda unas dos semanas).</li><li>En tu PC está en <code>C:\\Program Files (x86)\\Steam\\steamapps\\common\\dota 2 beta\\game\\dota\\replays</code>. Otra forma: en Steam, clic derecho en Dota 2 → Administrar → Ver archivos locales → <code>game\\dota\\replays</code>.</li><li>El archivo se llama como el ID de la partida, por ejemplo <code>9148453657.dem</code>.</li></ol></details>`;
   const D=RP.D;
-  if(D&&RP.me==null)o+=`<p class="note" style="color:var(--ink)">¿Qué héroe jugaste en esta partida?</p><div class="rpw">${D.heroes.map((h,i)=>`<button class="btn ghost" data-rpme="${i}">${esc(h.n)}<small>${esc(h.name||'')}</small></button>`).join('')}</div>`;
+  if(D&&RP.me==null)o+=`<p class="note" style="color:var(--ink)">${D.heroes.some(h=>YO.id&&h.acc===String(YO.id))?'¿Desde qué héroe quieres analizar la partida?':'¿Qué héroe jugaste en esta partida?'}</p><div class="rpw">${D.heroes.map((h,i)=>`<button class="btn ghost" data-rpme="${i}">${esc(h.n)}<small>${esc(h.name||'')}</small></button>`).join('')}</div>`;
   const A=RP.A;
   if(A){o+=`<div class="bdh" style="margin-top:12px">${A.win==null?'':`<b class="${A.win?'ok':'r0'}">${A.win?'Victoria':'Derrota'}</b> con `}${esc(A.hero)} · ${Math.round(A.dur/60)} min${A.mid?` · partida ${esc(A.mid)}`:''} · ${A.deaths.length} muertes · ${A.dead}% del tiempo muerto</div>`;
     if(A.todo.length)o+=`<h3>Qué hacer distinto</h3><ul class="wk">${A.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -1771,7 +1778,7 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
     if(A.react.length)o+=`<h3>Qué cambió con las compras del rival</h3><ul>${A.react.map(x=>`<li><b>${esc(yl(x.hs))} ${esc(x.t)}</b> (desde el ${mm(x.at)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
     if(A.foeItems.length)o+=`<h3>Compras clave del rival</h3><ul>${A.foeItems.map(x=>`<li><b>${esc(x.n)}:</b> ${x.it.map(b=>`${mm(b.t)} ${esc(itN(b.k))}`).join(' · ')}</li>`).join('')}</ul>`;
     o+=`<h3>Tus compras y uso de ítems</h3>${A.start.length?`<p class="note" style="color:var(--ink);margin:0 0 4px">Ítems iniciales: ${esc(A.start.map(itN).join(', '))}</p>`:''}<p class="bdb">${A.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p><p class="note" style="color:var(--ink)">Activaciones: ${A.iu.map(([k,v])=>`${esc(itN(k))} ${v}`).join(' · ')||'–'}</p>`;
-    o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Cambiar héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
+    o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Ver desde otro héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
   return o+'</section>'}
 
 function render(){
