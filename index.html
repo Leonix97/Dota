@@ -307,6 +307,8 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .dbc.hl{outline:2px solid #ffd34d;outline-offset:-2px;z-index:1}.dbc.dm{opacity:.22}.dbc.on{outline:3px solid #ffd34d;outline-offset:-3px;z-index:2}
 .bkb .kr{display:flex;gap:4px;justify-content:center;margin-top:3px}.bkb .kq{flex:1;max-width:76px;height:clamp(28px,8.5vh,40px);border:0;border-radius:7px;background:#2a3135;color:#fff;font:700 16px Barlow,sans-serif;touch-action:manipulation;cursor:pointer}
 .bkb .kq.off{opacity:.25}.bkb .kq.fx{max-width:90px;background:#3a2f1c;color:#e5b54a;font-size:14px}.bkb .kq:active{background:#e5b54a;color:#15191c}
+@media (orientation:portrait){#brd .dbw{position:fixed;top:0;left:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%);padding:calc(4px + env(safe-area-inset-left)) 8px 4px}
+#brd .dbsl{height:clamp(40px,12vw,64px)}#brd .kq{height:clamp(28px,8.5vw,40px)}}
 .hb{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ln);background:var(--bg);color:var(--mut);font-weight:600;text-align:left;padding:0 12px}
 .hb.on{border:0;color:#fff}
 </style>
@@ -791,9 +793,10 @@ const QW=['qwertyuiop','asdfghjkl','zxcvbnm'];
 const BRD={sel:null,hero:null,q:'',me:false,kb:true};
 function brdD(){if(!D.bs||!D.bs.a)D.bs={a:['','','','',''],e:['','','','','']};['a','e'].forEach(s=>{const side=s==='a'?'me':'en';D.bs[s]=D.bs[s].map(n=>n&&D[side].includes(n)?n:'')});if(D.bsMe==null)D.bsMe=null}
 async function brdOpen(){brdD();BRD.sel=null;BRD.hero=null;BRD.q='';BRD.me=D.bsMe==null;const d=$('#brd');d.showModal();brdBuild();
-  try{await d.requestFullscreen?.()}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
+  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
   if(!YOC.h){try{const H=await odGet('heroes');YOC.h=Object.fromEntries(H.map(h=>[h.id,[h.localized_name,h.name]]));LS.set('dota-odc',YOC);brdBuild()}catch(e){}}}
-function brdClose(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation?.unlock?.()}catch(e){}const d=$('#brd');if(d.open)d.close();render()}
+function brdOff(){try{screen.orientation?.unlock?.()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+function brdClose(){brdOff();const d=$('#brd');if(d.open)d.close();render()}
 function brdBuild(){const L=camLayout(),g=$('#bGrid');if(!g)return;
   g.innerHTML=[0,1,2,3].map(b=>{const k=['str','agi','int','uni'][b],nc=CL.bc[b];return`<div class="dbb ${k}" style="flex:${nc};grid-template-columns:repeat(${nc},1fr)">${L.filter(c=>ATTR[c.n]===k).map(c=>`<button class="dbc" data-bh="${esc(c.n)}" title="${esc(c.n)}"><span>${esc(hIni(c.n))}</span><img src="${heroImg(c.n)}" alt="" loading="eager" decoding="async" onerror="this.remove()"></button>`).join('')}</div>`}).join('');
   brdSync()}
@@ -820,7 +823,7 @@ function brdAssign(t,n){brdD();const old=t.ban?null:D.bs[t.s][t.i];
 function brdKey(c){if(c==='back')BRD.q=BRD.q.slice(0,-1);else if(c==='clr')BRD.q='';else{const{nx}=brdMatch();if(!nx.has(c))return;BRD.q+=c}
   const{M}=brdMatch();if(BRD.q&&M.size===1){const n=[...M][0];if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=n;BRD.q=''}brdSync()}
 function brdClick(t){
-  if(t.dataset.dbx){brdClose();return}
+  if(t.dataset.bx){brdClose();return}
   if(t.dataset.bkbt){BRD.kb=!BRD.kb;brdSync();return}
   if(t.dataset.bswap){D.bsR=!D.bsR;dSave();brdSync();return}
   if(t.dataset.bme){BRD.me=!BRD.me;BRD.sel=null;brdSync();return}
@@ -833,7 +836,7 @@ function brdClick(t){
     BRD.sel=BRD.sel&&BRD.sel.s===s&&BRD.sel.i===i?null:{s,i};brdSync();return}
   if(t.dataset.bh){const n=t.dataset.bh;if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=BRD.hero===n?null:n;brdSync()}}
 document.getElementById('brd')?.addEventListener('click',e=>{const t=e.target.closest('button');if(t)brdClick(t)});
-document.getElementById('brd')?.addEventListener('close',()=>render());
+document.getElementById('brd')?.addEventListener('close',()=>{brdOff();render()});
 let SEL=null;
 function swapSlot(side,i,j){if(i===j)return;const A=D[side];[A[i],A[j]]=[A[j],A[i]];if(side==='me'&&D.mine!=null){if(D.mine===i)D.mine=j;else if(D.mine===j)D.mine=i}dSave()}
 function pkPick(name){if(!name)return;let msg='';
