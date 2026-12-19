@@ -68,7 +68,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .minu button{width:44px;height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--pan);font-size:20px;font-weight:700}
 .minu .clk{width:auto;min-width:86px;border:0;background:none;color:var(--ink);font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px}
 .run .minu .clk{color:var(--red)}
-.minu .adj{display:flex;gap:4px}.minu .adj button{width:50px;font-size:14px}
+.minu .adj{display:flex;gap:4px}.minu .adj button,.fclk .adj button{width:46px;display:inline-flex;align-items:center;justify-content:center;gap:1px;font-size:14px;padding:0}.adj button b{font-size:20px;line-height:1;font-weight:700}.adj button small{font:700 12px/1 Barlow,sans-serif;margin-top:6px}.adj .z0{font:700 19px/1 "Barlow Condensed",sans-serif}
+.fclk{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;padding:5px 6px;background:var(--pan);border:1px solid var(--ln);border-radius:14px;box-shadow:0 8px 26px rgb(0 0 0 / .35);max-width:calc(100vw - 16px)}.fclk[hidden]{display:none}
+.fclk .adj{display:flex;gap:3px}.fclk button{height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}.fclk .adj button{width:40px}
+.fclk .fct{border:0;background:none;font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px;min-width:62px}.fclk .fpl{width:44px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:15px}
+body.hasf{padding-bottom:76px}
+.more{margin:22px 0 10px;border-top:1px solid var(--ln);padding-top:10px}.more summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}.more .mo{display:grid;gap:10px;padding:6px 0}.more .mrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.more .subnav{margin:0}
 .minu .clkin{width:96px;height:44px;font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--gold);border-radius:10px;background:var(--pan);color:var(--ink)}
 .minu .btn{width:auto;font-size:16px;padding:0 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .minu .btn.ghost{background:var(--pan);color:var(--ink);border-color:var(--ln)}
@@ -577,7 +582,7 @@ function speak(x,obj){
 }
 function showSaid(){const sd=$('#said');if(!sd)return;const on=(st.tab==='heroes'&&!!st.heroe)||st.tab==='general';sd.hidden=!on;if(on)sd.innerHTML=`${V.last?'<button id="rep">Repetir</button>':''}<span>${esc(V.last||(CK.used?'Aquí verás el último aviso.':`Inicia en ${fmtT(-SET.pre)} o toca la hora para escribir la del juego.`))}</span>`}
 function tick(){
-  const t=tNow(),c=$('#clk');if(c)c.textContent=fmtT(shown());const pl=$('#prel');if(pl)pl.hidden=!(shown()<0);
+  const t=tNow(),c=$('#clk');if(c)c.textContent=fmtT(shown());const fc=$('#fclkT');if(fc)fc.textContent=fmtT(shown());const pl=$('#prel');if(pl)pl.hidden=!(shown()<0);
   if(V.busy){const age=Date.now()-V.since;let idle=age>30000;if(!idle&&SET.voz!=='claude'&&age>1500){try{idle=!speechSynthesis.speaking&&!speechSynthesis.pending}catch(e){}}if(idle){V.busy=false;V.lastAt=t}}
   if(CK.used){const m=minOf(t);if(m!==st.min)setMin(m)}
   topBtn();
@@ -590,7 +595,7 @@ function toggle(){
   else{if(!CK.used){CK.sec0=-SET.pre;CK.used=true;resetV()}CK.start=Date.now();CK.run=true;keep(true);wake(true);try{speechSynthesis.resume()}catch(e){}}
   saveCK();setMin(minOf(tNow()));
 }
-function setT(t){if(CK.run)CK.start=Date.now();CK.sec0=t;CK.used=true;resync(t);saveCK();setMin(minOf(t));const c=$('#clk');if(c)c.textContent=fmtT(t)}
+function setT(t){const was=CK.used;if(CK.run)CK.start=Date.now();CK.sec0=t;CK.used=true;resync(t);saveCK();setMin(minOf(t));const c=$('#clk');if(c)c.textContent=fmtT(t);const fc=$('#fclkT');if(fc)fc.textContent=fmtT(t);if(!was)render()}
 function resetClock(){Object.assign(CK,{sec0:0,start:0,run:false,used:false});saveCK();resetV();V.last='';keep(false);wake(false);st.min=null;render()}
 function draftTarget(){if(D.mine==null)return null;const h=HN[D.me[D.mine]];if(!h)return null;const pos=D.mine+1;
   if(heroes().includes(h.n)){const bs=hb(h.n),b=bs.find(x=>posOf(x.rol)===pos)||bs[0];return{type:'hero',heroe:h.n,pos,bk:b?.g||''}}
@@ -858,6 +863,7 @@ function pkPick(name){if(!name)return;let msg='';
     D[PK.side][i]=name}
   dSave();$('#pk').close();render();if(msg)toast(msg)}
 let DRG=null,UPT=0;
+document.addEventListener('toggle',e=>{if(e.target.id==='more')st.more=e.target.open},true);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.mv');if(!b)return;e.preventDefault();DRG={side:b.dataset.mv,i:+b.dataset.i,x:e.clientX,y:e.clientY,on:false,g:null,over:null}});
 document.addEventListener('pointermove',e=>{if(!DRG)return;if(!DRG.on&&Math.hypot(e.clientX-DRG.x,e.clientY-DRG.y)>6){DRG.on=true;const g=document.createElement('div');const nm=D[DRG.side][DRG.i];g.className='drgh '+(ATTR[nm]||'');g.textContent=nm;document.body.appendChild(g);DRG.g=g}
   if(DRG.on){DRG.g.style.left=(e.clientX+12)+'px';DRG.g.style.top=(e.clientY-18)+'px';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
@@ -1868,23 +1874,27 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
     o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Ver desde otro héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
   return o+'</section>'}
 
+const ADJ=()=>`<span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos"><b>↺</b><small>30</small></button><button data-adj="-1" aria-label="Retroceder un segundo"><b>↺</b><small>1</small></button><button data-zero="1" aria-label="Poner el reloj en 0:00" class="z0">0</button><button data-adj="1" aria-label="Adelantar un segundo"><b>↻</b><small>1</small></button><button data-adj="30" aria-label="Adelantar 30 segundos"><b>↻</b><small>30</small></button></span>`;
 function render(){
   if(!roles().includes(st.rol))st.rol=roles()[0]||'';
   if(st.heroe&&!heroes().includes(st.heroe))st.heroe='';
-  const cnt={draft:[...D.me,...D.en].filter(x=>HN[x]).length,heroes:heroes().length,general:db.consejos.filter(c=>c.alcance==='general').length,rol:roles().length,guias:AG().length,yo:YO.A?YO.A.n:''};
+  const cnt={draft:[...D.me,...D.en].filter(x=>HN[x]).length,heroes:'',general:db.consejos.filter(c=>c.alcance==='general').length,rol:roles().length,guias:AG().length,yo:YO.A?YO.A.n:''};
   const HG=['heroes','general','rol','guias'].includes(st.tab);
-  $('#tabs').innerHTML=[['draft','Draft'],['yo','Yo'],['heroes','Héroes']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k==='heroes'?HG:st.tab===k}">${l}<small>${cnt[k]}</small></button>`).join('');
+  $('#tabs').innerHTML=[['draft','Draft'],['yo','Yo'],['heroes','Juego']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k==='heroes'?HG:st.tab===k}">${l}<small>${cnt[k]}</small></button>`).join('');
   const DR=st.tab==='draft',YT=st.tab==='yo',g=st.tab==='guias'||DR||YT,P=st.tab==='heroes'&&!st.heroe,H=st.tab==='heroes'&&!!st.heroe;
   $('#nav').style.display=g||P?'none':'';
-  $('#jump').innerHTML=FK.map(f=>`<button data-jump="${f}" class="${H&&st.min!=null&&faseDe(st.min)===f?'on':''}">${FASES[f].s}</button>`).join('');
+  $('#jump').innerHTML=['linea','mid','late'].map(f=>`<button data-jump="${f}" class="${H&&st.min!=null&&faseDe(st.min)===f?'on':''}">${{linea:'Early game',mid:'Mid game',late:'Late game'}[f]}</button>`).join('');
   const CLK=H||st.tab==='general';
-  $('#minu').innerHTML=CLK?`<button class="clk" id="clk" title="Toca para escribir la hora del juego">${fmtT(shown())}</button><span class="prel" id="prel"${shown()<0?'':' hidden'}>antes del cuerno</span><button class="btn" id="play">${CK.run?'Pausar':CK.used?'Seguir':'Iniciar'}</button><span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos">−30s</button><button data-adj="-1" aria-label="Retroceder un segundo">−1s</button><button data-adj="1" aria-label="Adelantar un segundo">+1s</button><button data-adj="30" aria-label="Adelantar 30 segundos">+30s</button></span>${CK.used?'<button class="btn ghost" id="rst">Reiniciar</button>':''}<button class="btn ghost" id="cfg">Voz</button>`:'';
+  $('#minu').innerHTML=CLK?`<button class="clk" id="clk" title="Toca para escribir la hora del juego">${fmtT(shown())}</button><span class="prel" id="prel"${shown()<0?'':' hidden'}>antes del cuerno</span><button class="btn" id="play">${CK.run?'Pausar':CK.used?'Seguir':'Iniciar'}</button>${ADJ()}`:'';
+  {let f=$('#fclk');if(!f){f=document.createElement('div');f.id='fclk';f.className='fclk';document.body.appendChild(f)}const on=!CLK&&CK.used;f.hidden=!on;document.body.classList.toggle('hasf',on);
+   f.innerHTML=on?`<button class="fct" id="fclkT" data-tab="heroes" title="Ir al juego">${fmtT(shown())}</button>${ADJ()}<button class="fpl" id="play" aria-label="${CK.run?'Pausar':'Seguir'}">${CK.run?'❚❚':'▶'}</button>`:''}
   $('#nav').classList.toggle('run',CLK&&CK.run);showSaid();
   let bar='';
   if(H){const bs=hb(st.heroe);bar+=`<button class="back" id="back">← Héroes</button>`;
     if(bs.length>1)bar+=`<select id="selBuild" aria-label="Posición y guía">${bs.map(b=>`<option value="${esc(b.g)}"${b===curBuild()?' selected':''}>${esc(b.rol)} · ${esc(G(b.g)?.autor||'')} ${fmt(G(b.g)?.fecha)}</option>`).join('')}</select>`}
   if(st.tab==='rol')bar+=`<select id="selRol" aria-label="Rol">${opts(roles(),st.rol)}</select>`;
-  if(!g&&!P){bar+=`<input type="search" id="q" placeholder="Buscar consejo…" value="${esc(st.q)}"><label class="tog"><input type="checkbox" id="clave"${st.clave?' checked':''}>Solo lo clave ★</label>`;
+  if(CLK)bar=`<input type="search" id="q" placeholder="Buscar consejo…" value="${esc(st.q)}">`;
+  else if(!g&&!P){bar+=`<input type="search" id="q" placeholder="Buscar consejo…" value="${esc(st.q)}"><label class="tog"><input type="checkbox" id="clave"${st.clave?' checked':''}>Solo lo clave ★</label>`;
     if(st.tab!=='general')bar+=`<label class="tog"><input type="checkbox" id="todo"${st.todo?' checked':''}>Sumar ${H?'rol y generales':'generales'}</label>`;
     bar+=`<button class="btn" id="add">+ Consejo</button>`}
   if(g&&!DR&&!YT)bar+=`<button class="btn" id="imp">Importar guía</button><button class="btn ghost" id="exp">Copiar datos (JSON)</button><button class="btn ghost" id="tpl">Copiar plantilla</button>`;
@@ -1892,7 +1902,7 @@ function render(){
   const b=H?curBuild():null;
   $('#hero').innerHTML=st.tab==='general'?`<div class="hp" style="border-left-color:var(--gold)"><h2>Partida general</h2><span class="rol">${esc(PLAY.type==='gen'?playLabel(PLAY):'General')}</span><p class="idea">Avisa ${PLAY.type==='gen'&&PLAY.pos?(PLAY.pos===2?'las runas del centro (min 2, 4, 6, 8)':'los lotos (min 3, 6, 9)'):'todo lo que se recoge: runas del centro (min 2, 4, 6, 8), lotos (min 3, 6, 9)'} y las runas de sabiduría cada 7 minutos, 15 segundos antes. También los consejos generales en su momento.</p></div>`:H?`<div class="hp"><h2>${esc(st.heroe)}</h2>${b?`<span class="rol">${esc(b.rol)} · ${esc(gname(b.g))}${G(b.g)?.fecha?' · '+fmt(G(b.g).fecha):''}</span><p class="idea">${esc(b.idea)}</p>`:''}</div>`:'';
   let SB=document.getElementById('sub');if(!SB){SB=document.createElement('div');SB.id='sub';$('#bar').before(SB)}SB.innerHTML='';
-  if(HG&&!st.heroe)SB.insertAdjacentHTML('afterbegin',`<div class="subnav" role="tablist" aria-label="Sección de Héroes">${[['heroes','Héroes',heroes().length],['general','Consejos generales',cnt.general],['rol','Por rol',cnt.rol],['guias','Guías',cnt.guias]].map(([k,l,n])=>`<button data-tab="${k}" aria-pressed="${st.tab===k}">${l}<small>${n}</small></button>`).join('')}</div>`);
+  if(HG&&!st.heroe&&!CLK)SB.insertAdjacentHTML('afterbegin',`<div class="subnav" role="tablist" aria-label="Sección de Héroes">${[['heroes','Héroes',heroes().length],['general','Consejos generales',cnt.general],['rol','Por rol',cnt.rol],['guias','Guías',cnt.guias]].map(([k,l,n])=>`<button data-tab="${k}" aria-pressed="${st.tab===k}">${l}<small>${n}</small></button>`).join('')}</div>`);
   let out='';
   if(DR)out=draftHTML();
   else if(YT)out=yoHTML();
@@ -1903,6 +1913,12 @@ function render(){
       out+=`<div class="roles" style="margin-bottom:18px"><span class="note" style="margin:0">Héroes con guía en este rol:</span>${hs.length?hs.map(h=>`<button data-open="${esc(h)}" data-pos="${posOf(st.rol)}">${esc(h)}</button>`).join(''):'<span class="note" style="margin:0">ninguno todavía</span>'}</div>`}
     if(st.tab==='general')out+='<p class="note">Lo que aplica a cualquier héroe y posición.</p>';
     out+=bands(filt(pool()),b)}
+  if(CLK){const bs=H?hb(st.heroe):[];
+    out+=`<details class="more" id="more"${st.more?' open':''}><summary>Más opciones</summary><div class="mo">
+      <div class="subnav">${[['heroes','Otro héroe',heroes().length],['general','Consejos generales',cnt.general],['rol','Por rol',cnt.rol],['guias','Guías',cnt.guias]].map(([k,l,n])=>`<button data-tab="${k}">${l}<small>${n}</small></button>`).join('')}</div>
+      ${bs.length>1?`<label class="tog" style="gap:8px">Guía<select id="selBuild" aria-label="Posición y guía">${bs.map(x=>`<option value="${esc(x.g)}"${x===curBuild()?' selected':''}>${esc(x.rol)} · ${esc(G(x.g)?.autor||'')} ${fmt(G(x.g)?.fecha)}</option>`).join('')}</select></label>`:''}
+      <div class="mrow"><label class="tog"><input type="checkbox" id="clave"${st.clave?' checked':''}>Solo lo clave ★</label>${st.tab!=='general'?`<label class="tog"><input type="checkbox" id="todo"${st.todo?' checked':''}>Sumar ${H?'rol y generales':'generales'}</label>`:''}</div>
+      <div class="mrow"><button class="btn ghost" id="add">+ Consejo</button><button class="btn ghost" id="cfg">Ajustes de voz</button>${CK.used?'<button class="btn ghost" id="rst">Reiniciar reloj</button>':''}</div></div></details>`}
   $('#list').innerHTML=out;
   try{history.replaceState(null,'','#'+(H?'h-'+slug(st.heroe):st.tab))}catch(e){}
   const tp=$('.top');if(tp)document.documentElement.style.setProperty('--th',tp.offsetHeight+'px');topBtn();
@@ -1986,7 +2002,7 @@ async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.tab){st.tab=t.dataset.tab;if(t.dataset.tab==='heroes')st.heroe='';render()}
+  if(t.dataset.tab){if((t.closest('#tabs')||t.id==='fclkT')&&t.dataset.tab==='heroes'){if(!CK.used){const T=draftTarget();if(T){PLAY=T;savePlay()}}openPlay();return}st.tab=t.dataset.tab;if(t.dataset.tab==='heroes')st.heroe='';render()}
   else if(t.dataset.pk)pkOpen(t.dataset.pk,+t.dataset.i);
   else if(t.dataset.hp){if(!t.disabled)pkPick(t.dataset.hp)}
   else if(t.closest('#pkK')&&(t.dataset.kl||t.dataset.kb||t.dataset.kc||t.dataset.kt))pkKey(t);
@@ -2016,6 +2032,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.jump)go(t.dataset.jump);
   else if(t.id==='play'){if(!CK.run){if(st.tab==='heroes'&&st.heroe){const b=curBuild();PLAY={type:'hero',heroe:st.heroe,bk:b?.g||'',pos:posOf(b?.rol)}}else if(st.tab==='general'&&PLAY.type!=='gen')PLAY={type:'gen',pos:0};savePlay()}toggle()}
   else if(t.dataset.adj)setT(tNow()+Number(t.dataset.adj));
+  else if(t.dataset.zero)setT(0);
   else if(t.id==='pTop')playTop();
   else if(t.id==='don')donar();
   else if(t.id==='qrDl')qrPng();
