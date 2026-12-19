@@ -288,6 +288,25 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .camL{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}.camL:empty{display:none}.camL .cl{border:0;border-radius:99px;padding:4px 10px;font:600 13px Barlow,sans-serif;color:#fff;background:#555}.camL .cl.me{background:#1f8f7a}.camL .cl.en{background:#b8392d}
 .camg{display:inline-flex;align-items:center;gap:6px}
 .tip .dft{margin:6px 0 0;font-size:14px;color:var(--teal);font-weight:600}.tip .dft.no{color:var(--mut);font-weight:500}.tip.na>p:first-child{opacity:.55}
+#brd{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0d1114;color:#fff}#brd::backdrop{background:#000}
+.dbw{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;padding:4px 6px calc(4px + env(safe-area-inset-bottom));gap:3px;box-sizing:border-box}
+.btop{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch}.bside{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.dbsl{position:relative;height:clamp(40px,12vh,64px);border:0;border-radius:6px;background:#1b2226;overflow:hidden;padding:0;color:#fff;cursor:pointer;box-shadow:inset 0 3px 0 var(--c)}.dbsl.a{--c:#2fd0b0}.dbsl.e{--c:#ff5a4a}
+.dbsl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dbsl>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px Barlow,sans-serif;color:#9aa5aa}
+.dbsl b{position:absolute;left:0;right:0;bottom:0;font:600 10.5px/1.25 Barlow,sans-serif;background:rgb(0 0 0 / .7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.dbsl i{font:600 11px Barlow,sans-serif;font-style:normal;color:#7d888d}.dbsl em{position:absolute;top:3px;right:3px;font:700 10px Barlow,sans-serif;font-style:normal;background:#ffd34d;color:#15191c;border-radius:4px;padding:1px 4px}
+.dbsl.on{outline:3px solid #ffd34d;outline-offset:-3px}
+.bmid{display:grid;grid-template-columns:repeat(3,auto);gap:3px;align-content:center}.dbx{min-width:38px;min-height:26px;border:1px solid #3a4247;border-radius:6px;background:#1b2226;color:#e8ecee;font:600 12.5px Barlow,sans-serif;padding:0 6px;cursor:pointer}.dbx.on{background:#ffd34d;color:#15191c;border-color:#ffd34d}
+.bst{margin:0;font-size:12.5px;color:#c9d1d4;text-align:center;min-height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgrid{display:flex;gap:7px;min-height:0}.dbb{display:grid;grid-template-rows:repeat(6,1fr);gap:2px;min-height:0;height:100%}
+.dbc{position:relative;border:0;padding:0;border-radius:3px;overflow:hidden;background:#222b30;cursor:pointer;min-height:0;min-width:0}
+.dbb.str .dbc{background:#3a1f1c}.dbb.agi .dbc{background:#1d3321}.dbb.int .dbc{background:#1c2a44}.dbb.uni .dbc{background:#30233d}
+.dbc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}.dbc>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 11px Barlow,sans-serif;color:#cfd6d9}
+.dbc.tk img,.dbc.tk>span{filter:grayscale(1) brightness(.32)}.dbc.tk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px}.dbc.tk.a::after{background:#2fd0b0}.dbc.tk.e::after{background:#ff5a4a}
+.dbc.tk.b::before{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5a4a;font:700 18px Barlow,sans-serif;z-index:1}
+.dbc.hl{outline:2px solid #ffd34d;outline-offset:-2px;z-index:1}.dbc.dm{opacity:.22}.dbc.on{outline:3px solid #ffd34d;outline-offset:-3px;z-index:2}
+.bkb .kr{display:flex;gap:4px;justify-content:center;margin-top:3px}.bkb .kq{flex:1;max-width:76px;height:clamp(28px,8.5vh,40px);border:0;border-radius:7px;background:#2a3135;color:#fff;font:700 16px Barlow,sans-serif;touch-action:manipulation;cursor:pointer}
+.bkb .kq.off{opacity:.25}.bkb .kq.fx{max-width:90px;background:#3a2f1c;color:#e5b54a;font-size:14px}.bkb .kq:active{background:#e5b54a;color:#15191c}
 .hb{width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ln);background:var(--bg);color:var(--mut);font-weight:600;text-align:left;padding:0 12px}
 .hb.on{border:0;color:#fff}
 </style>
@@ -296,6 +315,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div id="pkG"></div>
 <div id="pkK" aria-label="Teclado de letras"></div>
 </dialog>
+<dialog data-k id="brd" aria-label="Tablero de draft"><div class="dbw"><div class="btop" id="bTop"></div><p class="bst" id="bSt"></p><div class="bgrid" id="bGrid"></div><div class="bkb" id="bKb"></div></div></dialog>
 <dialog data-k id="cam" aria-label="Leer draft con la cámara"><div class="camw"><video id="camV" playsinline muted autoplay></video><canvas id="camO"></canvas>
 <div class="camb"><p id="camM"></p><div class="camL" id="camL"></div><div class="cama"><button class="btn" id="camGo">Empezar</button><button class="btn ghost" id="camX">Cerrar</button></div></div></div></dialog>
 <div data-k id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw;z-index:9"></div>
@@ -762,6 +782,58 @@ document.addEventListener('pointermove',e=>{if(CAM.drag<0)return;const[nx,ny]=ca
 document.addEventListener('pointerup',()=>{if(CAM.drag>=0){CAM.drag=-1;LS.set('dota-cam',{c:CAM.c})}});
 addEventListener('resize',()=>{if(CAM.st!=='off'){camUI()}});
 document.getElementById('cam')?.addEventListener('close',()=>{if(CAM.st!=='off'){clearInterval(CAM.tm);CAM.st='off';if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;render()}});
+// ===== Tablero: copia la pantalla de draft de Dota (barra de arriba + grilla) para marcar picks con dos toques =====
+const NPCX={'Anti-Mage':'antimage','Centaur Warrunner':'centaur','Clockwerk':'rattletrap','Doom':'doom_bringer','Io':'wisp','Lifestealer':'life_stealer','Magnus':'magnataur',"Nature's Prophet":'furion','Necrophos':'necrolyte','Outworld Destroyer':'obsidian_destroyer','Queen of Pain':'queenofpain','Shadow Fiend':'nevermore','Timbersaw':'shredder','Treant Protector':'treant','Underlord':'abyssal_underlord','Vengeful Spirit':'vengefulspirit','Windranger':'windrunner','Wraith King':'skeleton_king','Zeus':'zuus'};
+function npcOf(n){if(YOC.h)for(const v of Object.values(YOC.h))if(v[0]===n&&v[1])return v[1].replace('npc_dota_hero_','');return NPCX[n]||n.toLowerCase().replace(/['&.]/g,'').trim().replace(/[\s-]+/g,'_')}
+const heroImg=n=>`https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${npcOf(n)}.png`;
+const hIni=n=>n.split(/[\s-]+/).map(w=>w[0]).join('').slice(0,3);
+const QW=['qwertyuiop','asdfghjkl','zxcvbnm'];
+const BRD={sel:null,hero:null,q:'',me:false,kb:true};
+function brdD(){if(!D.bs||!D.bs.a)D.bs={a:['','','','',''],e:['','','','','']};['a','e'].forEach(s=>{const side=s==='a'?'me':'en';D.bs[s]=D.bs[s].map(n=>n&&D[side].includes(n)?n:'')});if(D.bsMe==null)D.bsMe=null}
+async function brdOpen(){brdD();BRD.sel=null;BRD.hero=null;BRD.q='';BRD.me=D.bsMe==null;const d=$('#brd');d.showModal();brdBuild();
+  try{await d.requestFullscreen?.()}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
+  if(!YOC.h){try{const H=await odGet('heroes');YOC.h=Object.fromEntries(H.map(h=>[h.id,[h.localized_name,h.name]]));LS.set('dota-odc',YOC);brdBuild()}catch(e){}}}
+function brdClose(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation?.unlock?.()}catch(e){}const d=$('#brd');if(d.open)d.close();render()}
+function brdBuild(){const L=camLayout(),g=$('#bGrid');if(!g)return;
+  g.innerHTML=[0,1,2,3].map(b=>{const k=['str','agi','int','uni'][b],nc=CL.bc[b];return`<div class="dbb ${k}" style="flex:${nc};grid-template-columns:repeat(${nc},1fr)">${L.filter(c=>ATTR[c.n]===k).map(c=>`<button class="dbc" data-bh="${esc(c.n)}" title="${esc(c.n)}"><span>${esc(hIni(c.n))}</span><img src="${heroImg(c.n)}" alt="" loading="eager" decoding="async" onerror="this.remove()"></button>`).join('')}</div>`}).join('');
+  brdSync()}
+function brdMatch(){const q=BRD.q,taken=new Set([...D.me,...D.en,...D.bans].filter(Boolean)),nx=new Set(),M=new Set();
+  HS.forEach(h=>{if(taken.has(h.n))return;KBW(h).forEach(w=>{if(w.startsWith(q)){M.add(h.n);if(w.length>q.length)nx.add(w[q.length])}})});return{M,nx}}
+function brdSlot(s,i){const n=D.bs[s][i],sel=BRD.sel&&BRD.sel.s===s&&BRD.sel.i===i,me=s==='a'&&D.bsMe===i;
+  return`<button class="dbsl ${s}${sel?' on':''}${n?' full':''}" data-bs="${s}" data-i="${i}">${n?`<span>${esc(hIni(n))}</span><img src="${heroImg(n)}" alt="" onerror="this.remove()"><b>${esc(n)}</b>`:`<i>${s==='a'?'Aliado':'Rival'} ${i+1}</i>`}${me?'<em>Tú</em>':''}</button>`}
+function brdSync(){const top=$('#bTop');if(!top)return;const sides=D.bsR?['e','a']:['a','e'];const {M,nx}=brdMatch(),q=BRD.q;
+  top.innerHTML=`<div class="bside">${[0,1,2,3,4].map(i=>brdSlot(sides[0],i)).join('')}</div><div class="bmid">
+    <button class="dbx${BRD.sel&&BRD.sel.ban?' on':''}" data-bban="1">Ban</button><button class="dbx${BRD.me?' on':''}" data-bme="1">Yo</button><button class="dbx" data-bswap="1" title="Cambiar lados">⇄</button>
+    ${BRD.sel&&!BRD.sel.ban&&D.bs[BRD.sel.s][BRD.sel.i]?'<button class="dbx" data-bdel="1">Quitar</button>':''}<button class="dbx" data-bkbt="1" title="Teclado">⌨</button><button class="dbx" data-bx="1" title="Cerrar">✕</button></div>
+    <div class="bside">${[0,1,2,3,4].map(i=>brdSlot(sides[1],i)).join('')}</div>`;
+  const st=$('#bSt');st.textContent=BRD.me?'Toca tu espacio (el de tu nombre) en la fila de tu equipo.':BRD.hero?`${BRD.hero}: ahora toca el espacio donde lo eligieron (o «Ban»).`:BRD.sel?(BRD.sel.ban?'Ban: toca el héroe baneado.':'Ahora toca el héroe que eligieron'+(q?` · ${q.toUpperCase()}`:'')+'.'):'Toca el espacio donde viste el pick y luego el héroe.'+(q?` · ${q.toUpperCase()}`:'');
+  const pos={};D.me.forEach(n=>n&&(pos[n]='a'));D.en.forEach(n=>n&&(pos[n]='e'));D.bans.forEach(n=>pos[n]='b');
+  document.querySelectorAll('#bGrid .dbc').forEach(b=>{const n=b.dataset.bh,p=pos[n];b.className='dbc'+(p?' tk '+(D.bsR?{a:'e',e:'a'}[p]||p:p):'')+(q&&!p?(M.has(n)?' hl':' dm'):'')+(BRD.hero===n?' on':'');b.dataset.side=p==='a'?'Aliado':p==='e'?'Rival':p==='b'?'Ban':''});
+  const kb=$('#bKb');kb.style.display=BRD.kb?'':'none';
+  kb.innerHTML=QW.map((r,i)=>`<div class="kr">${[...r].map(c=>`<button class="kq${(q?nx.has(c):nx.has(c))?'':' off'}" data-bk="${c}">${c.toUpperCase()}</button>`).join('')}${i===2?`<button class="kq fx" data-bk="back">⌫</button><button class="kq fx" data-bk="clr">Borrar</button>`:''}</div>`).join('')}
+function brdAssign(t,n){brdD();const old=t.ban?null:D.bs[t.s][t.i];
+  ['me','en'].forEach(sd=>{const k=D[sd].indexOf(n);if(k>=0){D[sd][k]='';if(sd==='me'&&D.mine===k)D.mine=null}});D.bans=D.bans.filter(b=>b!==n);['a','e'].forEach(s=>{D.bs[s]=D.bs[s].map(x=>x===n?'':x)});
+  if(t.ban)D.bans.push(n);
+  else{const side=t.s==='a'?'me':'en';if(old&&old!==n){const k=D[side].indexOf(old);if(k>=0){D[side][k]='';if(side==='me'&&D.mine===k)D.mine=null}}
+    const k=camPlace(side,n);if(k<0){$('#bSt').textContent='Ese equipo ya tiene 5 héroes: quita uno primero.';return}D.bs[t.s][t.i]=n;if(t.s==='a'&&D.bsMe===t.i)D.mine=k}
+  D.ts=Date.now();BRD.sel=null;BRD.hero=null;BRD.q='';dSave();brdSync()}
+function brdKey(c){if(c==='back')BRD.q=BRD.q.slice(0,-1);else if(c==='clr')BRD.q='';else{const{nx}=brdMatch();if(!nx.has(c))return;BRD.q+=c}
+  const{M}=brdMatch();if(BRD.q&&M.size===1){const n=[...M][0];if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=n;BRD.q=''}brdSync()}
+function brdClick(t){
+  if(t.dataset.dbx){brdClose();return}
+  if(t.dataset.bkbt){BRD.kb=!BRD.kb;brdSync();return}
+  if(t.dataset.bswap){D.bsR=!D.bsR;dSave();brdSync();return}
+  if(t.dataset.bme){BRD.me=!BRD.me;BRD.sel=null;brdSync();return}
+  if(t.dataset.bdel){const s=BRD.sel,n=D.bs[s.s][s.i],side=s.s==='a'?'me':'en',k=D[side].indexOf(n);if(k>=0){D[side][k]='';if(side==='me'&&D.mine===k)D.mine=null}D.bs[s.s][s.i]='';BRD.sel=null;dSave();brdSync();return}
+  if(t.dataset.bban){if(BRD.hero){brdAssign({ban:1},BRD.hero);return}BRD.sel=BRD.sel&&BRD.sel.ban?null:{ban:1};brdSync();return}
+  if(t.dataset.bk){brdKey(t.dataset.bk);return}
+  if(t.dataset.bs){const s=t.dataset.bs,i=+t.dataset.i;
+    if(BRD.me){if(s==='a'){D.bsMe=i;const n=D.bs.a[i];if(n)D.mine=D.me.indexOf(n);BRD.me=false;dSave()}brdSync();return}
+    if(BRD.hero){brdAssign({s,i},BRD.hero);return}
+    BRD.sel=BRD.sel&&BRD.sel.s===s&&BRD.sel.i===i?null:{s,i};brdSync();return}
+  if(t.dataset.bh){const n=t.dataset.bh;if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=BRD.hero===n?null:n;brdSync()}}
+document.getElementById('brd')?.addEventListener('click',e=>{const t=e.target.closest('button');if(t)brdClick(t)});
+document.getElementById('brd')?.addEventListener('close',()=>render());
 let SEL=null;
 function swapSlot(side,i,j){if(i===j)return;const A=D[side];[A[i],A[j]]=[A[j],A[i]];if(side==='me'&&D.mine!=null){if(D.mine===i)D.mine=j;else if(D.mine===j)D.mine=i}dSave()}
 function pkPick(name){if(!name)return;let msg='';
@@ -1225,7 +1297,7 @@ function draftHTML(){
   <div class="teams"><section class="tm me"><h2>Tu equipo</h2>${[0,1,2,3,4].map(i=>slot('me',i)).join('')}</section>
   <section class="tm en"><h2>Rival</h2>${[0,1,2,3,4].map(i=>slot('en',i)).join('')}</section></div>
   ${me.length?`<div class="mine"><b>Yo juego:</b>${D.me.map((n,i)=>HN[n]?`<button class="pill2${D.mine===i?' on':''}" data-mine="${i}">${D.mine===i?'★ ':''}${esc(n)}</button>`:'').join('')}${D.mine==null?'<span class="note" style="margin:0">Toca tu héroe y luego ▶ arriba.</span>':''}</div>`:''}
-  <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn ghost" id="camOpen">📷 Leer con cámara</button><button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
+  <div class="bans"><button class="btn ghost" data-pk="ban" data-i="0">+ Baneado</button>${D.bans.map(b=>`<button class="pill2" data-unban="${esc(b)}">${esc(b)} ✕</button>`).join('')}<button class="btn" id="brdOpen">🎮 Tablero</button><button class="btn ghost" id="camOpen">📷 Leer con cámara</button><button class="btn ghost" id="drClr">Limpiar draft</button></div>`;
   {const pov=D.pov==='en',fs=pov?'en':'me',emF=[1,2,3,4,5].filter(p=>!HN[D[fs][p-1]]),full=!emF.length,rk=pov?'recMinE':'recMin';
     const rPs=full?[1,2,3,4,5]:emF;if(!rPs.includes(D.rp))D.rp=rPs[0];const rmn=D[rk]!=null?D[rk]:full,T=pov?swT:(x=>x);
     o+=`<div class="pov" role="group" aria-label="Analizar para"><span>Analizar para</span><button data-pov="me" aria-pressed="${!pov}">Mi equipo</button><button data-pov="en" aria-pressed="${pov}">Rival</button></div>`;
@@ -1919,11 +1991,12 @@ document.addEventListener('click',e=>{
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
   else if(t.id==='yoDel')dialog(`<h2>¿Olvidar tu ID?</h2><p>Se borran tu ID y el análisis de tus partidas de este dispositivo.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Olvidar</button></div>`,()=>{Object.assign(YO,{id:'',P:null,R:[],M:{},at:0,A:null});YB.inp='';YB.err='';yoSave();render()});
   else if(t.dataset.pov){D.pov=t.dataset.pov;dSave();render()}
+  else if(t.id==='brdOpen')brdOpen();
   else if(t.id==='camOpen')camOpen();
   else if(t.id==='camX')camClose();
   else if(t.id==='camGo'){if(CAM.st==='align')camStart();else if(CAM.st==='pause'){CAM.st='align';camUI()}else{CAM.st='align';camUI()}}
   else if(t.dataset.camu)camUndo(+t.dataset.camu);
-  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null,recMinE:null});dSave();render()});
+  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{bs:null,bsMe:null,me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null,recMinE:null});dSave();render()});
   else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
   else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
   else if(t.id==='back'){st.heroe='';render();scrollTo(0,0)}
