@@ -1228,11 +1228,15 @@ function verdict(me,en){
   return{lbl,sc,why,whyK,plan,part}}
 
 function teamSyn(L){const R=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const s1=synBody(L[i],L[j])||synBody(L[j],L[i]);if(s1)R.push({w:s1.w,a:L[i].n,b:L[j].n,r:s1.b,k:s1.k})}return R.sort((x,y)=>y.w-x.w)}
-function winProb(me,en){if(!me.length||!en.length)return null;
+// Héroes fuera de su rol habitual: un support de carry pesa mucho más que cambiar entre pos 4 y 5
+function roleOff(arr){return(arr||[]).map((n,i)=>{const h=HN[n];if(!h||!h.p||!h.p.length||h.p.includes(i+1))return null;const pos=i+1,sup=h.p.every(p=>p>=4),core=h.p.every(p=>p<=3);
+  const v=sup?(pos===1?1:pos===2?.8:pos===3?.6:.1):core?(pos===5?.6:pos===4?.4:.3):(pos<=3?.3:.2);return{n,pos,v,p:h.p}}).filter(Boolean)}
+function winProb(me,en,Fa,Oa){if(!me.length||!en.length)return null;
   const avg=L=>L.reduce((x,h)=>x+wrOf(h.n),0)/L.length,wa=avg(me),wb=avg(en),wrd=(wa-wb)*5*100;
   const V=verdict(me,en),sy=teamSyn(me).reduce((x,y)=>x+y.w,0)-teamSyn(en).reduce((x,y)=>x+y.w,0);
-  const z=V.sc*.16+wrd*.045+sy*.07;let p=1/(1+Math.exp(-z));p=.5+(p-.5)*Math.min(1,(me.length+en.length)/10);p=Math.max(.15,Math.min(.85,p));
-  return{p,wa,wb,V}}
+  const rA=roleOff(Fa),rB=roleOff(Oa),rs=L=>L.reduce((x,o)=>x+o.v,0),rz=(rs(rA)-rs(rB))*.75;
+  const z=V.sc*.16+wrd*.045+sy*.07;let p=1/(1+Math.exp(-z));p=.5+(p-.5)*Math.min(1,(me.length+en.length)/10);p=1/(1+Math.exp(-(Math.log(p/(1-p))-rz)));p=Math.max(.12,Math.min(.88,p));
+  return{p,wa,wb,V,rA,rB}}
 const STRATS=[
  {k:'tf',t:'Jugar juntos: pelear los cinco en equipo',sc:a=>a.tf*1.2+a.ini+a.ctl*.8,who:L=>who(L,'tf',3).concat(who(L,'ini',3)),ph:['Farmeen y suban de nivel: los que inician necesitan su ulti (nivel 6) para que funcione.','Muévanse los cinco juntos y peleen por torres y Roshan cuando tengan las ultis listas.','Peleen juntos alrededor de Roshan; entren a su base solo con Aegis o cuando el rival gastó sus ultis.'],how:'Desde la mitad de la partida muévanse los cinco juntos y peleen por torres y Roshan cuando los que inician tengan la ulti lista.'},
  {k:'dball',t:'Empujar juntos: tirar torres en grupo desde temprano',sc:a=>a.psh*1.3+a.ear+a.tf*.5,who:L=>who(L,'psh',3),ph:['Ganen las líneas y empujen las oleadas hacia sus torres.','Desde el minuto 10–15 júntense y tiren torres una tras otra. No farmeen de más.','Si no cerraron, el rival los alcanza: no acepten peleas largas y busquen terminar con Roshan.'],how:'Desde el minuto 10 o 15 júntense y tiren torres antes de que el rival se arme. No farmeen de más: el tiempo juega en contra.'},
@@ -1342,7 +1346,7 @@ function draftHTML(){
     if(full){const M=asPov(()=>missed(D.rp));if(M&&M.a){body=`<p class="note" style="margin:0 0 ${rmn?0:8}px;color:var(--ink)">${pov?'El rival eligió':'Elegiste'} <b>${esc(M.a.h.n)}</b> en pos ${D.rp}. ${M.R.length?`<button class="lnk" id="recT">${rmn?'Ver qué otras opciones había':'Estas encajaban mejor con los dos equipos'}</button>`:'Buena elección: ninguna opción encajaba claramente mejor con estos dos equipos.'}</p>${M.R.length&&!rmn?`<div class="rgrid">${M.R.map((r,i)=>card(r,i,pov?'':'Cambiar')).join('')}</div>`:''}`}}
     o+=`<section class="rec${rmn?' min':''}${pov?' rv':''}"><div class="rh2"><h2>${ttl}</h2>${full?`<span class="rpos">Pos ${D.rp} · ${POSN[D.rp]}</span><button class="tri" id="recT" aria-label="${rmn?'Mostrar':'Minimizar'}" aria-expanded="${!rmn}">${rmn?'▼':'▲'}</button>`:`<select id="recPos" aria-label="Posición">${rPs.map(p=>`<option value="${p}"${p===D.rp?' selected':''}>Pos ${p} · ${POSN[p]}</option>`).join('')}</select><button class="btn ghost" id="recT">${rmn?'Mostrar ▼':'Minimizar ▲'}</button>`}</div>${full&&!pov&&D.mine==null?'<p class="note" style="margin:0 0 8px">Marca tu héroe con ☆ en Tu equipo para ver qué te perdiste en tu posición.</p>':''}${body}</section>`}
   if(me.length||en.length){
-    const pov=D.pov==='en',F=pov?en:me,O=pov?me:en,W=winProb(F,O);
+    const pov=D.pov==='en',F=pov?en:me,O=pov?me:en,W=winProb(F,O,pov?D.en:D.me,pov?D.me:D.en);
     if(W){const V=W.V,pc=Math.round(W.p*100),lbl=pc>=60?'Ventaja clara de tu equipo':pc>=53?'Ligera ventaja de tu equipo':pc<=40?'Ventaja clara del rival':pc<=47?'Ligera ventaja del rival':'Draft parejo';
       const S1=teamSyn(F),S2=teamSyn(O),H1=hitsList(F,O),H2=hitsList(O,F),wl=x=>(x*100).toFixed(1).replace('.',',');
       const Fa=pov?D.en:D.me,Oa=pov?D.me:D.en,PS=phStr(F,O),LM=laneMatch(Fa,Oa);
@@ -1355,6 +1359,10 @@ function draftHTML(){
       S2.slice(0,2).forEach(x=>{const z=synPh(x,Oa);con.push({ph:z.ph,c:'wk',h:`<b>Sinergia rival ${esc(x.a)} + ${esc(x.b)}:</b> ${esc(z.r)}`})});
       if(F.length>=4)TK.filter(k=>!['fis','mag','mov','vis'].includes(k)&&rate(tsum(F)[k],k,F.length)===0).slice(0,3).forEach(k=>{const w1=who(F,k,1);con.push({ph:PHK[k]||'mid',c:'wk',h:esc(WK[k]+(w1.length?` Solo ${yl(w1)} aporta un poco.`:''))})});
       (V.whyK||[]).forEach(o=>(o.d>0?pro:con).push({ph:PHK[o.k]||'mid',c:'n2',h:esc(o.txt)}));
+      const rt=o=>`<b>${esc(o.n)} como pos ${o.pos}</b> (su rol habitual: ${o.p.map(x=>'pos '+x).join(' y ')})`;
+      const rq=o=>o.v>=.8?'fuera de su rol, rinde mucho menos':'fuera de su rol, rinde menos';
+      (W.rA||[]).filter(o=>o.v>.1).forEach(o=>con.push({ph:'all',c:'wk',h:`${rt(o)}: ${rq(o)}. Le resta probabilidad a tu equipo.`}));
+      (W.rB||[]).filter(o=>o.v>.1).forEach(o=>pro.push({ph:'all',h:`El rival tiene a ${rt(o)}: ${rq(o)}. Le resta probabilidad.`}));
       const ST=stratOf(F,O),SE=stratOf(O,F),up=pov?pc<=47:pc>=53,dn=pov?pc>=53:pc<=47;
       const stp=S=>S.ph?`<ul class="stp">${['linea','mid','late'].map((k,i)=>`<li><i>${PHN[k][0]}:</i> ${esc(S.ph[i])}</li>`).join('')}</ul>`:'';
       const mp=D.mine!=null&&HN[D.me[D.mine]]?D.mine+1:0,IP=itemPhases(O,Oa,pov?null:HN[D.me[D.mine]]||null,pov?0:mp,Fa);
