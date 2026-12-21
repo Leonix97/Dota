@@ -1075,7 +1075,7 @@ function teamNotes(L){
   return out}
 function dmgLine(L,wh){const s=tsum(L),t=s.fis+s.mag;if(!t)return'';const m=Math.round(s.mag/t*100),Mg=yl(who(L,'mag',3)),Fs=yl(who(L,'fis',3));
   if(m>=62)return`${wh} pega sobre todo con magia (${m}%${Mg?', sobre todo '+Mg:''}): Pipe, Consecrated Wraps, Glimmer o BKB valen más.`;
-  if(m<=38)return`${wh} pega sobre todo físico (${100-m}%${Fs?', sobre todo '+Fs:''}): armadura (Shiva's, Assault Cuirass), Ghost Scepter o evasión valen más.`;
+  if(m<=38)return`${wh} pega sobre todo físico (${100-m}%${Fs?', sobre todo '+Fs:''}): armadura (Shiva's, Assault Cuirass) y Heaven's Halberd en los cores; Ghost Scepter o Force Staff en los supports.`;
   return`${wh} mezcla daño físico${Fs?' ('+Fs+')':''} y mágico${Mg?' ('+Mg+')':''}: no hay un ítem defensivo que lo anule.`}
 // Ítems contra el rival: reglas por característica de cada héroe. c = para cores, s = para supports.
 const CI=[
@@ -1290,14 +1290,14 @@ function itemPhases(O,Oa,myH,myPos,Fa){
   if(myH&&(myH.t.ini>=2||SETUP[myH.n]))Q.push({p:3.5,c:'Blink Dagger',s:myH.t.ini>=2?'Blink Dagger':null,y:'para iniciar la pelea desde lejos'});
   if(ctlH.length>=2&&(myPos===3||myPos===4||core===null))Q.push({p:3.3,c:'Lotus Orb',s:'Lotus Orb',y:`devuelve las inmovilizaciones de ${N(ctlH.slice(0,3))}`});
   if(mg>=.55||ctlH.length>=3)Q.push({p:2.8+mg*1.5,c:'Black King Bar',s:'Glimmer Cape',y:mg>=.55?`el rival pega sobre todo con magia, el ${Math.round(mg*100)}%`:`tiene mucho control (${N(ctlH.slice(0,3))})`});
-  if(ilH.length)Q.push({p:2.6+ilH.length*.4,c:myH&&RAD.has(myH.n)?'Radiance':myPos===3?'Crimson Guard':'Mjollnir o Battle Fury',s:null,y:`${N(ilH)} ${pl(ilH.length,'llena','llenan')} la pelea de ilusiones o invocaciones`});
+  if(ilH.length)Q.push({p:2.6+ilH.length*.4,c:myH&&RAD.has(myH.n)?'Radiance':myPos===3?'Crimson Guard':myH&&ATTR[myH.n]==='int'?"Shiva's Guard":myH&&myH.r?'Mjollnir':'Mjollnir o Battle Fury',s:null,y:`${N(ilH)} ${pl(ilH.length,'llena','llenan')} la pelea de ilusiones o invocaciones`});
   if(heal.length&&!(myPos&&myPos<=2))Q.push({p:2.2+heal.length*.3+(core===false?.85:0),c:'Spirit Vessel',s:'Spirit Vessel',y:`corta la curación de ${N(heal)}`});
   if(evd.length&&hit)Q.push({p:2.4,c:'Monkey King Bar',s:null,y:`${N(evd)} ${pl(evd.length,'esquiva','esquivan')} golpes`});
   if(hunt.length&&(!myH||fragil(myH)||core===false))Q.push({p:2.9,c:'Force Staff o Ghost Scepter',s:'Force Staff o Glimmer Cape',y:`${N(hunt)} te ${pl(hunt.length,'va','van')} a buscar`});
   const pf=O.filter(h=>h.t.fis>=3&&(h.t.lat>=2||h.t.ear>=2));
   if(pf.length){const tk=myH&&(ATTR[myH.n]==='str'||myH.t.tan>=2);
-    Q.push({p:2.75+pf.length*.25,c:tk||core===null?"Heaven's Halberd":'Ghost Scepter o Heaven\'s Halberd',s:'Ghost Scepter',y:`desarma a ${N(pf)}, que ${pl(pf.length,'pega','pegan')} con golpes`,ys:`te vuelve inmune a los golpes de ${N(pf)}`});
-    Q.push({p:2.35+pf.length*.15,c:'Assault Cuirass',s:null,y:`armadura contra los golpes de ${N(pf)}`})}
+    Q.push({p:2.75+pf.length*.25,c:tk||core===null?"Heaven's Halberd":myH&&ATTR[myH.n]==='int'?'Ghost Scepter o Force Staff':"Heaven's Halberd o Butterfly",s:'Ghost Scepter',y:myH&&ATTR[myH.n]==='int'&&!tk&&core!==null?`te protege de los golpes de ${N(pf)}`:`desarma a ${N(pf)}, que ${pl(pf.length,'pega','pegan')} con golpes`,ys:`te vuelve inmune a los golpes de ${N(pf)}`});
+    Q.push({p:2.35+pf.length*.15,c:myH&&ATTR[myH.n]==='int'?"Shiva's Guard":'Assault Cuirass',s:null,y:`armadura contra los golpes de ${N(pf)}`})}
   if(inv.length)Q.push({p:1.6,c:'Dust of Appearance en el inventario',s:'Dust y Sentries',y:`${N(inv)} se ${pl(inv.length,'vuelve','vuelven')} invisible${inv.length>1?'s':''}`});
   const seq=role=>{const seen=new Set(),L=Q.slice().sort((a,b)=>b.p-a.p).map(q=>({it:q[role],y:role==='s'&&q.ys?q.ys:q.y})).filter(q=>q.it&&!seen.has(q.it)&&seen.add(q.it)).slice(0,4);
     if(!L.length)return'';return`Primero **${L[0].it}** (${L[0].y})${L[1]?`, luego **${L[1].it}** (${L[1].y})`:''}${L[2]?`, después **${L[2].it}** (${L[2].y})`:''}${L[3]?`. Si la partida lo pide: **${L[3].it}** (${L[3].y})`:''}.`};
@@ -1520,7 +1520,7 @@ function yoAnalyze(){
     if(SD>=2&&SD/Math.max(1,tot)>=.25)T.push({id:'solo',lvl:2,m:15,txt:'Te cazan cuando farmeas solo. Antes de ir a una zona lejana, cuenta a los rivales en el minimapa: si faltan dos o más, farmea del lado de tus torres o junto a un compañero.',why:`${SD} de tus ${tot} muertes fueron sin una pelea cerca: te encontraron solo${un}.`});
     if(ED>=2)T.push({id:'early',lvl:1,m:14,txt:'En las peleas, no entres primero: espera a que entre tu iniciador y quédate a la distancia de tus habilidades.',why:`${ED} veces caíste al inicio de una pelea${un}.`});
     const V=BD.flatMap(b=>b.val||[]);if(V.length){const a=Math.min(...V.map(v=>v[0]));T.push({id:'val',lvl:1,m:a,txt:'Entre peleas no te quedes con el grupo: vuelve a la oleada o al campamento más cercano y sigue farmeando.',why:`Dejas de farmear en estos tramos: ${V.slice(0,3).map(v=>`minuto ${v[0]} al ${v[1]} (${v[2]} últimos golpes)`).join('; ')}${un}.`})}
-    const KF=BD.filter(b=>b.kt&&b.kt.c>=3);if(KF.length){const ph=KF.filter(b=>b.kt.phys).length>=KF.length/2;T.push({id:'defs',lvl:2,m:15,txt:ph?'Si un rival que pega físico ya te mató dos o tres veces, cambia tu siguiente compra: Ghost Scepter o Heaven\'s Halberd, y más tarde armadura.':'Si un rival que pega con magia ya te mató dos o tres veces, cambia tu siguiente compra: BKB o Pipe.',why:`Un mismo rival te mató 3 o más veces: ${KF.slice(0,3).map(b=>`${b.kt.h} (${b.kt.c})`).join(', ')}${un}.`})}
+    const KF=BD.filter(b=>b.kt&&b.kt.c>=3);if(KF.length){const ph=KF.filter(b=>b.kt.phys).length>=KF.length/2;T.push({id:'defs',lvl:2,m:15,txt:ph?`Si un rival que pega físico ya te mató dos o tres veces, cambia tu siguiente compra: ${physDef(A.heroes&&A.heroes[0]?A.heroes[0].h:'',A.pos)}.`:'Si un rival que pega con magia ya te mató dos o tres veces, cambia tu siguiente compra: BKB o Pipe.',why:`Un mismo rival te mató 3 o más veces: ${KF.slice(0,3).map(b=>`${b.kt.h} (${b.kt.c})`).join(', ')}${un}.`})}
     const C=BD.flatMap(b=>b.cnt||[]);
     if(C.includes('midas'))T.push({id:'midas',lvl:1,m:11,txt:'Si tu Hand of Midas no va a llegar antes del minuto 12, o tu equipo va perdiendo, sáltala y ve directo a Blink o a un ítem defensivo.',why:`Compraste Hand of Midas tarde y con tu equipo abajo en oro${un}.`});
     if(C.includes('heal'))T.push({id:'heal',lvl:1,m:18,txt:'Si el rival se cura mucho en las peleas, alguien de tu equipo necesita Spirit Vessel o Shiva\'s Guard.',why:`El rival se curaba en las peleas y tu equipo no compró nada para cortarlo${un}.`});
@@ -1590,6 +1590,12 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
 const itN=k=>YOC.it?.[k]?.[0]||k.replace(/^item_/,'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const itC=k=>YOC.it?.[k]?.[1]||0;
 const mm=t=>{const s=Math.max(0,Math.round(t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function physDef(h,pos){const H=HN[h],str=!!H&&ATTR[h]==='str',tank=!!H&&H.t.tan>=2,fr=!!H&&fragil(H);
+  if(pos>=4||(!pos&&fr&&!str))return'Ghost Scepter, Glimmer Cape o Force Staff';
+  if(pos===3||str||tank)return"Heaven's Halberd, Blade Mail o Crimson Guard, y más tarde armadura (Assault Cuirass, Shiva's Guard)";
+  if(H&&ATTR[h]==='int')return"Ghost Scepter o Force Staff, y más tarde Shiva's Guard";
+  if(pos===2&&fr)return'Ghost Scepter o Force Staff, y más tarde armadura';
+  return"Heaven's Halberd o Butterfly, y más tarde armadura (Assault Cuirass)"}
 const physH=n=>{const h=HN[n];return h?h.t.fis>=h.t.mag:true};
 const DEF_FIS=['ghost','heavens_halberd','blade_mail','shivas_guard','assault','crimson_guard','solar_crest','platemail','butterfly','manta'];
 const DEF_MAG=['black_king_bar','pipe','hood_of_defiance','eternal_shroud','glimmer_cape','mage_slayer','lotus_orb','cloak'];
@@ -1616,7 +1622,7 @@ function bdCore(m,acc,slot){
   const lh=me.lh_t||[],dl1=lh.map((v,i)=>i?v-lh[i-1]:0);F.lhm=dl1;
   const med=(a=>{a=a.filter(x=>x>0).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0})(dl1.slice(5));
   F.val=[];let s0=null;for(let i=9;i<=dl1.length;i++){const low=i<dl1.length&&dl1[i]<=Math.max(1,med*.35);if(low&&s0==null)s0=i;if(!low&&s0!=null){if(i-s0>=3)F.val.push({a:s0-1,b:i-1,n:lh[i-1]-lh[s0-1],f:TF.filter(t=>t.a>=(s0-1)*60&&t.a<(i-1)*60).length,d:F.deaths.filter(d=>d.t>=(s0-1)*60&&d.t<(i-1)*60).length});s0=null}}
-  F.lh10=lh[10]??null;F.g10=(me.gold_t||[])[10]??null;
+  F.lh10=lh[10]??null;F.g10=(me.gold_t||[])[10]??null;{const lr=me.lane_role||me.lane,c=(F.lh10??30)>=25;F.pos=lr===2?2:lr===1?(c?1:5):lr===3?(c?3:4):0}
   const opp=foe.filter(o=>o.lane===me.lane&&me.lane&&me.lane<4);F.lane=opp.map(o=>({h:hn(o),lh10:(o.lh_t||[])[10]??null,g10:(o.gold_t||[])[10]??null})).filter(l=>l.lh10||l.g10);
   // Compras
   const fb=(p,k)=>{const e=(p.purchase_log||[]).find(x=>x.key===k);return e?e.time:null};
@@ -1625,7 +1631,7 @@ function bdCore(m,acc,slot){
   const firstOf=(P,L)=>{let best=null;P.forEach(p=>L.forEach(k=>{const t=fb(p,k);if(t!=null&&(best==null||t<best.t))best={t,k,h:hn(p)}}));return best};
   F.cnt=[];
   if(F.kt&&F.kt.c>=3){const L=F.kt.phys?DEF_FIS:DEF_MAG,g=firstOf([me],L),due=F.kt.t3||0,ki=foe.find(o=>hn(o)===F.kt.h),kit=ki?(ki.purchase_log||[]).filter(x=>itC(x.key)>=2000&&x.time<=due+120).map(x=>itN(x.key)):[];
-    F.cnt.push({id:'def',ok:g&&g.t<=due+240,txt:`${F.kt.h} te mató ${F.kt.c} veces y pega sobre todo ${F.kt.phys?'físico':'con magia'}${kit.length?` (ya tenía ${yl([...new Set(kit)].slice(0,3))})`:''}. ${g?`Compraste ${itN(g.k)} al ${mm(g.t)}${g.t>due+240?`, tarde: la tercera muerte fue al ${mm(due)}`:', a tiempo'}.`:`No compraste defensa ${F.kt.phys?'física (Ghost Scepter, Heaven\'s Halberd, Blade Mail o armadura)':'mágica (BKB, Pipe, Eternal Shroud o Glimmer Cape)'}; desde la tercera muerte (${mm(due)}) era el momento.`}`,fix:F.kt.phys?`Contra ${F.kt.h}: Ghost Scepter o Heaven's Halberd apenas te mate 2 o 3 veces; más tarde, armadura (Shiva's Guard o Assault Cuirass).`:`Contra ${F.kt.h}: BKB o Pipe apenas te mate 2 o 3 veces.`})}
+    F.cnt.push({id:'def',ok:g&&g.t<=due+240,txt:`${F.kt.h} te mató ${F.kt.c} veces y pega sobre todo ${F.kt.phys?'físico':'con magia'}${kit.length?` (ya tenía ${yl([...new Set(kit)].slice(0,3))})`:''}. ${g?`Compraste ${itN(g.k)} al ${mm(g.t)}${g.t>due+240?`, tarde: la tercera muerte fue al ${mm(due)}`:', a tiempo'}.`:`No compraste defensa ${F.kt.phys?`física (${physDef(F.hero,F.pos)})`:'mágica (BKB, Pipe, Eternal Shroud o Glimmer Cape)'}; desde la tercera muerte (${mm(due)}) era el momento.`}`,fix:F.kt.phys?`Contra ${F.kt.h}: ${physDef(F.hero,F.pos).replace(/, y más tarde.*$/,'')} apenas te mate 2 o 3 veces; más tarde, armadura (Shiva's Guard o Assault Cuirass).`:`Contra ${F.kt.h}: BKB o Pipe apenas te mate 2 o 3 veces.`})}
   const fInv=firstOf(foe,INVIT),fHeal=firstOf(foe,HEALIT);
   if(fInv){const g=firstOf(mine,DETECT.filter(k=>k!=='ward_sentry')),sen=mine.reduce((x,p)=>x+(p.sen_placed||0),0);if(!g&&sen<6)F.cnt.push({id:'inv',ok:false,txt:`${fInv.h} compró ${itN(fInv.k)} (${mm(fInv.t)}) y tu equipo casi no llevó detección (${sen} sentries, sin Dust ni Gem).`,fix:'Si un rival se vuelve invisible, lleva Dust of Appearance en tu inventario y pide sentries.'})}
   if(fHeal){const g=firstOf(mine,ANTIHEAL);F.cnt.push({id:'heal',ok:!!g&&g.t<=fHeal.t+420,txt:`${fHeal.h} compró ${itN(fHeal.k)} (${mm(fHeal.t)}): el rival se curaba en las peleas. ${g?`${g.h} compró ${itN(g.k)} al ${mm(g.t)}.`:'Nadie en tu equipo compró algo para cortar curación.'}`,fix:'Contra curación en peleas: Spirit Vessel (support) o Shiva\'s Guard (core).'})}
@@ -1835,7 +1841,7 @@ function rpAnalyze(D,mi){
     L.push(`En la fase de línea moriste ${ln.length} veces (${ln.map(d=>mmT(d.t)).join(', ')})${av>=1.8?` y casi siempre había ${Math.round(av)} o más rivales cerca (${yl(who.slice(0,4))})`:''}. Si te superan en número, juega para ganar experiencia: detrás de tu oleada, sin pasar su torre, y pide un ward en el camino por donde llegan las rotaciones.`)}
   const nv=Dd.filter(d=>!d.vo&&!d.tower);if(Dd.length>=3&&nv.length/Dd.length>=.6)L.push(`${nv.length} de tus ${Dd.length} muertes fueron donde tu equipo no tenía un ward cerca. Pon o pide wards en las zonas donde farmeas y por donde llegan los rivales.`);
   const so=Dd.filter(d=>!d.tower&&!d.al.length&&Math.max(d.en.length,d.en8.length)>=2&&d.t>=600);if(so.length)L.push(`Te encontraron solo ${so.length===1?'una vez':so.length+' veces'}: ${so.map(d=>`${mmT(d.t)} en ${rpZt(d.z)} contra ${yl([...new Set([...d.en,...d.en8])].slice(0,3))}${d.hp>Math.max(800,0)?` (tenías ${d.hp} de vida)`:''}`).join('; ')}. Antes de farmear o empujar lejos, cuenta a los rivales en el minimapa: si faltan dos o más, juega cerca de tu equipo o con un ward adelante.`);
-  const kt=A.killers[0];if(kt&&kt[1]>=3){const ph=physH(kt[0]);L.push(`${kt[0]} te mató ${kt[1]} veces. ${ph?'Pega sobre todo físico: Ghost Scepter, Heaven\'s Halberd o armadura apenas te mate 2 o 3 veces.':'Pega sobre todo con magia: BKB, Pipe o Eternal Shroud apenas te mate 2 o 3 veces.'}`)}
+  const kt=A.killers[0];if(kt&&kt[1]>=3){const ph=physH(kt[0]);L.push(`${kt[0]} te mató ${kt[1]} veces. ${ph?`Pega sobre todo físico: ${physDef(A.hero,+((/pos (\d)/.exec(A.role)||[])[1]||0)).replace(/, y más tarde.*$/,'')} apenas te mate 2 o 3 veces.`:'Pega sobre todo con magia: BKB, Pipe o Eternal Shroud apenas te mate 2 o 3 veces.'}`)}
   const wm=A.wards[1];if(wm.foe>=wm.mine*1.5&&wm.foe-wm.mine>=3)L.push(`Del minuto 10 al 25 el rival puso ${wm.foe} observers y tu equipo ${wm.mine}: jugaban sin ver. Compra un observer cuando vuelvas a la tienda aunque no seas support.`);
   const z3=A.zones[2];const base=(z3.top.find(x=>x[0]==='tu base')||[0,0])[1];if(z3.tot>300&&base>=25)L.push(`Desde el minuto 25 pasaste el ${base}% del tiempo en tu base: el rival ya tenía el control del mapa. Para evitarlo, la ventaja se cuida antes, con peleas juntos y visión.`);
   // Muerto mucho tiempo al final
@@ -1845,7 +1851,7 @@ function rpAnalyze(D,mi){
   // Ítem defensivo tarde contra quien más te mata
   if(kt&&kt[1]>=3){const ph=physH(kt[0]),DEF=ph?['heavens_halberd','assault','shivas_guard','ghost','blade_mail','crimson_guard','solar_crest','pavise','butterfly','ethereal_blade']:['black_king_bar','pipe','eternal_shroud','glimmer_cape','hood_of_defiance','mage_slayer','lotus_orb'],
      kd=Dd.filter(d=>d.k===kt[0]),t2=kd[1]?kd[1].t:null,f=A.allBuys.find(b=>DEF.includes(b.k));
-     if(t2!=null&&(!f||f.t-t2>=480))L.push(f?`Tu primer ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]} (${itN(f.k)}) llegó al ${mmT(f.t)}, ${Math.round((f.t-t2)/60)} minutos después de su segunda kill sobre ti (${mmT(t2)}). Adelántalo: ${ph?"Heaven's Halberd o armadura":'BKB, Pipe o Eternal Shroud'} apenas veas el patrón.`:`No compraste ningún ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]}, que te mató ${kt[1]} veces. ${ph?"Heaven's Halberd, Assault Cuirass o Ghost Scepter":'BKB, Pipe o Eternal Shroud'} habría ayudado desde su segunda kill (${mmT(t2)}).`)}
+     if(t2!=null&&(!f||f.t-t2>=480))L.push(f?`Tu primer ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]} (${itN(f.k)}) llegó al ${mmT(f.t)}, ${Math.round((f.t-t2)/60)} minutos después de su segunda kill sobre ti (${mmT(t2)}). Adelántalo: ${ph?physDef(A.hero,+((/pos (\d)/.exec(A.role)||[])[1]||0)):'BKB, Pipe o Eternal Shroud'} apenas veas el patrón.`:`No compraste ningún ítem contra el daño ${ph?'físico':'mágico'} de ${kt[0]}, que te mató ${kt[1]} veces. ${ph?physDef(A.hero,+((/pos (\d)/.exec(A.role)||[])[1]||0)):'BKB, Pipe o Eternal Shroud'} habría ayudado desde su segunda kill (${mmT(t2)}).`)}
   // Midas con la línea ganada
   {const r=A.farm&&A.farm.rows,i10=A.farm?A.farm.pts.indexOf(10):-1,md0=A.allBuys.find(b=>b.k==='hand_of_midas');
    if(r&&r[1]&&i10>=0&&r[0].v[i10]&&r[1].v[i10]&&md0&&md0.t>=720){const dif=r[0].v[i10][0]-r[1].v[i10][0];if(dif>=1500){const nx=A.allBuys.find(b=>b.t>md0.t&&itC(b.k)>=2000);L.push(`Ganaste la línea (${Math.round(dif/100)/10}k de patrimonio más que ${r[1].n.replace(/ \(.*\)/,'')} al minuto 10), pero compraste Hand of Midas al ${mmT(md0.t)}${nx?` y tu siguiente ítem grande (${itN(nx.k)}) llegó al ${mmT(nx.t)}`:''}. Midas es para cuando no puedes presionar; con la línea ganada, ve directo a tu ítem para pelear y presiona con tu equipo.`)}}}
