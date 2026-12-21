@@ -315,7 +315,11 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .dbsl i{font:600 11px Barlow,sans-serif;font-style:normal;color:#7d888d}.dbsl em{position:absolute;top:3px;right:3px;font:700 10px Barlow,sans-serif;font-style:normal;background:#ffd34d;color:#15191c;border-radius:4px;padding:1px 4px}
 .dbsl.on{outline:3px solid #ffd34d;outline-offset:-3px}
 .bmid{display:grid;grid-template-columns:repeat(3,auto);gap:3px;align-content:center}.dbx{min-width:38px;min-height:26px;border:1px solid #3a4247;border-radius:6px;background:#1b2226;color:#e8ecee;font:600 12.5px Barlow,sans-serif;padding:0 6px;cursor:pointer}.dbx.on{background:#ffd34d;color:#15191c;border-color:#ffd34d}
-.bst{margin:0;font-size:12.5px;color:#c9d1d4;text-align:center;min-height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bst2{display:flex;align-items:center;gap:10px;min-height:28px}.bst{flex:1;margin:0;font-size:12.5px;color:#c9d1d4;text-align:center;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bpos{display:flex;align-items:center;gap:3px;flex:none}.bpos b{font:600 12px Barlow,sans-serif;color:#9aa5aa;margin-right:2px}.bpos .bp{width:28px;height:26px;border:1px solid #3a4247;border-radius:6px;background:#1b2226;color:#e8ecee;font:700 13px Barlow,sans-serif;cursor:pointer}.bpos .bp.on{background:#7cffc4;border-color:#7cffc4;color:#0d1114}
+.dbc.rc{z-index:2;box-shadow:0 0 0 2px #7cffc4,0 0 12px 3px rgb(124 255 196 / .75);animation:rcg 1.6s ease-in-out infinite}.dbc.rc::after{content:attr(data-rk);position:absolute;top:1px;left:1px;min-width:13px;height:13px;border-radius:4px;background:#7cffc4;color:#0d1114;font:700 10px/13px Barlow,sans-serif;text-align:center;z-index:3}
+@keyframes rcg{0%,100%{box-shadow:0 0 0 2px #7cffc4,0 0 8px 2px rgb(124 255 196 / .55)}50%{box-shadow:0 0 0 2px #7cffc4,0 0 16px 5px rgb(124 255 196 / .95)}}
+@media (prefers-reduced-motion:reduce){.dbc.rc{animation:none}}
 .bgrid{display:flex;gap:7px;min-height:0}.dbb{display:grid;grid-template-rows:repeat(6,1fr);gap:2px;min-height:0;height:100%}
 .dbc{position:relative;border:0;padding:0;border-radius:3px;overflow:hidden;background:#222b30;cursor:pointer;min-height:0;min-width:0}
 .dbb.str .dbc{background:#3a1f1c}.dbb.agi .dbc{background:#1d3321}.dbb.int .dbc{background:#1c2a44}.dbb.uni .dbc{background:#30233d}
@@ -335,7 +339,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div id="pkG"></div>
 <div id="pkK" aria-label="Teclado de letras"></div>
 </dialog>
-<dialog data-k id="brd" aria-label="Tablero de draft"><div class="dbw"><div class="btop" id="bTop"></div><p class="bst" id="bSt"></p><div class="bgrid" id="bGrid"></div><div class="bkb" id="bKb"></div></div></dialog>
+<dialog data-k id="brd" aria-label="Tablero de draft"><div class="dbw"><div class="btop" id="bTop"></div><div class="bst2"><span class="bpos" id="bPos"></span><p class="bst" id="bSt"></p></div><div class="bgrid" id="bGrid"></div><div class="bkb" id="bKb"></div></div></dialog>
 <dialog data-k id="cam" aria-label="Leer draft con la cámara"><div class="camw"><video id="camV" playsinline muted autoplay></video><canvas id="camO"></canvas>
 <div class="camb"><p id="camM"></p><div class="camL" id="camL"></div><div class="cama"><button class="btn" id="camGo">Empezar</button><button class="btn ghost" id="camX">Cerrar</button></div></div></div></dialog>
 <div data-k id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;max-width:90vw;z-index:9"></div>
@@ -822,21 +826,28 @@ function brdMatch(){const q=BRD.q,taken=new Set([...D.me,...D.en,...D.bans].filt
   HS.forEach(h=>{if(taken.has(h.n))return;KBW(h).forEach(w=>{if(w.startsWith(q)){M.add(h.n);if(w.length>q.length)nx.add(w[q.length])}})});return{M,nx}}
 function brdSlot(s,i){const n=D.bs[s][i],sel=BRD.sel&&BRD.sel.s===s&&BRD.sel.i===i,me=s==='a'&&D.bsMe===i;
   return`<button class="dbsl ${s}${sel?' on':''}${n?' full':''}" data-bs="${s}" data-i="${i}">${n?`<span>${esc(hIni(n))}</span><img src="${heroImg(n)}" alt="" onerror="this.remove()"><b>${esc(n)}</b>`:`<i>${s==='a'?'Aliado':'Rival'} ${i+1}</i>`}${me?'<em>Tú</em>':''}</button>`}
-function brdSync(){const top=$('#bTop');if(!top)return;const sides=D.bsR?['e','a']:['a','e'];const {M,nx}=brdMatch(),q=BRD.q;
+function brdRecs(){const pos=D.bsPos,mh=D.bsMe!=null?D.bs.a[D.bsMe]:'';if(!pos||mh)return[];
+  const prev=D.me[pos-1];let tmp=false;if(prev){D.me[pos-1]='';tmp=true}try{return recommend(pos).slice(0,6).map(r=>r.h.n)}finally{if(tmp)D.me[pos-1]=prev}}
+function brdSync(){const top=$('#bTop');if(!top)return;const REC=brdRecs();
+  $('#bPos').innerHTML=`<b>Mi pos</b>${[1,2,3,4,5].map(p=>`<button class="bp${D.bsPos===p?' on':''}" data-bpos="${p}" title="Pos ${p}: ${POSN[p]}">${p}</button>`).join('')}`;const sides=D.bsR?['e','a']:['a','e'];const {M,nx}=brdMatch(),q=BRD.q;
   top.innerHTML=`<div class="bside">${[0,1,2,3,4].map(i=>brdSlot(sides[0],i)).join('')}</div><div class="bmid">
     <button class="dbx${BRD.sel&&BRD.sel.ban?' on':''}" data-bban="1">Ban</button><button class="dbx${BRD.me?' on':''}" data-bme="1">Yo</button><button class="dbx" data-bswap="1" title="Cambiar lados">⇄</button>
     ${BRD.sel&&!BRD.sel.ban&&D.bs[BRD.sel.s][BRD.sel.i]?'<button class="dbx" data-bdel="1">Quitar</button>':''}<button class="dbx" data-bkbt="1" title="Teclado">⌨</button><button class="dbx ok${D.me.filter(Boolean).length===5&&D.en.filter(Boolean).length===5?' pulse':''}" data-bx="1" title="Listo" aria-label="Terminar draft">✓</button></div>
     <div class="bside">${[0,1,2,3,4].map(i=>brdSlot(sides[1],i)).join('')}</div>`;
-  const st=$('#bSt');st.textContent=BRD.me?'Toca tu espacio (el de tu nombre) en la fila de tu equipo.':BRD.hero?`${BRD.hero}: ahora toca el espacio donde lo eligieron (o «Ban»).`:BRD.sel?(BRD.sel.ban?'Ban: toca el héroe baneado.':'Ahora toca el héroe que eligieron'+(q?` · ${q.toUpperCase()}`:'')+'.'):'Toca el espacio donde viste el pick y luego el héroe.'+(q?` · ${q.toUpperCase()}`:'');
+  const st=$('#bSt');st.textContent=BRD.me?'Toca tu espacio (el de tu nombre) en la fila de tu equipo.':!D.bsPos&&!(D.bsMe!=null&&D.bs.a[D.bsMe])?'Elige tu posición (1–5) para ver en la grilla los héroes que te convienen.':BRD.hero?`${BRD.hero}: ahora toca el espacio donde lo eligieron (o «Ban»).`:BRD.sel?(BRD.sel.ban?'Ban: toca el héroe baneado.':'Ahora toca el héroe que eligieron'+(q?` · ${q.toUpperCase()}`:'')+'.'):'Toca el espacio donde viste el pick y luego el héroe.'+(q?` · ${q.toUpperCase()}`:'');
   const pos={};D.me.forEach(n=>n&&(pos[n]='a'));D.en.forEach(n=>n&&(pos[n]='e'));D.bans.forEach(n=>pos[n]='b');
-  document.querySelectorAll('#bGrid .dbc').forEach(b=>{const n=b.dataset.bh,p=pos[n];b.className='dbc'+(p?' tk '+(D.bsR?{a:'e',e:'a'}[p]||p:p):'')+(q&&!p?(M.has(n)?' hl':' dm'):'')+(BRD.hero===n?' on':'');b.dataset.side=p==='a'?'Aliado':p==='e'?'Rival':p==='b'?'Ban':''});
+  document.querySelectorAll('#bGrid .dbc').forEach(b=>{const n=b.dataset.bh,p=pos[n];b.className='dbc'+(p?' tk '+(D.bsR?{a:'e',e:'a'}[p]||p:p):'')+(q&&!p?(M.has(n)?' hl':' dm'):'')+(BRD.hero===n?' on':'')+(!p&&REC.includes(n)?' rc':'');b.dataset.rk=!p&&REC.includes(n)?REC.indexOf(n)+1:'';b.dataset.side=p==='a'?'Aliado':p==='e'?'Rival':p==='b'?'Ban':''});
   const kb=$('#bKb');kb.style.display=BRD.kb?'':'none';
   kb.innerHTML=QW.map((r,i)=>`<div class="kr">${[...r].map(c=>`<button class="kq${(q?nx.has(c):nx.has(c))?'':' off'}" data-bk="${c}">${c.toUpperCase()}</button>`).join('')}${i===2?`<button class="kq fx" data-bk="back">⌫</button><button class="kq fx" data-bk="clr">Borrar</button>`:''}</div>`).join('')}
 function brdAssign(t,n){brdD();const old=t.ban?null:D.bs[t.s][t.i];
   ['me','en'].forEach(sd=>{const k=D[sd].indexOf(n);if(k>=0){D[sd][k]='';if(sd==='me'&&D.mine===k)D.mine=null}});D.bans=D.bans.filter(b=>b!==n);['a','e'].forEach(s=>{D.bs[s]=D.bs[s].map(x=>x===n?'':x)});
   if(t.ban)D.bans.push(n);
   else{const side=t.s==='a'?'me':'en';if(old&&old!==n){const k=D[side].indexOf(old);if(k>=0){D[side][k]='';if(side==='me'&&D.mine===k)D.mine=null}}
-    const k=camPlace(side,n);if(k<0){$('#bSt').textContent='Ese equipo ya tiene 5 héroes: quita uno primero.';return}D.bs[t.s][t.i]=n;if(t.s==='a'&&D.bsMe===t.i)D.mine=k}
+    const mineS=t.s==='a'&&D.bsMe===t.i,rp=D.bsPos?D.bsPos-1:-1;let k;
+    if(side==='me'&&rp>=0&&mineS){const o=D.me[rp];D.me[rp]=n;k=rp;if(o&&o!==n){D.me[rp]=n;const f=[0,1,2,3,4].filter(i=>!D.me[i]);const h=HN[o],j=(h&&h.p.map(p=>p-1).find(p=>f.includes(p)))??f[0];if(j!=null)D.me[j]=o}}
+    else if(side==='me'&&rp>=0&&!D.me[rp]){D.me[rp]='__';k=camPlace(side,n);D.me[rp]=''}
+    else k=camPlace(side,n);
+    if(k<0){$('#bSt').textContent='Ese equipo ya tiene 5 héroes: quita uno primero.';return}D.bs[t.s][t.i]=n;if(mineS)D.mine=k}
   D.ts=Date.now();BRD.sel=null;BRD.hero=null;BRD.q='';dSave();brdSync()}
 function brdKey(c){if(c==='back')BRD.q=BRD.q.slice(0,-1);else if(c==='clr')BRD.q='';else{const{nx}=brdMatch();if(!nx.has(c))return;BRD.q+=c}
   const{M}=brdMatch();if(BRD.q&&M.size===1){const n=[...M][0];if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=n;BRD.q=''}brdSync()}
@@ -845,6 +856,7 @@ function brdClick(t){
   if(t.dataset.bkbt){BRD.kb=!BRD.kb;brdSync();return}
   if(t.dataset.bswap){D.bsR=!D.bsR;dSave();brdSync();return}
   if(t.dataset.bme){BRD.me=!BRD.me;BRD.sel=null;brdSync();return}
+  if(t.dataset.bpos){const p=+t.dataset.bpos;D.bsPos=D.bsPos===p?null:p;const mh=D.bsMe!=null?D.bs.a[D.bsMe]:'';if(mh&&D.bsPos){const k=D.me.indexOf(mh),j=D.bsPos-1;if(k>=0&&k!==j){[D.me[k],D.me[j]]=[D.me[j],D.me[k]]}D.mine=j}dSave();brdSync();return}
   if(t.dataset.bdel){const s=BRD.sel,n=D.bs[s.s][s.i],side=s.s==='a'?'me':'en',k=D[side].indexOf(n);if(k>=0){D[side][k]='';if(side==='me'&&D.mine===k)D.mine=null}D.bs[s.s][s.i]='';BRD.sel=null;dSave();brdSync();return}
   if(t.dataset.bban){if(BRD.hero){brdAssign({ban:1},BRD.hero);return}BRD.sel=BRD.sel&&BRD.sel.ban?null:{ban:1};brdSync();return}
   if(t.dataset.bk){brdKey(t.dataset.bk);return}
@@ -2065,7 +2077,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='camX')camClose();
   else if(t.id==='camGo'){if(CAM.st==='align')camStart();else if(CAM.st==='pause'){CAM.st='align';camUI()}else{CAM.st='align';camUI()}}
   else if(t.dataset.camu)camUndo(+t.dataset.camu);
-  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{bs:null,bsMe:null,me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null,recMinE:null});dSave();render()});
+  else if(t.id==='drClr')dialog(`<h2>¿Limpiar el draft?</h2><p>Se borran los dos equipos y los baneados.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Limpiar</button></div>`,()=>{Object.assign(D,{bs:null,bsMe:null,bsPos:null,me:['','','','',''],en:['','','','',''],bans:[],rp:0,mine:null,recMin:null,recMinE:null});dSave();render()});
   else if(t.dataset.open)openHero(t.dataset.open,Number(t.dataset.pos||st.pf)||0);
   else if(t.dataset.pf!=null&&t.closest('.pick')){st.pf=Number(t.dataset.pf);render()}
   else if(t.id==='back'){st.heroe='';render();scrollTo(0,0)}
