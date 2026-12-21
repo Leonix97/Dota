@@ -73,6 +73,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .fclk .adj{display:flex;gap:3px}.fclk button{height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}.fclk .adj button{width:40px}
 .fclk .fct{border:0;background:none;font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px;min-width:62px}.fclk .fpl{width:44px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:15px}
 body.hasf{padding-bottom:76px}
+.trn{display:inline-block;font:700 12px Barlow,sans-serif;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}.trn.up,.trn.ok{background:color-mix(in srgb,var(--teal) 25%,transparent);color:var(--teal)}.trn.dn{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}.trn.eq{background:var(--pan);color:var(--mut)}.yerr li.sup{opacity:.6}
 .yall summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:40px;display:flex;align-items:center}.bd .act.cl{justify-content:flex-start;margin:8px 0 4px}
 .more{margin:22px 0 10px;border-top:1px solid var(--ln);padding-top:10px}.more summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}.more .mo{display:grid;gap:10px;padding:6px 0}.more .mrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.more .subnav{margin:0}
 .minu .clkin{width:96px;height:44px;font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--gold);border-radius:10px;background:var(--pan);color:var(--ink)}
@@ -486,7 +487,7 @@ const savePlay=()=>{try{localStorage.setItem('dota-play',JSON.stringify(PLAY))}c
 const playKey=()=>JSON.stringify(PLAY)+'|'+(buildFor(PLAY)?.g||'');
 function buildFor(P){if(P.type!=='hero')return null;const bs=hb(P.heroe);return bs.find(b=>b.g===P.bk)||bs.find(b=>posOf(b.rol)===P.pos)||bs[0]||null}
 function poolFor(P,b){const L=ALLC().filter(live);
-  if(P.type==='hero'){const rs=b?[b.rol]:info(P.heroe).rs;return L.filter(c=>(c.alcance==='heroe'&&c.heroe===P.heroe)||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
+  if(P.type==='hero'){const rs=b?[b.rol]:info(P.heroe).rs;return L.filter(c=>(c.alcance==='heroe'&&c.heroe===P.heroe)||(c.yo&&c.alcance==='general')||(st.todo&&((c.alcance==='rol'&&rs.some(r=>r===c.rol||posOf(r)===posOf(c.rol)))||c.alcance==='general')))}
   return L.filter(c=>c.alcance==='general'||(P.pos&&c.alcance==='rol'&&posOf(c.rol)===P.pos)||(c.yo&&c.alcance==='heroe'&&c.heroe&&c.heroe===P.nm))}
 // ===== Consejos según el draft =====
 // Cada consejo que depende de los héroes tiene una condición. Con un draft reciente (3 o más rivales):
@@ -526,7 +527,7 @@ const CND={
 function tipEval(c){const f=CND[c.id];if(!f)return true;const x=tipCtx();if(!x)return true;try{return f(x)}catch(e){return true}}
 function tipApply(L){return L.flatMap(c=>{const r=tipEval(c);return r===null?[]:typeof r==='string'?[{...c,texto:r}]:[c]})}
 function evs(){
-  const b=buildFor(PLAY),P=tipApply(poolFor(PLAY,b)),E=[],R=b?.ruta||[],IK=itemKeys(R);
+  const b=buildFor(PLAY),ctx=tipCtx(),P=tipApply(poolFor(PLAY,b)).filter(c=>!ctx||c.yo||c.alcance==='heroe'||c.k||CND[c.id]),E=[],R=b?.ruta||[],IK=itemKeys(R);
   let proj=false;const sI=x=>String(x).replace(/^(.*?)\s*×\s*(\d+)$/,'$2 $1');
   R.forEach((s,i)=>{
     if(s.ini){E.push({id:'i'+i,due:-1e9+i,end:1e9,pri:0,txt:`Compra ${sI(s.i)}. ${s.n}.`});return}
@@ -548,10 +549,10 @@ function evs(){
   ['linea','mid','late'].forEach(f=>{
     const a=FASES[f].a*60,span=(FASES[f].b-FASES[f].a)*60;
     if(f!=='linea')E.push({id:'p'+f,due:a,end:a+120,pri:0,txt:f==='mid'?'Empieza el mid game.':'Empieza el late game.'});
-    const L=[...(b?.habilidades||[]).filter(h=>fixF(h.f)===f).map((h,j)=>({id:'s'+f+j,m:h.m,k:h.k,txt:h.x})),...P.filter(c=>c.fase===f&&!mentions(c.texto,IK)).map(c=>({id:c.id,m:c.m,k:c.k,txt:c.texto}))];
-    const sinM=L.filter(x=>typeof x.m!=='number').sort((x,y)=>(y.k|0)-(x.k|0));
+    const L=[...(b?.habilidades||[]).filter(h=>fixF(h.f)===f).map((h,j)=>({id:'s'+f+j,m:h.m,k:h.k,txt:h.x})),...P.filter(c=>c.fase===f&&!mentions(c.texto,IK)).map(c=>({id:c.id,m:c.m,k:c.k,yo:c.yo,txt:c.texto}))];
+    const sinM=L.filter(x=>typeof x.m!=='number').sort((x,y)=>(y.yo|0)-(x.yo|0)||(y.k|0)-(x.k|0));
     sinM.forEach((x,j)=>x.m=(a+span*(j+0.5)/sinM.length)/60);
-    L.forEach(x=>{const p=x.id[0]==='s'||x.k?1:2;E.push({id:x.id,due:x.m*60,end:x.m*60+(p===1?300:180),pri:p,txt:x.txt})});
+    L.forEach(x=>{const p=x.yo?.5:x.id[0]==='s'||x.k?1:2;E.push({id:x.id,due:x.m*60,end:x.m*60+(p<=1?300:180),pri:p,txt:x.txt})});
   });
   return E;
 }
@@ -1552,9 +1553,45 @@ function yoAnalyze(){
   if(core&&A.big!=null&&A.big>(A.pos===3?21:18))T.push({id:'big',lvl:1,m:10,txt:`Tu primer ítem grande suele llegar al minuto ${Math.round(A.big)}. Para adelantarlo, no gastes de más en consumibles y farmea sin pausas.`,why:`Primer ítem de 2000 o más de oro: minuto ${Math.round(A.big)} en promedio.`});
   // 4) Si nada cruza un límite, igual muestra lo más bajo como "para mejorar"
   if(!T.some(t=>t.lvl===2)){Object.entries(A.pct).filter(([k,v])=>rel(k)&&!seen.has(k)).sort((a,b)=>a[1]-b[1]).slice(0,2).forEach(([k,v])=>{addBm(k,v,null,A.nbm);T[T.length-1].lvl=0})}
-  T.sort((a,b)=>b.lvl-a.lvl);A.tips=T;return A}
+  T.forEach(t=>{t.r=t.id.startsWith('bm')?(BM.find(b=>t.id.startsWith('bm'+b[0]))||[])[3]||'all':['lh','lane','big'].includes(t.id)?'core':['obs','stk'].includes(t.id)?'sup':'all';t.tr=yoTrend(t,A)});
+  T.sort((a,b)=>(a.tr&&a.tr.sup?1:0)-(b.tr&&b.tr.sup?1:0)||b.lvl-a.lvl);A.tips=T;return A}
+// ===== Mejora continua: cada error se mide en tus últimas 5 partidas frente a las anteriores =====
+function yoTrendDef(t,A){const id=t.id,pc=v=>Math.round(v*100)+'%';
+  if(id.startsWith('bm')){const b=BM.find(x=>id.startsWith('bm'+x[0]));if(!b)return null;return{f:m=>m.bm?.[b[0]],up:true,bad:v=>v<.4,d:.08,n:b[2]+' frente al mismo héroe (percentil)',fm:v=>'percentil '+Math.round(v*100)}}
+  const big=m=>{const x=Object.entries(m.buy||{}).filter(([k])=>(YOC.it?.[k]?.[1]||0)>=2000&&!/^recipe_/.test(k)).map(([,t])=>t).sort((a,b)=>a-b)[0];return x!=null?x/60:null};
+  const win=(a,b)=>m=>m.parsed&&m.dt?m.dt.filter(x=>x>=a*60&&x<b*60).length:null;
+  const T={d0:{f:win(0,10),up:false,bad:v=>v>=1.3,n:'muertes antes del minuto 10',fm:f1},
+    solo:{f:m=>m.bd?m.bd.sd:null,up:false,bad:v=>v>=1,n:'muertes farmeando solo',fm:f1},
+    early:{f:m=>m.bd?m.bd.ed:null,up:false,bad:v=>v>=1,n:'muertes al inicio de una pelea',fm:f1},
+    val:{f:m=>m.bd?(m.bd.val||[]).length:null,up:false,bad:v=>v>=1,n:'tramos sin farmear',fm:f1},
+    tp:{f:m=>m.bd&&m.bd.tp!=null?m.bd.tp:null,up:true,bad:v=>v<1,n:'TP usados cada 10 minutos',fm:f1},
+    lh:{f:m=>m.lh10,up:true,bad:v=>v<(LHT[A.pos]||40)*.8,n:'últimos golpes al minuto 10',fm:v=>Math.round(v)},
+    lane:{f:m=>m.le,up:true,bad:v=>v<60,n:'eficiencia de línea',fm:v=>Math.round(v)+'%'},
+    obs:{f:m=>m.obs,up:true,bad:v=>v<(OBST[A.pos]||5),n:'observers por partida',fm:f1},
+    stk:{f:m=>m.stk,up:true,bad:v=>v<1.5,n:'campamentos apilados',fm:f1},
+    tf:{f:m=>m.tf,up:true,bad:v=>v<.45,n:'participación en kills',fm:pc},
+    big:{f:big,up:false,bad:v=>v>(A.pos===3?21:18),n:'minuto de tu primer ítem grande',fm:v=>'min '+Math.round(v)}};
+  const m0=/^d(\\d+)$/.exec(id);if(m0&&+m0[1]>0){const a=+m0[1],bn=A.bins.find(x=>x.a===a);return{f:win(a,bn?bn.b:999),up:false,bad:v=>v>=1.5,n:`muertes del minuto ${a}${bn&&bn.b<999?' al '+bn.b:' en adelante'}`,fm:f1}}
+  return T[id]||null}
+function yoTrend(t,A){const D=yoTrendDef(t,A);if(!D)return null;const R=yoList().filter(r=>!t.h||hName(r.h)===t.h),vals=R.map(r=>{const m=YO.M[r.id];if(!m)return null;const v=D.f(m);return v==null||isNaN(v)?null:v});
+  const rec=[],prev=[];vals.forEach(v=>{if(v==null)return;(rec.length<5?rec:prev).push(v)});if(rec.length<3)return null;
+  const ar=avg(rec),ap=prev.length>=3?avg(prev):null,sup=!D.bad(ar);let s='igual';
+  if(ap!=null){const dl=D.d!=null?ar-ap:(ap?(ar-ap)/Math.abs(ap):ar-ap),th=D.d!=null?D.d:.15;if(Math.abs(dl)>=th)s=(dl>0)===D.up?'mejor':'peor'}
+  return{s,sup,ar,ap,nr:rec.length,np:prev.length,n:D.n,fm:D.fm}}
 // Consejos virtuales: entran a la ficha del héroe, a la pestaña General y a la voz del ▶
-function yoConsejos(){if(!YO.use||!YO.A)return[];return YO.A.tips.filter(t=>t.m!=null&&t.txt).map(t=>({id:'yo-'+t.id,alcance:t.h?'heroe':'general',heroe:t.h,fase:faseDe(t.m),m:t.m,k:t.lvl===2?1:0,texto:t.txt,g:[],yo:1}))}
+function yoCurPos(){const x=tipCtx();if(x&&x.myPos)return x.myPos;if(PLAY.type==='hero'){const b=buildFor(PLAY);return b?posOf(b.rol):0}return PLAY.pos||0}
+const YDR={
+  solo:(x,t)=>{const h=x.en.filter(h=>h.t.pick>=3);return h.length?`${t.txt} Hoy importa más: ${TNM(h)} ${TPLR(h,'caza','cazan')} a quien farmea solo.`:undefined},
+  early:(x,t)=>{const i=x.me.filter(h=>h!==x.myH&&h.t.ini>=3);return i.length?`${t.txt} Hoy deja que entre primero ${TNM(i.slice(0,2))}.`:undefined},
+  d0:(x,t)=>x.har.length?`${t.txt} Hoy en tu línea vas contra ${TNM(x.har)}, que ${TPLR(x.har,'desgasta','desgastan')} mucho.`:undefined,
+  defs:(x,t)=>{const pf=x.en.filter(h=>h.t.fis>=3&&(h.t.lat>=2||h.t.ear>=2));return pf.length?`Sueles morir varias veces ante el mismo rival. Hoy los que más pegan con golpes son ${TNM(pf)}: si uno ya te mató dos veces, compra ${physDef(x.myH?x.myH.n:'',x.myPos).replace(/, y más tarde.*$/,'')}.`:undefined},
+  heal:x=>x.heal.length?`Hoy ${TNM(x.heal)} ${TPLR(x.heal,'se cura','se curan')} en las peleas, y sueles no cortarlo: alguien de tu equipo necesita Spirit Vessel o Shiva's Guard.`:null,
+  inv:x=>{const i=x.en.filter(h=>Fh(h,'inv'));return i.length?`Hoy ${TNM(i)} se ${TPLR(i,'vuelve','vuelven')} invisible${i.length>1?'s':''}, y sueles llevar poca detección: Dust of Appearance y sentries.`:null},
+  midas:x=>x.myH&&!db.builds.some(b=>b.heroe===x.myH.n&&(b.ruta||[]).some(r=>/Midas/.test(r.i)))?null:undefined};
+YDR.kill=YDR.defs;
+function yoConsejos(){if(!YO.use||!YO.A)return[];const pos=yoCurPos(),x=tipCtx();
+  return YO.A.tips.filter(t=>t.m!=null&&t.txt&&!(t.tr&&t.tr.sup)&&!(pos&&((t.r==='core'&&pos>=4)||(t.r==='sup'&&pos<=3)))).map(t=>{let txt=t.txt;if(x&&YDR[t.id]){const r=YDR[t.id](x,t);if(r===null)return null;if(typeof r==='string')txt=r}
+    return{id:'yo-'+t.id,alcance:t.h?'heroe':'general',heroe:t.h,fase:faseDe(t.m),m:t.m,k:t.lvl===2?1:0,texto:txt,g:[],yo:1}}).filter(Boolean)}
 const ALLC=()=>{const Y=yoConsejos();return Y.length?[...db.consejos,...Y]:db.consejos};
 function yoIt(s){if(!YO.use||PLAY.type!=='hero')return null;return YO.A?.items?.[PLAY.heroe]?.find(x=>x.s===s.i&&x.act-x.t>=2)||null}
 function yoItAll(h,i){return YO.A?.items?.[h]?.filter(x=>x.s===i)||[]}
@@ -1588,7 +1625,9 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   ${!sup&&A.big!=null?card('Primer ítem grande','min '+Math.round(A.big),'2000 o más de oro',A.big>(P===3?21:18)):''}
   ${A.dead!=null?card('Tiempo muerto',Math.round(A.dead)+'%','de la partida',A.dead>12):''}</div>
   ${A.np?`<h3>Cuándo mueres</h3><div class="ybins">${A.bins.filter(x=>x.ex).map(x=>`<div><span>min ${x.a}${x.b<999?'–'+x.b:'+'}</span><i style="--w:${Math.min(100,x.r/3*100)}%"></i><b>${f1(x.r)}</b></div>`).join('')}</div><p class="note" style="margin:4px 0 0">Muertes por partida en cada tramo (${A.np} ${A.np===1?'partida':'partidas'} con detalle).</p>`:''}</section>`;
-  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${A.tips.length?`<ul class="yerr">${A.tips.map(t=>`<li class="l${t.lvl}"><span class="lv">${LV[t.lvl]}</span>${esc(t.why)}${t.txt&&t.m!=null?` <small class="ym">${t.h?(heroes().includes(t.h)?`Se suma a la guía de ${esc(t.h)} y la voz te lo recuerda cerca del minuto ${t.m}.`:`La voz te lo recuerda cerca del minuto ${t.m} cuando marques ${esc(t.h)} en «Yo juego» del draft.`):`Se suma a los consejos generales y la voz te lo recuerda cerca del minuto ${t.m}.`}</small>`:''}${t.id.startsWith('it')?` <small class="ym">La voz te avisa antes esos ítems en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">Todavía no hay datos suficientes.</p>'}
+  const TRL={mejor:['↑ Mejorando','up'],igual:['→ Igual','eq'],peor:['↓ Empeora','dn']},TT=A.tips.filter(t=>t.tr),cN=k=>TT.filter(t=>!t.tr.sup&&t.tr.s===k).length,sN=TT.filter(t=>t.tr.sup);
+  const trB=t=>{const r=t.tr;if(!r)return'';const[l,c]=r.sup?['✓ Superado','ok']:TRL[r.s];return` <span class="trn ${c}">${l}</span><small class="ym">${esc(r.n)}: ${r.fm(r.ar)} en tus últimas ${r.nr}${r.ap!=null?` · antes ${r.fm(r.ap)}`:''}.${r.sup?' Ya no se dice en la voz.':''}</small>`};
+  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${TT.length?`<p class="note" style="margin:0 0 8px;color:var(--ink)"><b>Tus últimas partidas:</b> ${[cN('mejor')&&`mejoras en ${cN('mejor')}`,cN('igual')&&`sigues igual en ${cN('igual')}`,cN('peor')&&`empeoras en ${cN('peor')}`,sN.length&&`superaste ${sN.length}`].filter(Boolean).join(', ')||'todavía sin comparación'}.</p>`:''}${A.tips.length?`<ul class="yerr">${A.tips.map(t=>`<li class="l${t.lvl}${t.tr&&t.tr.sup?' sup':''}"><span class="lv">${LV[t.lvl]}</span>${esc(t.why)}${trB(t)}${t.txt&&t.m!=null?` <small class="ym">${t.h?(heroes().includes(t.h)?`Se suma a la guía de ${esc(t.h)} y la voz te lo recuerda cerca del minuto ${t.m}.`:`La voz te lo recuerda cerca del minuto ${t.m} cuando marques ${esc(t.h)} en «Yo juego» del draft.`):`Se suma a los consejos generales y la voz te lo recuerda cerca del minuto ${t.m}.`}</small>`:''}${t.id.startsWith('it')?` <small class="ym">La voz te avisa antes esos ítems en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">Todavía no hay datos suficientes.</p>'}
   <label class="tog" style="margin-top:10px"><input type="checkbox" id="yoUse"${YO.use?' checked':''}>Sumarlos a las guías y a la voz durante la partida (▶)</label>
   ${A.np<Math.min(5,A.n)?`<p class="note">Solo ${A.np===1?'una partida tiene':A.np+' partidas tienen'} análisis detallado en OpenDota. Con más, la libreta ve también en qué minuto mueres, quién te mata y cuándo compras cada ítem. Ya se lo pedí a OpenDota: toca «Actualizar» en unos minutos. <button class="btn ghost" id="yoParse">Pedirlo otra vez</button></p>`:''}</section>`;
   const IT=Object.entries(A.items);
