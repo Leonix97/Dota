@@ -532,7 +532,9 @@ function evs(){
     if(s.ini){E.push({id:'i'+i,due:-1e9+i,end:1e9,pri:0,txt:`Compra ${sI(s.i)}. ${s.n}.`});return}
     if(!proj){proj=true;E.push({id:'i'+i,due:-1e9+i,end:Math.max(60,s.m*60),pri:0,txt:`Proyecta a comprar ${sI(s.i)}.${s.m?' '+objOf(b.heroe,s):''} ${s.n}.`});return}
     const p=R[i-1].m*60+20,T=s.m*60,y=yoIt(s);
-    E.push({id:'i'+i,due:Math.min(p,T-30)-(y?60:0),end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. ${objOf(b.heroe,s)}${y?` Sueles completar ${y.i} al minuto ${Math.round(y.act)}: farmea sin pausas.`:''} ${s.n}.`});
+    // No antes de 5 minutos del objetivo, y los ítems del medio juego o del final nunca antes del minuto 10
+    const due0=Math.min(T-30,Math.max(p,T-300,T>=600?600:0)-(y?60:0));
+    E.push({id:'i'+i,due:due0,end:T,pri:0,txt:`Ahora junta oro para ${sI(s.i)}. ${objOf(b.heroe,s)}${y?` Sueles completar ${y.i} al minuto ${Math.round(y.act)}: farmea sin pausas.`:''} ${s.n}.`});
   });
   E.push({id:'horn',due:0,end:20,pri:0,txt:'Suena el cuerno. Empieza la fase de línea.'});
   E.push(...draftVoice(IK));
@@ -1145,7 +1147,7 @@ function draftVoice(IK){
     {const st=IP.linea.find(t=>/^\*\*Magic Stick/.test(t)),f=IP.linea[0]===st?null:IP.linea[0];if(f||st)E.push({id:'dv-il',due:-50,end:20,pri:0,txt:'Ítems para tu línea. '+vz([f,st].filter(Boolean).join(' ')).replace(/, así que se carga rápido y te devuelve vida y maná en la línea y en las peleas/,': se carga rápido')})}
     {const ex=IP.linea.slice(1).filter(t=>!/Midas|^\*\*Magic Stick/.test(t)).slice(0,2);if(ex.length)E.push({id:'dv-il2',due:75,end:300,pri:1,txt:vz(ex.join(' '))})}
     {const mdl=IP.linea.find(t=>/Midas/.test(t));if(mdl)E.push({id:'dv-midas',due:450,end:660,pri:1,txt:vz(mdl)})}
-    if(IP.mid[0])E.push({id:'dv-im',due:540,end:840,pri:1,txt:'Ítems para el medio juego. '+vz(IP.mid[0])});
+    if(IP.mid[0])E.push({id:'dv-im',due:615,end:900,pri:1,txt:'Ítems para el medio juego. '+vz(IP.mid[0])});
     if(IP.late[0])E.push({id:'dv-ifin',due:1380,end:1740,pri:1,txt:'Ítems para el final. '+vz(IP.late.slice(0,2).join(' '))});
   }else CI.forEach((r,i)=>{const hs=en.filter(r.w).map(h=>h.n);if(!hs.length)return;const k=['inv','evd','ilu','reg','pas','fis','mag','fra'][i];
     const it=(myPos?(core&&(!r.phys||hit)?r.c:r.s):(r.c)),pl=hs.length>1;const vb=r.t.replace(/^pega /,pl?'pegan ':'pega ').replace(/^tiene /,pl?'tienen ':'tiene ').replace(/^se vuelve /,pl?'se vuelven ':'se vuelve ').replace(/^cura /,pl?'curan ':'cura ').replace(/^depende /,pl?'dependen ':'depende ').replace(/^es /,pl?'son ':'es ').replace(/^llena /,pl?'llenan ':'llena ').replace(/ con golpes y se hace fuerte al final$/,pl?' con golpes y se hacen fuertes al final':' con golpes y se hace fuerte al final').replace(/^pega con/,pl?'pegan con':'pega con').replace(/frágil y poco móvil$/,pl?'frágiles y poco móviles':'frágil y poco móvil');
