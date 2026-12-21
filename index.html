@@ -73,6 +73,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .fclk .adj{display:flex;gap:3px}.fclk button{height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}.fclk .adj button{width:40px}
 .fclk .fct{border:0;background:none;font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px;min-width:62px}.fclk .fpl{width:44px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:15px}
 body.hasf{padding-bottom:76px}
+.yall summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:40px;display:flex;align-items:center}.bd .act.cl{justify-content:flex-start;margin:8px 0 4px}
 .more{margin:22px 0 10px;border-top:1px solid var(--ln);padding-top:10px}.more summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}.more .mo{display:grid;gap:10px;padding:6px 0}.more .mrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.more .subnav{margin:0}
 .minu .clkin{width:96px;height:44px;font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--gold);border-radius:10px;background:var(--pan);color:var(--ink)}
 .minu .btn{width:auto;font-size:16px;padding:0 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -863,7 +864,7 @@ function pkPick(name){if(!name)return;let msg='';
     D[PK.side][i]=name}
   dSave();$('#pk').close();render();if(msg)toast(msg)}
 let DRG=null,UPT=0;
-document.addEventListener('toggle',e=>{if(e.target.id==='more')st.more=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='more')st.more=e.target.open;if(e.target.id==='yoAll')YB.all=e.target.open},true);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.mv');if(!b)return;e.preventDefault();DRG={side:b.dataset.mv,i:+b.dataset.i,x:e.clientX,y:e.clientY,on:false,g:null,over:null}});
 document.addEventListener('pointermove',e=>{if(!DRG)return;if(!DRG.on&&Math.hypot(e.clientX-DRG.x,e.clientY-DRG.y)>6){DRG.on=true;const g=document.createElement('div');const nm=D[DRG.side][DRG.i];g.className='drgh '+(ATTR[nm]||'');g.textContent=nm;document.body.appendChild(g);DRG.g=g}
   if(DRG.on){DRG.g.style.left=(e.clientX+12)+'px';DRG.g.style.top=(e.clientY-18)+'px';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
@@ -1536,22 +1537,22 @@ const ALLC=()=>{const Y=yoConsejos();return Y.length?[...db.consejos,...Y]:db.co
 function yoIt(s){if(!YO.use||PLAY.type!=='hero')return null;return YO.A?.items?.[PLAY.heroe]?.find(x=>x.s===s.i&&x.act-x.t>=2)||null}
 function yoItAll(h,i){return YO.A?.items?.[h]?.filter(x=>x.s===i)||[]}
 function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(location.hostname);
-  let o=`<section class="tn yo"><h2>Mis partidas</h2>
+  let acc=`<section class="tn yo" id="yoAcc"><h2>${YO.A?'Tu cuenta':'Mis partidas'}</h2>
   <p class="note" style="margin:0 0 10px">Pon tu ID de amigo de Dota y la libreta lee tus partidas recientes en OpenDota (gratis). Te compara con otros jugadores de tus mismos héroes, encuentra tus errores que se repiten y los suma a las guías y a la voz del ▶. Cada persona usa su propio ID; se guarda solo en este dispositivo.</p>
   <div class="yrow"><input id="yoId" inputmode="numeric" autocomplete="off" placeholder="ID de amigo o enlace de Dotabuff / OpenDota / Steam" value="${esc(YB.inp||id)}"><button class="btn" id="yoGo"${YB.busy?' disabled':''}>${id?'Actualizar':'Analizar'}</button></div>
   <div class="yrow">${id?'<button class="btn ghost" id="yoLink">Copiar enlace con mi ID</button>':''}<button class="btn ghost" id="yoShare">Compartir la libreta</button>${id?'<button class="btn ghost" id="yoDel">Olvidar mi ID</button>':''}</div>
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre la libreta en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
   <details${id?'':' open'}><summary>¿Dónde encuentro mi ID?</summary><ol><li>En Dota 2 abre tu perfil: el número que aparece como <b>ID de amigo</b> es el que va aquí.</li><li>En la configuración de Dota (Opciones → Social) activa <b>Exponer datos públicos de partidas</b>. Sin eso, OpenDota no ve tus partidas.</li><li>También sirve pegar el enlace de tu perfil de Dotabuff, OpenDota o Steam.</li></ol></details></section>`;
-  o+=rpHTML();
-  if(YB.bd)o+=`<section class="tn yo bd" id="bdBox"><div class="rh2" style="margin-bottom:4px"><h2 style="margin:0">Desglose de partida</h2><button class="btn ghost" data-bdx="1">Cerrar</button></div>${YB.bd.html}</section>`;
-  if(!A)return o;
+  const bdBox=YB.bd?`<section class="tn yo bd" id="bdBox"><div class="rh2" style="margin-bottom:4px"><h2 style="margin:0">Desglose de partida</h2><button class="btn ghost" data-bdx="1">Cerrar</button></div>${YB.bd.html}</section>`:'';
+  if(!A)return acc+rpHTML()+bdBox;
+  const RR=YO.R||[],mrow=r=>`<div><b class="${r.win?'ok':'r0'}">${r.win?'Victoria':'Derrota'}</b><span>${esc(hName(r.h))}${NOTURBO.has(r.gm)?' · Turbo/evento':''}</span><span>${r.k} / ${r.de} / ${r.a}</span><span>${Math.round(r.d/60)} min${YO.M[r.id]?.parsed?' · <b class="ok">detalle</b>':''} <button class="btn ghost sm" data-bd="${r.id}">Desglose</button></span></div>`;
+  let o=`<section class="tn yo"><div class="rh2" style="margin-bottom:4px"><h2 style="margin:0">Partidas recientes</h2><button class="btn ghost sm" id="yoRef"${YB.busy?' disabled':''}>${YB.busy?'Actualizando…':'Actualizar'}</button></div>${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
+  <p class="note" style="margin:0 0 4px">Toca «Desglose» para ver por qué ganaste o perdiste y qué hacer distinto.</p><div class="ytab">${RR.slice(0,5).map(mrow).join('')}</div>
+  ${RR.length>5?`<details class="yall"${YB.all?' open':''} id="yoAll"><summary>Ver todas (${RR.length})</summary><div class="ytab">${RR.slice(5).map(mrow).join('')}</div></details>`:''}</section>`+bdBox;
   const P=A.pos,sup=P>=4,wr=Math.round(A.w/A.n*100);
   const card=(l,v,t,bad)=>`<div class="yc${bad?' bad':''}"><small>${l}</small><b>${v}</b>${t?`<em>${t}</em>`:''}</div>`;
   const LV=['Para mejorar','Error que se repite','Error importante'];
-  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${A.tips.length?`<ul class="yerr">${A.tips.map(t=>`<li class="l${t.lvl}"><span class="lv">${LV[t.lvl]}</span>${esc(t.why)}${t.txt&&t.m!=null?` <small class="ym">${t.h?(heroes().includes(t.h)?`Se suma a la guía de ${esc(t.h)} y la voz te lo recuerda cerca del minuto ${t.m}.`:`La voz te lo recuerda cerca del minuto ${t.m} cuando marques ${esc(t.h)} en «Yo juego» del draft.`):`Se suma a los consejos generales y la voz te lo recuerda cerca del minuto ${t.m}.`}</small>`:''}${t.id.startsWith('it')?` <small class="ym">La voz te avisa antes esos ítems en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">Todavía no hay datos suficientes.</p>'}
-  <label class="tog" style="margin-top:10px"><input type="checkbox" id="yoUse"${YO.use?' checked':''}>Sumarlos a las guías y a la voz durante la partida (▶)</label>
-  ${A.np<Math.min(5,A.n)?`<p class="note">Solo ${A.np===1?'una partida tiene':A.np+' partidas tienen'} análisis detallado en OpenDota. Con más, la libreta ve también en qué minuto mueres, quién te mata y cuándo compras cada ítem. Ya se lo pedí a OpenDota: toca «Actualizar» en unos minutos. <button class="btn ghost" id="yoParse">Pedirlo otra vez</button></p>`:''}</section>`;
   const PK=Object.entries(A.pct).filter(([k])=>{const s=BM.find(x=>x[0]===k)[3];return s==='all'||(s==='core'?!sup:sup)});
   o+=`<section class="tn yo"><h2>${esc(YO.P?.name||'Tu cuenta')}${YO.P?.rank?` <span class="pill">${esc(rankTxt(YO.P.rank))}</span>`:''}</h2>
   <p class="note" style="margin:0 0 10px;color:var(--ink)">Últimas ${A.n} partidas: <b>${A.w} ganadas y ${A.n-A.w} perdidas (${wr}%)</b>.${A.ex?` No cuento ${A.ex} de Turbo o eventos.`:''} Actualizado el ${new Date(YO.at).toLocaleDateString('es-PE',{day:'numeric',month:'numeric'})}.</p>
@@ -1565,11 +1566,13 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   ${!sup&&A.big!=null?card('Primer ítem grande','min '+Math.round(A.big),'2000 o más de oro',A.big>(P===3?21:18)):''}
   ${A.dead!=null?card('Tiempo muerto',Math.round(A.dead)+'%','de la partida',A.dead>12):''}</div>
   ${A.np?`<h3>Cuándo mueres</h3><div class="ybins">${A.bins.filter(x=>x.ex).map(x=>`<div><span>min ${x.a}${x.b<999?'–'+x.b:'+'}</span><i style="--w:${Math.min(100,x.r/3*100)}%"></i><b>${f1(x.r)}</b></div>`).join('')}</div><p class="note" style="margin:4px 0 0">Muertes por partida en cada tramo (${A.np} ${A.np===1?'partida':'partidas'} con detalle).</p>`:''}</section>`;
+  o+=`<section class="tn yo"><h2>Tus errores más comunes</h2>${A.tips.length?`<ul class="yerr">${A.tips.map(t=>`<li class="l${t.lvl}"><span class="lv">${LV[t.lvl]}</span>${esc(t.why)}${t.txt&&t.m!=null?` <small class="ym">${t.h?(heroes().includes(t.h)?`Se suma a la guía de ${esc(t.h)} y la voz te lo recuerda cerca del minuto ${t.m}.`:`La voz te lo recuerda cerca del minuto ${t.m} cuando marques ${esc(t.h)} en «Yo juego» del draft.`):`Se suma a los consejos generales y la voz te lo recuerda cerca del minuto ${t.m}.`}</small>`:''}${t.id.startsWith('it')?` <small class="ym">La voz te avisa antes esos ítems en la guía de ${esc(t.h)}.</small>`:''}</li>`).join('')}</ul>`:'<p class="note">Todavía no hay datos suficientes.</p>'}
+  <label class="tog" style="margin-top:10px"><input type="checkbox" id="yoUse"${YO.use?' checked':''}>Sumarlos a las guías y a la voz durante la partida (▶)</label>
+  ${A.np<Math.min(5,A.n)?`<p class="note">Solo ${A.np===1?'una partida tiene':A.np+' partidas tienen'} análisis detallado en OpenDota. Con más, la libreta ve también en qué minuto mueres, quién te mata y cuándo compras cada ítem. Ya se lo pedí a OpenDota: toca «Actualizar» en unos minutos. <button class="btn ghost" id="yoParse">Pedirlo otra vez</button></p>`:''}</section>`;
   const IT=Object.entries(A.items);
   if(IT.length)o+=`<section class="tn yo"><h2>Tus tiempos de ítems frente a rango alto</h2><p class="note" style="margin:0 0 6px">Referencia: ${REFTXT}. No es la guía: la guía dice desde cuándo juntar oro.</p>${IT.map(([h,L])=>`<h3>${esc(h)}</h3><ul>${L.map(x=>`<li class="${x.act-x.t>=2?'wn':''}">${esc(x.i)}: rango alto minuto ${fm(x.t)}, tú minuto ${Math.round(x.act)}${x.n>1?` (${x.n} partidas)`:''}.</li>`).join('')}</ul>`).join('')}</section>`;
-  o+=`<section class="tn yo"><h2>Tus héroes</h2><div class="ytab">${A.heroes.slice(0,10).map(x=>{const lo=Object.entries(x.pct||{}).sort((a,b)=>a[1]-b[1])[0];return`<div><b>${esc(x.h)}</b><span>${x.n} ${x.n>1?'partidas':'partida'}</span><span class="${x.w/x.n>=.5?'ok':'r0'}">${Math.round(x.w/x.n*100)}% victorias</span><span>${f1(x.k/x.n)} / ${f1(x.d/x.n)} / ${f1(x.a/x.n)}${lo&&x.n>=2?`<small class="ym">más bajo: ${esc(BM.find(y=>y[0]===lo[0])[2].toLowerCase())} (${Math.round(lo[1]*100)})</small>`:''}</span></div>`}).join('')}</div>
-  <h3>Partidas recientes</h3><p class="note" style="margin:0 0 4px">Toca «Desglose» para ver por qué ganaste o perdiste esa partida y qué hacer distinto.</p><div class="ytab">${(YO.R||[]).slice(0,20).map(r=>`<div><b class="${r.win?'ok':'r0'}">${r.win?'Victoria':'Derrota'}</b><span>${esc(hName(r.h))}${NOTURBO.has(r.gm)?' · Turbo/evento':''}</span><span>${r.k} / ${r.de} / ${r.a}</span><span>${Math.round(r.d/60)} min${YO.M[r.id]?.parsed?' · <b class="ok">detalle</b>':''} <button class="btn ghost sm" data-bd="${r.id}">Desglose</button></span></div>`).join('')}</div></section>`;
-  return o}
+  o+=`<section class="tn yo"><h2>Tus héroes</h2><div class="ytab">${A.heroes.slice(0,10).map(x=>{const lo=Object.entries(x.pct||{}).sort((a,b)=>a[1]-b[1])[0];return`<div><b>${esc(x.h)}</b><span>${x.n} ${x.n>1?'partidas':'partida'}</span><span class="${x.w/x.n>=.5?'ok':'r0'}">${Math.round(x.w/x.n*100)}% victorias</span><span>${f1(x.k/x.n)} / ${f1(x.d/x.n)} / ${f1(x.a/x.n)}${lo&&x.n>=2?`<small class="ym">más bajo: ${esc(BM.find(y=>y[0]===lo[0])[2].toLowerCase())} (${Math.round(lo[1]*100)})</small>`:''}</span></div>`}).join('')}</div></section>`;
+  return o+rpHTML()+acc}
 
 // ===== Desglose de una partida (todo en la página, con las reglas de abajo)
 const itN=k=>YOC.it?.[k]?.[0]||k.replace(/^item_/,'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
@@ -1681,8 +1684,9 @@ function bdCompact(F){if(!F||!F.parsed)return null;return{sd:F.sd,fd:F.fd,ed:F.e
 function bdChart(vals,fmtv,cls,marks){const mx=Math.max(1,...vals.map(v=>Math.abs(v))),neg=vals.some(v=>v<0);
   return`<div class="bdc${neg?' neg':''}">${vals.map((v,i)=>`<span title="min ${i}: ${fmtv(v)}" class="${v<0?'n':''}${marks&&marks.has(i)?' mk':''}" style="--h:${Math.round(Math.abs(v)/mx*100)}%"></span>`).join('')}</div><div class="bdx">${vals.map((v,i)=>`<span>${i%5===0?i:''}</span>`).join('')}</div>`}
 function bdHTML(F,id){if(!F)return'<p class="err">No encontré tu jugador en esa partida.</p>';
-  let o=`<div class="bdh"><b class="${F.win?'ok':'r0'}">${F.win?'Victoria':'Derrota'}</b> con ${esc(F.hero)} · ${Math.round(F.dur/60)} min${F.kda?` · ${F.kda}`:''} <a href="https://www.opendota.com/matches/${id}" target="_blank" rel="noopener">ver en OpenDota</a></div>`;
+  let o=bdWho(F)+`<div class="bdh"><b class="${F.win?'ok':'r0'}">${F.win?'Victoria':'Derrota'}</b> con ${esc(F.hero)} · ${Math.round(F.dur/60)} min${F.kda?` · ${F.kda}`:''} <a href="https://www.opendota.com/matches/${id}" target="_blank" rel="noopener">ver en OpenDota</a></div>`;
   if(!F.parsed)return o+`<p class="note">Esta partida todavía no tiene análisis detallado en OpenDota, así que no hay minuto de muertes, compras ni farm. Ya lo pedí: vuelve a abrirla en unos minutos.</p>`;
+  o+=`<div class="act cl"><button class="btn" id="bdSend">${CANSH?'Enviar a Claude':'Copiar resumen para Claude'}</button>${CANSH?'<button class="btn ghost" id="bdCopy">Copiar</button>':''}</div>`;
   if(F.why.length)o+=`<h3>${F.win?'Por qué ganaste':'Por qué perdiste'}</h3><ul>${F.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   if(F.todo.length)o+=`<h3>Qué hacer distinto</h3><ul class="wk">${F.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   o+=`<h3>Ventaja de oro de tu equipo</h3>${bdChart(F.adv,v=>(v>0?'+':'')+Math.round(v/100)/10+'k','',null)}`;
@@ -1696,9 +1700,41 @@ function bdHTML(F,id){if(!F)return'<p class="err">No encontré tu jugador en esa
   o+=`<h3>Tus compras</h3><p class="bdb">${F.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p>`;
   o+=`<div class="teams bdt"><div><h3>Tu equipo</h3>${F.teams.mine.map(p=>`<p${p.me?' class="me"':''}>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div><div><h3>Rival</h3>${F.teams.foe.map(p=>`<p>${esc(p.h)} <small>${p.kda} · ${Math.round((p.nw||0)/1000)}k</small></p>`).join('')}</div></div>`;
   return o}
+function bdOwnSlot(){const m=YB.bdm,ps=m?.players||[],p=ps.find(x=>String(x.account_id)===String(YO.id))||ps.find(x=>x.player_slot===YB.bdr?.slot);return p?p.player_slot:null}
+function bdSwitch(slot){const m=YB.bdm;if(!m)return;const own=bdOwnSlot();YB.bdsl=slot===own?null:slot;const F=YB.bdsl==null?bdCore(m,YO.id,YB.bdr?.slot):bdCore(m,'__otro',slot);if(F)F.other=YB.bdsl!=null;YB.bdF=F;YB.bd={id:YB.bd.id,html:bdHTML(F,YB.bd.id)};rerYo()}
+function bdWho(F){const m=YB.bdm;if(!m)return'';const ps=m.players||[],own=bdOwnSlot(),cur=YB.bdsl??own,orad=(own??0)<128;
+  const opt=p=>`<option value="${p.player_slot}"${p.player_slot===cur?' selected':''}>${esc(hName(p.hero_id))}${p.player_slot===own?' (tú)':''}</option>`;
+  return`<div class="yrow" style="margin:6px 0 2px"><label class="tog" style="gap:8px">Ver como<select id="bdWho" aria-label="Ver la partida desde otro jugador"><optgroup label="Tu equipo">${ps.filter(p=>(p.player_slot<128)===orad).map(opt).join('')}</optgroup><optgroup label="Rival">${ps.filter(p=>(p.player_slot<128)!==orad).map(opt).join('')}</optgroup></select></label></div>${F&&F.other?`<p class="note" style="margin:0 0 6px;color:var(--ink)">Estás viendo la partida desde <b>${esc(F.hero)}</b>: aquí «tú» y «tu equipo» son ${esc(F.hero)} y su equipo.</p>`:''}`}
+function bdSummary(F,id){const m=YB.bdm||{},rk=!F.other&&YO.P?.rank?rankTxt(YO.P.rank):'',k1=v=>(v>0?'+':'')+Math.round(v/100)/10+'k',L=[];
+  L.push('CONTEXTO');
+  L.push(`Partida de Dota 2 (ID ${id})${rk?`, rango ${rk}`:''}. ${F.other?`Analizo la partida desde la perspectiva de ${F.hero}, que jugó otro jugador (en este resumen «yo» y «mi» = ${F.hero}). Jugó`:`Jugué ${F.hero}`} en el equipo ${F.rad?'Radiant':'Dire'}. Resultado: ${F.win?'victoria':'derrota'} en ${Math.round(F.dur/60)} minutos.`);
+  L.push(`\nMARCADOR FINAL (KDA · patrimonio)`);
+  L.push(`Mi equipo: ${F.teams.mine.map(p=>`${p.h}${p.me?' (yo)':''} ${p.kda} · ${Math.round((p.nw||0)/100)/10}k`).join('; ')}`);
+  L.push(`Rival: ${F.teams.foe.map(p=>`${p.h} ${p.kda} · ${Math.round((p.nw||0)/100)/10}k`).join('; ')}`);
+  if(F.lh10!=null)L.push(`\nFASE DE LÍNEA\nAl minuto 10: ${F.lh10} últimos golpes${F.g10!=null?` y ${Math.round(F.g10/100)/10}k de oro`:''}.${F.lane.length?' Rivales en mi línea: '+F.lane.map(l=>`${l.h} ${l.lh10??'–'} últimos golpes${l.g10!=null?' y '+Math.round(l.g10/100)/10+'k':''}`).join('; ')+'.':''}`);
+  if(F.lhm&&F.lhm.length){let c=0;const cum=F.lhm.map(v=>c+=v);L.push(`\nMIS ÚLTIMOS GOLPES ACUMULADOS: ${cum.map((v,i)=>i&&i%5===0?`min ${i}: ${v}`:null).filter(Boolean).join(' · ')}`)}
+  if(F.adv&&F.adv.length)L.push(`\nVENTAJA DE ORO DE MI EQUIPO: ${F.adv.map((v,i)=>i%5===0||i===F.adv.length-1?`min ${i}: ${k1(v)}`:null).filter(Boolean).join(' · ')}`);
+  L.push(`\nMIS MUERTES (${F.deaths.length})`);F.deaths.forEach((d,i)=>L.push(`${i+1}. ${mm(d.t)} · me mató ${d.k||'?'} · ${d.fight?(d.early?'al inicio de una pelea':'en pelea'):'solo, sin pelea cerca'}`));
+  if(F.buys.length)L.push(`\nMIS COMPRAS (1000 de oro o más): ${F.buys.map(b=>`${mm(b.t)} ${itN(b.k)}`).join(', ')}`);
+  if(F.iu.length||F.tp)L.push(`USO DE ÍTEMS: ${[...F.iu.map(x=>x.txt),F.tp?`TP: ${F.tp.u} en ${Math.round(F.dur/60)} minutos`:''].filter(Boolean).join(' | ')}`);
+  if(F.dr)L.push(`DAÑO QUE RECIBÍ, POR FUENTE: ${F.dr.map(x=>`${x.n} ${Math.round(x.p*100)}%`).join(', ')}`);
+  if(F.cnt.length){L.push(`\nCOMPRAS FRENTE AL RIVAL`);F.cnt.forEach(c=>L.push('- '+c.txt))}
+  L.push(`VISIÓN Y APOYO: observers ${F.obs}, sentries ${F.sen}, campamentos apilados ${F.stk}.`);
+  if(F.why.length||F.todo.length){L.push(`\nLO QUE MI APP YA DETECTÓ (confírmalo o corrígelo)`);F.why.forEach(x=>L.push('- '+x));F.todo.forEach(x=>L.push('- '+x))}
+  L.push(`\nQUÉ NECESITO`);
+  L.push(`Con estos datos, como coach de Dota 2${rk?` para un jugador de rango ${rk}`:''}, explícame:`);
+  L.push(`1. Qué enfoque o estrategia de juego debíamos tomar mi equipo y yo con este draft (pelea en equipo, split push, cazar, jugar a late, empujar temprano, etc.), en qué momentos de la partida y por qué.`);
+  L.push(`2. Por qué morí en cada caso importante y qué decisión de posición o de mapa cambiaría.`);
+  L.push(`3. Si mi farm, mi fase de línea, mi visión y mi aporte a las peleas fueron buenos para mi rol, y cómo mejorarlos.`);
+  L.push(`4. Qué ítems debía comprar contra este rival, en qué orden y cerca de qué minuto, y qué compra mía no convenía.`);
+  L.push(`5. Las 3 cosas más importantes que debo hacer distinto la próxima vez que juegue ${F.hero} en una partida parecida.`);
+  L.push(`Sé concreto y usa los minutos de los datos.`);
+  return L.join('\n')}
+const CANSH=!!navigator.share&&matchMedia('(pointer:coarse)').matches;
+async function sendClaude(txt){if(CANSH){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}copy(txt,'Resumen copiado: pégalo en un chat con Claude')}
 async function bdOpen(id){const r=(YO.R||[]).find(x=>String(x.id)===String(id));YB.bd={id,html:'<p class="ymsg">Leyendo la partida…</p>'};rerYo();
   setTimeout(()=>document.getElementById('bdBox')?.scrollIntoView({behavior:'smooth',block:'start'}),50);
-  try{await odConst();const m=await odGet('matches/'+id),F=bdCore(m,YO.id,r?.slot);YB.bd={id,html:bdHTML(F,id)};
+  try{await odConst();const m=await odGet('matches/'+id);YB.bdm=m;YB.bdsl=null;YB.bdr=r;const F=bdCore(m,YO.id,r?.slot);YB.bdF=F;YB.bd={id,html:bdHTML(F,id)};
     if(F&&!F.parsed)fetch(OD_API+'request/'+id,{method:'POST'}).catch(()=>{});
     if(F&&F.parsed&&YO.M[id]){YO.M[id].bd=bdCompact(F);YO.A=yoAnalyze();yoSave()}}
   catch(e){YB.bd={id,html:`<p class="err">${esc(yoErr(e))}</p>`}}
@@ -1871,7 +1907,7 @@ function rpHTML(){const gh=/github\.io$|^localhost$/.test(location.hostname);
     if(A.react.length)o+=`<h3>Qué cambió con las compras del rival</h3><ul>${A.react.map(x=>`<li><b>${esc(yl(x.hs))} ${esc(x.t)}</b> (desde el ${mm(x.at)}): ${esc(x.txt)}.</li>`).join('')}</ul>`;
     if(A.foeItems.length)o+=`<h3>Compras clave del rival</h3><ul>${A.foeItems.map(x=>`<li><b>${esc(x.n)}:</b> ${x.it.map(b=>`${mm(b.t)} ${esc(itN(b.k))}`).join(' · ')}</li>`).join('')}</ul>`;
     o+=`<h3>Tus compras y uso de ítems</h3>${A.start.length?`<p class="note" style="color:var(--ink);margin:0 0 4px">Ítems iniciales: ${esc(A.start.map(itN).join(', '))}</p>`:''}<p class="bdb">${A.buys.map(b=>`<span>${mm(b.t)} ${esc(itN(b.k))}</span>`).join('')}</p><p class="note" style="color:var(--ink)">Activaciones: ${A.iu.map(([k,v])=>`${esc(itN(k))} ${v}`).join(' · ')||'–'}</p>`;
-    o+=`<div class="act" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="rpCopy">Copiar resumen para Claude</button><button class="btn ghost" data-rpme="-1">Ver desde otro héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
+    o+=`<div class="act" style="justify-content:flex-start;margin-top:12px">${CANSH?'<button class="btn" id="rpSend">Enviar a Claude</button><button class="btn ghost" id="rpCopy">Copiar</button>':'<button class="btn" id="rpCopy">Copiar resumen para Claude</button>'}<button class="btn ghost" data-rpme="-1">Ver desde otro héroe</button></div><p class="note">El resumen no incluye nombres de jugadores. Pégalo en un chat con Claude para un análisis más profundo.</p>`}
   return o+'</section>'}
 
 const ADJ=()=>`<span class="adj"><button data-adj="-30" aria-label="Retroceder 30 segundos"><b>↺</b><small>30</small></button><button data-adj="-1" aria-label="Retroceder un segundo"><b>↺</b><small>1</small></button><button data-zero="1" aria-label="Poner el reloj en 0:00" class="z0">0</button><button data-adj="1" aria-label="Adelantar un segundo"><b>↻</b><small>1</small></button><button data-adj="30" aria-label="Adelantar 30 segundos"><b>↻</b><small>30</small></button></span>`;
@@ -2015,6 +2051,10 @@ document.addEventListener('click',e=>{
   else if(t.dataset.bd)bdOpen(t.dataset.bd);
   else if(t.dataset.rpme!=null){const i=+t.dataset.rpme;if(i<0){RP.me=null;RP.A=null;render()}else rpRun(i)}
   else if(t.id==='rpCopy'&&RP.A)copy(rpSummary(RP.A),'Resumen copiado: pégalo en un chat con Claude');
+  else if(t.id==='rpSend'&&RP.A)sendClaude(rpSummary(RP.A));
+  else if(t.id==='bdSend'&&YB.bdF)sendClaude(bdSummary(YB.bdF,YB.bd.id));
+  else if(t.id==='bdCopy'&&YB.bdF)copy(bdSummary(YB.bdF,YB.bd.id),'Resumen copiado: pégalo en un chat con Claude');
+  else if(t.id==='yoRef'&&YO.id)yoLoad(YO.id);
   else if(t.dataset.bdx){YB.bd=null;render()}
   else if(t.id==='yoLink')copy(APP_URL+'?id='+YO.id+'#yo','Enlace copiado: al abrirlo carga tus partidas');
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
@@ -2051,6 +2091,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='rpFile'){rpFile(t.files[0]);return}if(t.id==='yoUse'){YO.use=t.checked;yoSave();toast(t.checked?'La voz te recordará tus errores comunes':'La voz ya no recordará tus errores');return}
   if(t.id==='recPos'){D.rp=+t.value;dSave();render();return}
+  if(t.id==='bdWho'){bdSwitch(+t.value);return}
   if(t.id==='selRol')st.rol=t.value;else if(t.id==='selBuild'){st.bk=t.value}else if(t.id==='clave')st.clave=t.checked;else if(t.id==='todo')st.todo=t.checked;
   else return;render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='yoId'){YB.inp=t.value;return}
