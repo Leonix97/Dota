@@ -74,6 +74,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .fclk .fct{border:0;background:none;font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:0 4px;min-width:62px}.fclk .fpl{width:44px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:15px}
 body.hasf{padding-bottom:76px}
 .trn{display:inline-block;font:700 12px Barlow,sans-serif;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}.trn.up,.trn.ok{background:color-mix(in srgb,var(--teal) 25%,transparent);color:var(--teal)}.trn.dn{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}.trn.eq{background:var(--pan);color:var(--mut)}.yerr li.sup{opacity:.6}
+.sy{border:0;border-radius:16px;padding:0;max-width:min(620px,96vw);background:var(--pan);color:var(--ink)}.sy .syw{padding:16px;display:grid;gap:10px;justify-items:center;text-align:center}.sy h2{margin:0}.sy canvas{max-width:100%;height:auto;border-radius:8px;image-rendering:pixelated}
+.sy .sym{margin:0;font-size:15px;font-weight:600}.sy .syv{position:relative;width:min(560px,90vw);aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}.sy video{width:100%;height:100%;object-fit:cover}.sy .syv i{position:absolute;inset:14%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgb(0 0 0 / .25)}
+.sy .syp{width:min(560px,90vw);height:10px;background:var(--bg);border-radius:99px;overflow:hidden}.sy .syp b{display:block;height:100%;background:var(--teal);transition:width .2s}.sy .act{justify-content:center}
 .yall summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:40px;display:flex;align-items:center}.bd .act.cl{justify-content:flex-start;margin:8px 0 4px}
 .more{margin:22px 0 10px;border-top:1px solid var(--ln);padding-top:10px}.more summary{cursor:pointer;font-weight:600;color:var(--mut);min-height:40px;display:flex;align-items:center}.more .mo{display:grid;gap:10px;padding:6px 0}.more .mrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.more .subnav{margin:0}
 .minu .clkin{width:96px;height:44px;font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;border:2px solid var(--gold);border-radius:10px;background:var(--pan);color:var(--ink)}
@@ -340,6 +343,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 <div id="pkG"></div>
 <div id="pkK" aria-label="Teclado de letras"></div>
 </dialog>
+<dialog data-k id="sy" class="sy" aria-label="Pasar datos entre equipos"></dialog>
 <dialog data-k id="brd" aria-label="Tablero de draft"><div class="dbw"><div class="btop" id="bTop"></div><div class="bst2"><span class="bpos" id="bPos"></span><p class="bst" id="bSt"></p></div><div class="bgrid" id="bGrid"></div><div class="bkb" id="bKb"></div></div></dialog>
 <dialog data-k id="cam" aria-label="Leer draft con la cámara"><div class="camw"><video id="camV" playsinline muted autoplay></video><canvas id="camO"></canvas>
 <div class="camb"><p id="camM"></p><div class="camL" id="camL"></div><div class="cama"><button class="btn" id="camGo">Empezar</button><button class="btn ghost" id="camX">Cerrar</button></div></div></div></dialog>
@@ -870,6 +874,62 @@ function brdClick(t){
   if(t.dataset.bh){const n=t.dataset.bh;if(BRD.sel){brdAssign(BRD.sel,n);return}BRD.hero=BRD.hero===n?null:n;brdSync()}}
 document.getElementById('brd')?.addEventListener('click',e=>{const t=e.target.closest('button');if(t)brdClick(t)});
 document.getElementById('brd')?.addEventListener('close',()=>{brdOff();render()});
+// ===== Pasar datos entre equipos (computadora ↔ celular) con QR: uno solo si cabe, animado si es grande =====
+const SY={tm:0,raf:0,stream:null,got:null,sid:'',n:0,t0:0,tl:0,data:null};
+const SY_CH=360,SY_FPS=4;
+function syLoad(src,test){return new Promise((ok,ko)=>{if(test())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
+function syPayload(){const o={v:1,t:Date.now(),yo:{id:YO.id||'',use:!!YO.use},voz:SET,play:PLAY};
+  try{const L=localStorage.getItem('dota-db');if(L)o.db=JSON.parse(L)}catch(e){}
+  if(D.ts&&Date.now()-D.ts<3*3600e3&&[...D.me,...D.en].some(Boolean))o.draft=D;return o}
+async function syPack(o){const raw=new TextEncoder().encode(JSON.stringify(o));let b=raw,z='r';
+  if(window.CompressionStream){try{b=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());z='z'}catch(e){b=raw;z='r'}}
+  let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return z+btoa(s)}
+async function syUnpack(t){const bin=atob(t.slice(1)),b=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  const raw=t[0]==='z'?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):b;return JSON.parse(new TextDecoder().decode(raw))}
+function syDraw(cv,txt){const q=qrcode(0,'L');q.addData(txt,'Byte');q.make();const n=q.getModuleCount(),qz=4,sz=Math.min(560,Math.floor(Math.min(innerWidth,innerHeight)*.82)),c=Math.floor(sz/(n+qz*2)),W=c*(n+qz*2);
+  cv.width=W;cv.height=W;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,W);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+qz)*c,(r+qz)*c,c,c)}
+const fmtS=s=>s<60?`${Math.max(1,Math.round(s))} s`:`${Math.floor(s/60)} min ${Math.round(s%60)} s`;
+async function sySend(){const d=$('#sy');d.innerHTML=`<div class="syw"><h2>Enviar datos a otro equipo</h2><p class="note" id="syN">Preparando…</p><canvas id="syC" aria-label="Código QR con tus datos"></canvas><p class="sym" id="syM"></p><div class="act"><button class="btn" id="syX">Listo</button></div></div>`;d.showModal();
+  try{await syLoad('lib/qrcode.min.js',()=>window.qrcode);const p=syPayload(),t=await syPack(p),sid=Math.random().toString(36).slice(2,6),n=Math.ceil(t.length/SY_CH),fr=[...Array(n)].map((_,i)=>`LD1|${sid}|${i}|${n}|${t.slice(i*SY_CH,(i+1)*SY_CH)}`);
+    const what=[p.db?'tus guías y consejos':'',p.draft?'el draft':'','ajustes de voz',p.yo.id?'tu ID de Dota':''].filter(Boolean);
+    $('#syN').innerHTML=`En el otro equipo abre la libreta → <b>Yo</b> → <b>Recibir por QR</b> y apunta la cámara aquí. Lleva ${esc(yl(what))}.`;
+    const cv=$('#syC');let i=0;syDraw(cv,fr[0]);
+    $('#syM').textContent=n===1?'Un solo código.':`Código animado: ${n} partes · una vuelta tarda ${fmtS(n/SY_FPS)}. Mantén la cámara quieta hasta que el otro equipo diga «Recibido».`;
+    clearInterval(SY.tm);if(n>1)SY.tm=setInterval(()=>{i=(i+1)%n;syDraw(cv,fr[i])},1000/SY_FPS)}
+  catch(e){$('#syN').textContent='No se pudo generar el código: '+e.message}}
+async function syRecv(){const d=$('#sy');Object.assign(SY,{got:null,sid:'',n:0,t0:0,tl:0,data:null});
+  d.innerHTML=`<div class="syw"><h2>Recibir datos</h2><p class="note">En el otro equipo toca <b>Yo</b> → <b>Enviar por QR</b> y apunta la cámara al código.</p><div class="syv"><video id="syV" playsinline muted autoplay></video><i></i></div><div class="syp"><b id="syB" style="width:0%"></b></div><p class="sym" id="syM">Abriendo la cámara…</p><div class="act"><button class="btn ghost" id="syX">Cancelar</button><button class="btn" id="syOk" hidden>Importar</button></div></div>`;d.showModal();
+  let det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  try{if(!det)await syLoad('lib/jsqr.min.js',()=>window.jsQR);SY.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){$('#syM').textContent='No pude abrir la cámara. Revisa el permiso de cámara del navegador.';return}
+  const v=$('#syV');v.srcObject=SY.stream;try{await v.play()}catch(e){}
+  const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});let busy=false,last=0;
+  const loop=async ts=>{if(!SY.stream)return;SY.raf=requestAnimationFrame(loop);if(busy||ts-last<110||!v.videoWidth)return;last=ts;busy=true;
+    try{const sc=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*sc);cv.height=Math.round(v.videoHeight*sc);x.drawImage(v,0,0,cv.width,cv.height);
+      let txt=null;if(det){const r=await det.detect(cv);txt=r[0]&&r[0].rawValue}else{const im=x.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});txt=r&&r.data}
+      if(txt)syFrame(txt)}catch(e){}busy=false};
+  SY.raf=requestAnimationFrame(loop);$('#syM').textContent='Buscando el código…'}
+function syFrame(txt){const m=/^LD1\|(\w+)\|(\d+)\|(\d+)\|(.*)$/s.exec(txt);if(!m)return;const[,sid,i,n,ch]=m;
+  if(sid!==SY.sid){Object.assign(SY,{sid,n:+n,got:new Array(+n).fill(null),t0:Date.now(),tl:Date.now()})}
+  if(SY.got[+i]==null){SY.got[+i]=ch;SY.tl=Date.now()}
+  const g=SY.got.filter(x=>x!=null).length,N=SY.n,el=(Date.now()-SY.t0)/1000,left=N-g,eta=g>1?Math.max(left/SY_FPS,el/g*left):left/SY_FPS;
+  $('#syB').style.width=Math.round(g/N*100)+'%';$('#syM').textContent=g<N?`Recibiendo: ${g} de ${N} partes · faltan unos ${fmtS(eta)}. Mantén la cámara apuntando al código.`:'Recibido. Revisando los datos…';
+  if(g===N&&!SY.data){syStop();syUnpack(SY.got.join('')).then(o=>{SY.data=o;const l=[];if(o.db)l.push(`guías y consejos (${(o.db.consejos||[]).length} consejos)`);if(o.draft)l.push(`el draft (${[...o.draft.me,...o.draft.en].filter(Boolean).length} héroes)`);if(o.voz)l.push('ajustes de voz');if(o.yo&&o.yo.id)l.push(`tu ID de Dota (${o.yo.id})`);
+    $('#syM').textContent=`Recibido: ${yl(l)}. Toca «Importar» para usarlos en este equipo.`;$('#syOk').hidden=false}).catch(e=>{$('#syM').textContent='El código llegó incompleto o dañado. Vuelve a intentarlo.'})}}
+function syStop(){cancelAnimationFrame(SY.raf);if(SY.stream)SY.stream.getTracks().forEach(t=>t.stop());SY.stream=null}
+function syClose(){clearInterval(SY.tm);syStop();const d=$('#sy');if(d.open)d.close()}
+function syApply(){const o=SY.data;if(!o)return;
+  if(o.db&&o.db.v&&(!db.v||o.db.v>=db.v)){try{localStorage.setItem('dota-db',JSON.stringify(o.db));db=o.db}catch(e){}}
+  if(o.voz){Object.assign(SET,o.voz);LS.set('dota-voz',SET)}
+  if(o.play){PLAY=o.play;savePlay()}
+  if(o.draft&&(!D.ts||o.draft.ts>=D.ts)){Object.assign(D,o.draft);dSave()}
+  const nid=o.yo&&o.yo.id&&o.yo.id!==String(YO.id||'');if(o.yo&&o.yo.id){YO.use=o.yo.use;if(nid){YO.id=o.yo.id;yoSave()}}
+  syClose();render();toast('Datos importados');if(o.yo&&o.yo.id)yoLoad(o.yo.id,true)}
+document.getElementById('sy')?.addEventListener('close',()=>{clearInterval(SY.tm);syStop()});
+// Al abrir la libreta (o volver a ella) se actualizan tus partidas de OpenDota
+function yoAuto(){if(YO.id&&navigator.onLine!==false&&!YB.busy&&Date.now()-(YO.at||0)>5*60e3)yoLoad(YO.id,true)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')yoAuto()});
+setTimeout(yoAuto,1500);
 let SEL=null;
 function swapSlot(side,i,j){if(i===j)return;const A=D[side];[A[i],A[j]]=[A[j],A[i]];if(side==='me'&&D.mine!=null){if(D.mine===i)D.mine=j;else if(D.mine===j)D.mine=i}dSave()}
 function pkPick(name){if(!name)return;let msg='';
@@ -1457,7 +1517,7 @@ function yoErr(e){const m=e&&e.message;
   return'No se pudo conectar con OpenDota. Revisa tu conexión e inténtalo de nuevo.'}
 function rerYo(){if(st.tab==='yo')render()}
 const yoList=()=>(YO.R||[]).filter(r=>!NOTURBO.has(r.gm));
-async function yoLoad(id){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg:'Conectando con OpenDota…',err:''});rerYo();
+async function yoLoad(id,quiet){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg:'Conectando con OpenDota…',err:''});rerYo();
   try{await odConst();
     const P=await odGet('players/'+id);if(!P||!P.profile)throw new Error('priv');
     YO.P={name:P.profile.personaname||'',rank:P.rank_tier||null};
@@ -1470,7 +1530,7 @@ async function yoLoad(id){if(YB.busy||!id)return;Object.assign(YB,{busy:true,msg
       catch(e){if(e.message==='lim'&&tries++<3){await sleep(6000);i--;continue}}
       await sleep(300)}
     const keep=new Set(YO.R.map(r=>String(r.id)));Object.keys(YO.M).forEach(k=>{if(!keep.has(String(k)))delete YO.M[k]});
-    YO.id=id;YO.at=Date.now();YO.A=yoAnalyze();yoSave();Object.assign(YB,{busy:false,msg:'',err:''});toast('Partidas analizadas');
+    YO.id=id;YO.at=Date.now();YO.A=yoAnalyze();yoSave();Object.assign(YB,{busy:false,msg:'',err:''});if(!quiet)toast('Partidas analizadas');
     const unp=yoList().filter(r=>!YO.M[r.id]?.parsed).slice(0,10);if(unp.length)yoParse(unp,true);
   }catch(e){Object.assign(YB,{busy:false,msg:'',err:yoErr(e)})}
   rerYo()}
@@ -1599,6 +1659,8 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   let acc=`<section class="tn yo" id="yoAcc"><h2>${YO.A?'Tu cuenta':'Mis partidas'}</h2>
   <p class="note" style="margin:0 0 10px">Pon tu ID de amigo de Dota y la libreta lee tus partidas recientes en OpenDota (gratis). Te compara con otros jugadores de tus mismos héroes, encuentra tus errores que se repiten y los suma a las guías y a la voz del ▶. Cada persona usa su propio ID; se guarda solo en este dispositivo.</p>
   <div class="yrow"><input id="yoId" inputmode="numeric" autocomplete="off" placeholder="ID de amigo o enlace de Dotabuff / OpenDota / Steam" value="${esc(YB.inp||id)}"><button class="btn" id="yoGo"${YB.busy?' disabled':''}>${id?'Actualizar':'Analizar'}</button></div>
+  <h3 style="margin:14px 0 6px">Pasar datos a otro equipo</h3><p class="note" style="margin:0 0 6px">Para tener lo mismo en la computadora y en el celular: guías y consejos que agregaste, el draft, ajustes de voz y tu ID. Tus partidas se actualizan solas desde OpenDota al abrir la libreta.</p>
+  <div class="yrow"><button class="btn ghost" id="sySend">Enviar por QR</button><button class="btn ghost" id="syRecv">Recibir por QR</button></div>
   <div class="yrow">${id?'<button class="btn ghost" id="yoLink">Copiar enlace con mi ID</button>':''}<button class="btn ghost" id="yoShare">Compartir la libreta</button>${id?'<button class="btn ghost" id="yoDel">Olvidar mi ID</button>':''}</div>
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre la libreta en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
@@ -2124,6 +2186,10 @@ document.addEventListener('click',e=>{
   else if(t.id==='yoRef'&&YO.id)yoLoad(YO.id);
   else if(t.dataset.bdx){YB.bd=null;render()}
   else if(t.id==='yoLink')copy(APP_URL+'?id='+YO.id+'#yo','Enlace copiado: al abrirlo carga tus partidas');
+  else if(t.id==='sySend')sySend();
+  else if(t.id==='syRecv')syRecv();
+  else if(t.id==='syX')syClose();
+  else if(t.id==='syOk')syApply();
   else if(t.id==='yoShare'){if(navigator.share)navigator.share({title:'Libreta de guías Dota',text:'Libreta de guías Dota: draft, reloj con voz y análisis de tus partidas',url:APP_URL}).catch(()=>{});else copy(APP_URL,'Enlace de la libreta copiado')}
   else if(t.id==='yoDel')dialog(`<h2>¿Olvidar tu ID?</h2><p>Se borran tu ID y el análisis de tus partidas de este dispositivo.</p><div class="act"><button class="btn ghost" value="no">Cancelar</button><button class="btn" value="ok">Olvidar</button></div>`,()=>{Object.assign(YO,{id:'',P:null,R:[],M:{},at:0,A:null});YB.inp='';YB.err='';yoSave();render()});
   else if(t.dataset.pov){D.pov=t.dataset.pov;dSave();render()}
