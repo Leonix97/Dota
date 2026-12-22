@@ -1,6 +1,6 @@
 // Guarda la app para que abra sin internet. Siempre intenta la versión nueva primero.
-const C = 'libreta-dota-v52';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const C = 'libreta-dota-v53';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-mmr-192.png', 'icon-mmr-512.png', 'icon-mmr-maskable-512.png', 'apple-touch-icon-mmr.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
