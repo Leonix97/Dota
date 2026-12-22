@@ -1,17 +1,32 @@
 {
-  "name": "Libreta de guías Dota",
-  "short_name": "Libreta Dota",
-  "description": "Draft, guías por fases y reloj de partida con avisos por voz.",
+  "name": "MMR+ · Mejora tu Dota",
+  "short_name": "MMR+",
+  "description": "Draft, consejos de tus propias partidas y reloj con voz para subir de MMR.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#111618",
+  "background_color": "#121921",
   "theme_color": "#b52f1e",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
