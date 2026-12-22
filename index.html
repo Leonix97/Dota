@@ -1159,7 +1159,7 @@ const ITR=[
   {k:['greater_crit','lesser_crit','monkey_king_bar','desolator','silver_edge'],t:'pega mucho con golpes',c:'armadura (Assault Cuirass, Shiva\'s Guard) o Heaven\'s Halberd para desarmar{lo}',s:'Ghost Scepter o Force Staff para salir de su alcance'},
   {k:['spirit_vessel'],t:'tiene Spirit Vessel (corta la curación)',c:'tu regeneración y tus curas rinden menos: entra a las peleas con la vida llena y no cuentes con recuperarte en medio de ellas',s:'no cuentes con tus curas sobre el objetivo de su Vessel: sácalo de la pelea con Force Staff o Glimmer Cape'},
   {k:['guardian_greaves','mekansm','holy_locket','pipe'],t:'se cura o se protege en las peleas',c:'Shiva\'s Guard o Eye of Skadi',s:'Spirit Vessel'},
-  {k:['radiance','manta','mjollnir'],t:'pega en área o con ilusiones',c:'daño en área o más vida',s:'mantente atrás en la pelea'},
+  {k:['radiance','manta','mjollnir','bfury'],t:'pega en área o con ilusiones',c:'daño en área o más vida',s:'mantente atrás en la pelea'},
   {k:['blink','overwhelming_blink','swift_blink','arcane_blink'],t:'tiene Blink para iniciar',c:'quédate lejos de {el} al inicio de la pelea',s:'Force Staff o Glimmer Cape para salvar a quien atrape'},
   {k:['invis_sword','silver_edge','shadow_amulet','glimmer_cape'],t:'se vuelve invisible',c:'Dust of Appearance',s:'Dust y sentries'},
   {k:['sheepstick','orchid','bloodthorn','abyssal_blade','rod_of_atos','gungir'],t:'tiene control con ítems',c:'BKB o Linken\'s Sphere',s:'Lotus Orb o Glimmer Cape'}];
@@ -1373,7 +1373,7 @@ function itemPhases(O,Oa,myH,myPos,Fa){
   // Final
   const lc=O.filter(h=>h.t.fis>=3&&h.t.lat>=2);
   if(lc.length)P.late.push(`${N(lc)} ${pl(lc.length,'pega','pegan')} con golpes y ${pl(lc.length,'es fuerte','son fuertes')} al final: `+both(`**Assault Cuirass**, **Shiva's Guard** o **Heaven's Halberd** (desarma)`,`**Ghost Scepter**, **Force Staff** o **Glimmer Cape** para salir de su alcance`));
-  if(ilH.length&&core!==false)P.late.push(`Contra las ilusiones de ${N(ilH)}: `+(myH&&RAD.has(myH.n)?'**Radiance** si aún no la tienes, y **Shiva\'s Guard**.':`**Shiva's Guard** o **Mjollnir**. ${myH?`**Radiance** no le conviene a ${myH.n}: solo rinde en carries que la aprovechan (Spectre, Wraith King, Naga Siren…)`:'**Radiance** si eres un carry que la aprovecha (Spectre, Wraith King, Naga Siren…)'}.`));
+  if(ilH.length&&core!==false)P.late.push(`Contra las ${ilH.every(h=>!Fh(h,'ilu'))?'invocaciones':ilH.every(h=>!Fh(h,'sum'))?'ilusiones':'ilusiones e invocaciones'} de ${N(ilH)}: `+(myH&&RAD.has(myH.n)?'**Radiance** si aún no la tienes, y **Shiva\'s Guard**.':`**Shiva's Guard** o **Mjollnir**. ${myH?`**Radiance** no le conviene a ${myH.n}: solo rinde en carries que la aprovechan (Spectre, Wraith King, Naga Siren…)`:'**Radiance** si eres un carry que la aprovecha (Spectre, Wraith King, Naga Siren…)'}.`));
   const ps=O.filter(h=>Fh(h,'pas'));if(ps.length)P.late.push(`${N(ps)} ${pl(ps.length,'depende','dependen')} de sus pasivas: `+both('**Silver Edge** las rompe','**Hex** o **Rod of Atos** para controlarlo'));
   if(evd.length&&hit&&core!==false)P.late.push(`Contra la evasión de ${N(evd)}: **Monkey King Bar** o **Bloodthorn**.`);
   if(heal.length)P.late.push(`Contra la curación de ${N(heal)}: `+both('**Eye of Skadi** o **Shiva\'s Guard**','**Spirit Vessel**'));
