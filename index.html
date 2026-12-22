@@ -1333,6 +1333,7 @@ function phList(items,cls){const G={};items.forEach(x=>(G[x.ph]=G[x.ph]||[]).pus
   return['linea','mid','late','all'].filter(k=>G[k]).map(k=>`<div class="phg"><span class="phl ${k}">${PHN[k][0]}${PHN[k][1]?` <small>${PHN[k][1]}</small>`:''}</span><ul class="${cls}">${G[k].map(x=>`<li${x.c?` class="${x.c}"`:''}>${x.h}</li>`).join('')}</ul></div>`).join('')}
 // Ítems por etapa, según tu héroe, tu posición y tu línea
 const SPAM=new Set(['Kez','Oracle','Ogre Magi','Bristleback','Zeus','Skywrath Mage','Silencer','Leshrac','Queen of Pain','Lina','Puck','Timbersaw','Huskar','Death Prophet','Jakiro','Dazzle','Venomancer','Windranger','Batrider','Ember Spirit','Void Spirit','Storm Spirit','Invoker','Tinker','Pugna','Disruptor','Hoodwink','Snapfire','Shadow Demon','Witch Doctor','Lich','Necrophos','Grimstroke','Crystal Maiden','Muerta','Earth Spirit','Weaver','Nature\'s Prophet']);
+const BFH=new Set(['Anti-Mage','Juggernaut','Monkey King','Ember Spirit','Faceless Void','Troll Warlord']);
 const RAD=new Set(['Spectre','Phantom Lancer','Naga Siren','Wraith King','Razor','Underlord','Medusa','Arc Warden','Night Stalker','Lifestealer']);
 const STAT={str:'Bracer',agi:'Wraith Band',int:'Null Talisman',uni:'Bracer o Wraith Band'};
 function itemPhases(O,Oa,myH,myPos,Fa){
@@ -1354,10 +1355,10 @@ function itemPhases(O,Oa,myH,myPos,Fa){
   // Medio juego: prioridades en orden
   const sO=tsum(O),mg=sO.mag/((sO.fis+sO.mag)||1),ctlH=O.filter(h=>h.t.ctl>=3),ilH=O.filter(h=>Fh(h,'ilu')||Fh(h,'sum')),heal=O.filter(h=>Fh(h,'reg')||h.t.sav>=3),evd=O.filter(h=>Fh(h,'evd')),hunt=O.filter(h=>h.t.pick>=3),inv=O.filter(h=>Fh(h,'inv'));
   const Q=[];
-  if(myH&&(myH.t.ini>=2||SETUP[myH.n]))Q.push({p:3.5,c:'Blink Dagger',s:myH.t.ini>=2?'Blink Dagger':null,y:'para iniciar la pelea desde lejos'});
+  if(myH&&(myH.t.ini>=2||SETUP[myH.n]))Q.push({p:4.2,c:'Blink Dagger',s:myH.t.ini>=2?'Blink Dagger':null,y:'para iniciar la pelea desde lejos'});
   if(ctlH.length>=2&&(myPos===3||myPos===4||core===null))Q.push({p:3.3,c:'Lotus Orb',s:'Lotus Orb',y:`devuelve las inmovilizaciones de ${N(ctlH.slice(0,3))}`});
   if(mg>=.55||ctlH.length>=3)Q.push({p:2.8+mg*1.5,c:'Black King Bar',s:'Glimmer Cape',y:mg>=.55?`el rival pega sobre todo con magia, el ${Math.round(mg*100)}%`:`tiene mucho control (${N(ctlH.slice(0,3))})`});
-  if(ilH.length)Q.push({p:2.6+ilH.length*.4,c:myH&&RAD.has(myH.n)?'Radiance':myPos===3?'Crimson Guard':myH&&ATTR[myH.n]==='int'?"Shiva's Guard":myH&&myH.r?'Mjollnir':'Mjollnir o Battle Fury',s:null,y:`${N(ilH)} ${pl(ilH.length,'llena','llenan')} la pelea de ilusiones o invocaciones`});
+  if(ilH.length)Q.push({p:2.6+ilH.length*.4,c:myH&&RAD.has(myH.n)?'Radiance':myPos===3?'Crimson Guard':myH&&ATTR[myH.n]==='int'?"Shiva's Guard":myH&&BFH.has(myH.n)?'Battle Fury o Mjollnir':myH&&ATTR[myH.n]==='str'?"Mjollnir o Shiva's Guard":'Mjollnir',s:null,y:`${N(ilH)} ${pl(ilH.length,'llena','llenan')} la pelea de ilusiones o invocaciones`});
   if(heal.length&&!(myPos&&myPos<=2))Q.push({p:2.2+heal.length*.3+(core===false?.85:0),c:'Spirit Vessel',s:'Spirit Vessel',y:`corta la curación de ${N(heal)}`});
   if(evd.length&&hit)Q.push({p:2.4,c:'Monkey King Bar',s:null,y:`${N(evd)} ${pl(evd.length,'esquiva','esquivan')} golpes`});
   if(hunt.length&&(!myH||fragil(myH)||core===false))Q.push({p:2.9,c:'Force Staff o Ghost Scepter',s:'Force Staff o Glimmer Cape',y:`${N(hunt)} te ${pl(hunt.length,'va','van')} a buscar`});
@@ -1959,7 +1960,8 @@ function rpAnalyze(D,mi){
   const wm=A.wards[1];if(wm.foe>=wm.mine*1.5&&wm.foe-wm.mine>=3)L.push(`Del minuto 10 al 25 el rival puso ${wm.foe} observers y tu equipo ${wm.mine}: jugaban sin ver. Compra un observer cuando vuelvas a la tienda aunque no seas support.`);
   const z3=A.zones[2];const base=(z3.top.find(x=>x[0]==='tu base')||[0,0])[1];if(z3.tot>300&&base>=25)L.push(`Desde el minuto 25 pasaste el ${base}% del tiempo en tu base: el rival ya tenía el control del mapa. Para evitarlo, la ventaja se cuida antes, con peleas juntos y visión.`);
   // Muerto mucho tiempo al final
-  {const dz=(z3.top.find(x=>x[0]==='muerto')||[0,0])[1];if(z3.tot>300&&dz>=20)L.push(`Desde el minuto 25 pasaste muerto el ${dz}% del tiempo: cada muerte en esa etapa es un minuto sin tu héroe en las peleas y en los objetivos. Desde ese momento, muévete con al menos dos aliados.`)}
+  {const dz=(z3.top.find(x=>x[0]==='muerto')||[0,0])[1];if(z3.tot>300&&dz>=20){const lt=Dd.filter(d=>d.t>=1500&&!d.tower),wa=lt.filter(d=>d.al.length>=2),fo=lt.filter(d=>/lado rival|base rival/.test(rpZt(d.z))),nvl=lt.filter(d=>!d.vo),tch=A.foes.includes('Techies');
+    L.push(`Desde el minuto 25 pasaste muerto el ${dz}% del tiempo: cada muerte en esa etapa es un minuto sin tu héroe en las peleas y en los objetivos. `+(lt.length>=2&&wa.length>=lt.length/2?`En ${wa.length} de esas ${lt.length} muertes ya ibas con dos o más aliados${fo.length>=2?` y ${fo.length} fueron en la jungla o la base rival (${fo.map(d=>mmT(d.t)).join(', ')})`:''}${nvl.length>=lt.length/2?`, casi siempre sin un ward de tu equipo cerca`:''}: el problema no fue ir solo, sino entrar a su zona sin ver. Antes de entrar, pon un observer y sentries${tch?' (contra Techies, las sentries además muestran sus minas)':''} y deja que entre primero tu iniciador.`:'Desde ese momento, muévete con al menos dos aliados.'))}}
   // El asesino que te mata desde lejos
   if(kt&&kt[1]>=3){const far=Dd.filter(d=>d.k===kt[0]&&!d.en.includes(kt[0])&&!d.en8.includes(kt[0]));if(far.length>=2)L.push(`En ${far.length} de esas muertes ${kt[0]} no estaba cerca de ti (${far.map(d=>mmT(d.t)).join(', ')}): te mató desde lejos. Contra él no camines por zonas sin ward del lado rival, y usa la Blink o el iniciador solo cuando sepas dónde está.`)}
   // Ítem defensivo tarde contra quien más te mata
