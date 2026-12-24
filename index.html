@@ -26,6 +26,11 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+#updBar{position:fixed;left:10px;right:10px;top:10px;z-index:9999;display:flex;align-items:center;gap:10px;background:#b52f1e;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:15px}
+#updBar div{flex:1;display:flex;flex-direction:column}#updBar small{opacity:.9;font-size:12px;margin-top:2px}
+#updBar #updGo{background:#fff;color:#b52f1e;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px}#updBar #updX{background:none;border:0;color:#fff;font-size:18px;padding:4px 6px}
+dialog.icoh{max-width:440px;border:0;border-radius:14px;background:#1c252e;color:#efefef;padding:18px 20px;line-height:1.45}dialog.icoh::backdrop{background:rgba(0,0,0,.6)}dialog.icoh h3{margin:0 0 8px}dialog.icoh li{margin-bottom:8px}
+.vers{font-size:12px;color:#8a949e;margin-top:6px}.vers a{color:#c8cdd2;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -420,6 +425,7 @@ dialog .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 </script>
 
 <script data-k>
+const APPV=58; // súbelo junto con version.json y el caché de sw.js
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1662,6 +1668,7 @@ function yoHTML(){const A=YO.A,id=YO.id,gh=/github\.io$|^localhost$/.test(locati
   <div class="yrow"><input id="yoId" inputmode="numeric" autocomplete="off" placeholder="ID de amigo o enlace de Dotabuff / OpenDota / Steam" value="${esc(YB.inp||id)}"><button class="btn" id="yoGo"${YB.busy?' disabled':''}>${id?'Actualizar':'Analizar'}</button></div>
   <h3 style="margin:14px 0 6px">Pasar datos a otro equipo</h3><p class="note" style="margin:0 0 6px">Para tener lo mismo en la computadora y en el celular: guías y consejos que agregaste, el draft, ajustes de voz y tu ID. Tus partidas se actualizan solas desde OpenDota al abrir MMR+.</p>
   <div class="yrow"><button class="btn ghost" id="sySend">Enviar por QR</button><button class="btn ghost" id="syRecv">Recibir por QR</button></div>
+  <div class="vers">MMR+ versión ${APPV} · <a data-icohelp>¿El ícono o el nombre siguen viejos?</a> · <a data-updcheck>Buscar actualización</a></div>
   <div class="yrow">${id?'<button class="btn ghost" id="yoLink">Copiar enlace con mi ID</button>':''}<button class="btn ghost" id="yoShare">Compartir MMR+</button>${id?'<button class="btn ghost" id="yoDel">Olvidar mi ID</button>':''}</div>
   ${YB.busy?`<p class="ymsg">${esc(YB.msg)}</p>`:''}${YB.err?`<p class="err">${esc(YB.err)}</p>`:''}
   ${!gh?`<p class="note">Si esta vista no logra conectarse, abre MMR+ en GitHub: <a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`:''}
@@ -2259,6 +2266,24 @@ addEventListener('resize',()=>{const tp=$('.top');if(tp)document.documentElement
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=$('#inst');if(b)b.hidden=false});
 document.addEventListener('click',async e=>{if(e.target.id==='inst'&&instEv){instEv.prompt();try{await instEv.userChoice}catch(x){}instEv=null;e.target.hidden=true}});
 if('serviceWorker' in navigator&&(/github\.io$/.test(location.hostname)||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+// Aviso de versión nueva: compara la versión de este archivo con version.json del servidor
+const upd={shown:0,
+  async check(){try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(+j.v>APPV)upd.show(+j.v,j.n||'')}catch(e){}},
+  show(v,n){if(upd.shown===v)return;upd.shown=v;let b=document.getElementById('updBar');if(!b){b=document.createElement('div');b.id='updBar';document.body.appendChild(b)}
+    b.innerHTML=`<div><b>Hay una versión nueva de MMR+</b>${n?`<small>${n.replace(/[<>&]/g,'')}</small>`:''}</div><button id="updGo">Actualizar</button><button id="updX" aria-label="Cerrar">✕</button>`;
+    b.querySelector('#updGo').onclick=upd.go;b.querySelector('#updX').onclick=()=>b.remove()},
+  async go(){const b=document.getElementById('updGo');if(b){b.disabled=true;b.textContent='Actualizando…'}
+    try{if(navigator.serviceWorker){const rg=await navigator.serviceWorker.getRegistration();if(rg)await rg.update()}}catch(e){}
+    try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+    location.replace(location.pathname+'?v='+Date.now())}};
+setTimeout(upd.check,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd.check()});
+// Ayuda: el ícono y el nombre de la app instalada en Android los cambia Chrome, no la app
+function iconHelp(){let d=document.getElementById('icoHelp');if(!d){d=document.createElement('dialog');d.id='icoHelp';d.className='icoh';document.body.appendChild(d)}
+  d.innerHTML=`<h3>¿El ícono o el nombre siguen viejos?</h3><p>La app ya está en la versión ${APPV}. El ícono y el nombre de la pantalla de inicio los actualiza Chrome por su cuenta, y puede tardar días.</p>
+  <ol><li><b>Lo más rápido:</b> mantén presionado el ícono → <b>Desinstalar</b>. Abre <b>leonix97.github.io/Dota</b> en Chrome → menú ⋮ → <b>Instalar app</b>. Tus datos se mantienen (están en Chrome) y tus partidas se vuelven a bajar con tu ID.</li>
+  <li><b>Sin desinstalar:</b> cierra la app del todo, escribe <b>about://webapks</b> en la barra de Chrome, busca MMR+ o el nombre viejo y toca <b>Update</b>. Luego acepta el aviso de cambio de ícono (o en el menú ⋮ de la app: <b>Revisar actualización de la app</b>).</li></ol>
+  <button class="btn" id="icoOk">Entendido</button>`;d.querySelector('#icoOk').onclick=()=>d.close();d.showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-icohelp]'))iconHelp();if(e.target.closest('[data-updcheck]'))upd.check().then(()=>{if(!document.getElementById('updBar'))toast('Ya tienes la última versión ('+APPV+')')})});
 if(window.claude?.use){claude.use('artifact').then(a=>{art=a}).catch(()=>{});claude.use('tts').then(x=>{tts=x}).catch(()=>{});claude.use('downloads').then(x=>{DLC=x}).catch(()=>{})}
 }
 </script>
